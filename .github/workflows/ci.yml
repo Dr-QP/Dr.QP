@@ -64,7 +64,9 @@ jobs:
 
   build-dev-image:
     name: Development image
-    timeout-minutes: 35
+    # A build with no layer cache, which every base image bump causes, needs about
+    # 35 minutes on amd64: 24 to run the playbook, then the image and cache exports.
+    timeout-minutes: 55
     needs: paths-filter
     if: needs.paths-filter.outputs.pass == 'true' || inputs.force_run
     permissions:
