@@ -55,7 +55,8 @@ jobs:
     # container rather than on a bare runner.
     runs-on: ${{ vars.AMD_ONLY == '1' && 'ubuntu-24.04' || 'ubuntu-24.04-arm' }}
     container:
-      image: ghcr.io/dr-qp/lyrical-ros-desktop:edge
+      # TODO(#711): back to :edge once main has published it; pr-710 is this PR's own image.
+      image: ghcr.io/dr-qp/lyrical-ros-desktop:pr-710
     needs: paths-filter
     permissions:
       contents: read
