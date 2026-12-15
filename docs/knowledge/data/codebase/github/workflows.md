@@ -4,10 +4,10 @@ description: GitHub Actions CI/CD — primary-checks orchestrator, image builds,
 source:
 - .github/workflows
 - .github/actions
-source_digest: sha256:f55ac32b7e6a07dc313338d15b048f88fd4c0145dde1b5631636c9735f46d46f
+source_digest: sha256:177e24bafd1d6f47c133e7e4f43b16d315000e9ef2231455a064d3f43e92e8c0
 verified:
   by: claude-code/fable-5.2
-  at: 2026-12-15T03:09:07Z
+  at: 2026-12-15T19:24:25Z
 stale_after: 2027-03-15
 generated:
   by: claude-code/fable-5.2
@@ -74,7 +74,8 @@ fails; every caller job needs `actions: read` for it.
 
 `ci.yml` and `codeql.yml` set `ROS_DISTRO: lyrical`. The `container:` jobs of
 `reformat.yml`, `codeql.yml`, `validate-agent-files.yml`, and `ai-responder.yml`
-run in `ghcr.io/dr-qp/lyrical-ros-desktop:edge`.
+run in `ghcr.io/dr-qp/lyrical-ros-desktop:pr-710`, the image PR 710 promotes,
+until a `main` build publishes `:edge` (issue 711).
 
 Artifacts: `colcon-logs-<arch>`, `colcon-test-reports-<arch>`, and the
 `devcontainer-*` equivalents.
