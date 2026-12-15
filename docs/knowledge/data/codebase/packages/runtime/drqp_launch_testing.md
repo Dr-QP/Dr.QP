@@ -2,14 +2,14 @@
 type: codebase
 description: Reusable launch_pytest helpers that restore per-process exit-code checking, plus a test suite proving launch_pytest shutdown behavior.
 source: packages/runtime/drqp_launch_testing
-source_digest: sha256:258fcf218e2ed516cdaede1026942d0eee20d18e68a8cbcf51a3baec0c919109
+source_digest: sha256:fc6b908fcd331dcaaea4578b0d7e38f470c4a31e5bf194c168dfed56c09fa948
 verified:
-  by: claude-code/opus-5.5
-  at: 2026-10-12T22:32:35Z
-stale_after: 2027-01-10
+  by: claude-code/fable-5.2
+  at: 2026-12-15T03:09:07Z
+stale_after: 2027-03-15
 generated:
-  by: claude-code/opus-5.5
-  at: 2026-10-12T22:32:35Z
+  by: claude-code/fable-5.2
+  at: 2026-12-15T03:09:07Z
 sources:
 - id: code
   resource: packages/runtime/drqp_launch_testing
@@ -46,13 +46,14 @@ assertion uses `launch_testing.asserts` and skips processes whose name contains
 an ignored token.
 
 `test/shutdown_behavior/` holds six fixture-scope and retry "combos" and a
-`SPEC.md` recording how `launch_pytest` shutdown and `pytest-retry` interact
-with the vendored `launch_pytest`.
+`SPEC.md` recording how `launch_pytest` shutdown, fixture scope, and
+`pytest-retry` interact with the `launch_pytest` that ROS 2 Lyrical ships.
 
 ## Depends on
 
 - `launch`, `launch_testing`
-- The vendored `launch_pytest` in `packages/vendor/launch`
+- `launch_pytest` from the ROS 2 Lyrical distribution. The workspace vendors
+  only `launch` (`packages/vendor/launch/launch`).
 
 ## Invariants & gotchas
 
@@ -64,7 +65,7 @@ with the vendored `launch_pytest`.
 
 ## Key references
 
-Verified anchor points (line numbers as of 2026-09-26):
+Verified anchor points (line numbers as of 2026-12-15):
 
 - `packages/runtime/drqp_launch_testing/drqp_launch_testing/process_exit_codes.py:62`
   — `DEFAULT_SHUTDOWN_KILLED_PROCESSES`

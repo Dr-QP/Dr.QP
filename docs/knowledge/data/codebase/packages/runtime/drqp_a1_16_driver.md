@@ -2,14 +2,14 @@
 type: codebase
 description: C++ driver for the XYZrobot A1-16 smart servo protocol — EEPROM/RAM access, I-JOG/S-JOG motion, torque and reboot — plus a mock servo.
 source: packages/runtime/drqp_a1_16_driver
-source_digest: sha256:e5b06990ab089f06962d119d292bfc478df41f8980c32f3eca822b77a7af1d1b
+source_digest: sha256:8a565b0936e7a1a35900ef3657e260440e90f812f98840d5f17eaa9ad098a775
 verified:
-  by: claude-code/opus-5.5
-  at: 2026-09-26T11:05:15Z
-stale_after: 2026-12-25
+  by: claude-code/fable-5.2
+  at: 2026-12-15T03:09:07Z
+stale_after: 2027-03-15
 generated:
-  by: claude-code/opus-5.5
-  at: 2026-09-26T11:05:15Z
+  by: claude-code/fable-5.2
+  at: 2026-12-15T03:09:07Z
 sources:
 - id: code
   resource: packages/runtime/drqp_a1_16_driver
@@ -50,6 +50,8 @@ cycle.
 - [drqp_serial](drqp_serial.md)
 - [drqp_interfaces](drqp_interfaces.md)
 - `rclcpp`
+- [packages/cmake](../cmake.md): the library links its `package.xml` build
+  dependencies through `drqp_target_dependencies`.
 
 ## Invariants & gotchas
 
@@ -60,7 +62,7 @@ cycle.
 
 ## Key references
 
-Verified anchor points (line numbers as of 2026-09-26):
+Verified anchor points (line numbers as of 2026-12-15):
 
 - `packages/runtime/drqp_a1_16_driver/include/drqp_a1_16_driver/ServoProtocol.h:143`
   — `ServoProtocol`
@@ -72,6 +74,8 @@ Verified anchor points (line numbers as of 2026-09-26):
   — `SET_*` jog modes
 - `packages/runtime/drqp_a1_16_driver/include/drqp_a1_16_driver/MockServo.h:31`
   — `MockServo`
+- `packages/runtime/drqp_a1_16_driver/CMakeLists.txt:36` —
+  `drqp_target_dependencies`
 - `packages/runtime/drqp_a1_16_driver/test/TestXYZrobotServo.cpp:218` —
   record-or-replay test fixture
 - `packages/runtime/drqp_a1_16_driver/test/TestXYZrobotServo.cpp:247` —

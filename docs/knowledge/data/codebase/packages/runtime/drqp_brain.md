@@ -2,14 +2,14 @@
 type: codebase
 description: Python high-level control — the walking loop, gaits, IK orchestration, IMU balance, joystick translation, IMU driver, and the bringup launch file.
 source: packages/runtime/drqp_brain
-source_digest: sha256:39c7b4dcdcf13627619780fec749a9d5c4e162881a049975f1b3102e2f8313e9
+source_digest: sha256:f0f0575e77b1c14bc6dd2c8cb0c05cc06ac0e37f6931d58ac9c0d09f70e8262a
 verified:
-  by: claude-code/opus-5.5
-  at: 2026-10-12T22:32:35Z
-stale_after: 2027-01-10
+  by: claude-code/fable-5.2
+  at: 2026-12-15T03:09:07Z
+stale_after: 2027-03-15
 generated:
-  by: claude-code/opus-5.5
-  at: 2026-10-12T22:32:35Z
+  by: claude-code/fable-5.2
+  at: 2026-12-15T03:09:07Z
 sources:
 - id: code
   resource: packages/runtime/drqp_brain
@@ -111,19 +111,27 @@ live in [robot_state](drqp_brain/robot_state.md).
   `load_joystick` off and starts only the translator by default.
 - The IMU node starts only when `use_gazebo` is false; in simulation, Gazebo
   bridges `/imu/data`.
+- `HexapodBrain._construction_complete` is `False` until `__init__` returns. A
+  constructor that raises leaves the node tracked by its context, which calls
+  `destroy_node()` at shutdown; `destroy_node()` then skips stopping the walk
+  controller, cancelling pending futures, and destroying the trajectory client,
+  and only runs `super().destroy_node()`.
 
 ## Key references
 
-Verified anchor points (line numbers as of 2026-09-26):
+Verified anchor points (line numbers as of 2026-12-15):
 
 - `packages/runtime/drqp_brain/drqp_brain/brain_node.py:128` — `HexapodBrain`
-- `packages/runtime/drqp_brain/drqp_brain/brain_node.py:148` — `control_rate_hz`
+- `packages/runtime/drqp_brain/drqp_brain/brain_node.py:152` — `control_rate_hz`
   parameter
-- `packages/runtime/drqp_brain/drqp_brain/brain_node.py:209` — time-based gait
+- `packages/runtime/drqp_brain/drqp_brain/brain_node.py:213` — time-based gait
   cycle times
-- `packages/runtime/drqp_brain/drqp_brain/brain_node.py:484` — `_run_loop`
-- `packages/runtime/drqp_brain/drqp_brain/brain_node.py:653` —
+- `packages/runtime/drqp_brain/drqp_brain/brain_node.py:489` — `_run_loop`
+- `packages/runtime/drqp_brain/drqp_brain/brain_node.py:658` —
   `_constrain_balance_correction`
+- `packages/runtime/drqp_brain/drqp_brain/brain_node.py:145` —
+  `_construction_complete`
+- `packages/runtime/drqp_brain/drqp_brain/brain_node.py:1041` — `destroy_node`
 - `packages/runtime/drqp_brain/drqp_brain/locomotion_kinematics.py:40` —
   `WALKING_TRAJECTORY_POINTS = 2`
 - `packages/runtime/drqp_brain/drqp_brain/locomotion_kinematics.py:47` —

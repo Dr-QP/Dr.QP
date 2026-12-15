@@ -2,14 +2,14 @@
 type: codebase
 description: C++ SDL3 game-controller node publishing sensor_msgs/Joy and playing rumble and haptic effects on the DualSense.
 source: packages/runtime/drqp_joy
-source_digest: sha256:0a7a24fa0b95b0c94dc87bfd445b73d5fdbf27d72988ef95491fd6cf0c085f14
+source_digest: sha256:07d9ff73ab6155fac2c887b1115ca3dd9b80cba9584b8bba0dda024db911a242
 verified:
-  by: claude-code/opus-5.5
-  at: 2026-09-26T11:05:15Z
-stale_after: 2026-12-25
+  by: claude-code/fable-5.2
+  at: 2026-12-15T03:09:07Z
+stale_after: 2027-03-15
 generated:
-  by: claude-code/opus-5.5
-  at: 2026-09-26T11:05:15Z
+  by: claude-code/fable-5.2
+  at: 2026-12-15T03:09:07Z
 sources:
 - id: code
   resource: packages/runtime/drqp_joy
@@ -48,6 +48,8 @@ handles hotplug, and maps SDL gamepad state onto the `Joy` message.
 - `sdl3_vendor` (in `packages/vendor`)
 - [drqp_interfaces](drqp_interfaces.md)
 - `rclcpp_components`, `sensor_msgs`
+- [packages/cmake](../cmake.md): the component library links its ROS
+  dependencies through `drqp_target_dependencies`.
 
 ## Invariants & gotchas
 
@@ -59,7 +61,7 @@ handles hotplug, and maps SDL gamepad state onto the `Joy` message.
 
 ## Key references
 
-Verified anchor points (line numbers as of 2026-09-26):
+Verified anchor points (line numbers as of 2026-12-15):
 
 - `packages/runtime/drqp_joy/include/drqp_joy/game_controller.hpp:59` —
   `GameController`
@@ -69,5 +71,6 @@ Verified anchor points (line numbers as of 2026-09-26):
 - `packages/runtime/drqp_joy/src/game_controller.cpp:218` — SDL event poll timer
 - `packages/runtime/drqp_joy/src/game_controller.cpp:751` — component
   registration
+- `packages/runtime/drqp_joy/CMakeLists.txt:32` — `drqp_target_dependencies`
 - `packages/runtime/drqp_joy/README.md` — SDL vendoring and main-thread
   rationale

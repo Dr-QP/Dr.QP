@@ -5,14 +5,14 @@ source:
 - packages/runtime/drqp_brain
 - packages/runtime/drqp_joy
 - packages/runtime/drqp_control/config
-source_digest: sha256:06e889718c46759761e44f2eaa61620d73bc4fe1cd85efeab3a712decadff3ba
+source_digest: sha256:8f82fd5c3904dfd34424a55391b32cde51c60bac7e4f14d17c82cf1ad8dd5227
 verified:
-  by: claude-code/opus-5.5
-  at: 2026-10-12T22:32:35Z
-stale_after: 2027-01-10
+  by: claude-code/fable-5.2
+  at: 2026-12-15T03:09:07Z
+stale_after: 2027-03-15
 generated:
-  by: claude-code/opus-5.5
-  at: 2026-10-12T22:32:35Z
+  by: claude-code/fable-5.2
+  at: 2026-12-15T03:09:07Z
 sources:
 - id: code
   resource: packages/runtime/drqp_brain
@@ -58,15 +58,15 @@ test) can rely on. Everything is in the global namespace.
 
 ## Key references
 
-Verified anchor points (line numbers as of 2026-09-26):
+Verified anchor points (line numbers as of 2026-12-15):
 
-- `packages/runtime/drqp_brain/drqp_brain/brain_node.py:224` — movement command
+- `packages/runtime/drqp_brain/drqp_brain/brain_node.py:226` — movement command
   subscription
-- `packages/runtime/drqp_brain/drqp_brain/brain_node.py:240` — `/robot_state`
+- `packages/runtime/drqp_brain/drqp_brain/brain_node.py:243` — `/robot_state`
   subscription
-- `packages/runtime/drqp_brain/drqp_brain/brain_node.py:254` — trajectory
+- `packages/runtime/drqp_brain/drqp_brain/brain_node.py:256` — trajectory
   publisher
-- `packages/runtime/drqp_brain/drqp_brain/brain_node.py:322` — trajectory action
+- `packages/runtime/drqp_brain/drqp_brain/brain_node.py:324` — trajectory action
   client
 - `packages/runtime/drqp_brain/drqp_brain/robot_state/robot_state_node.py:45` —
   `/robot_state` publisher

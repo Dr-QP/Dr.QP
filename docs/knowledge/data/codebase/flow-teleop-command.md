@@ -2,14 +2,14 @@
 type: codebase
 description: How a DualSense stick movement becomes a servo I-JOG packet — joy node, translator, brain loop, trajectory controller, hardware interface.
 source: packages/runtime
-source_digest: sha256:d59c76e8efba06fa975430eccbf65045a65334fc7a7f5555c045048185468775
+source_digest: sha256:19a9f0ac2a48098abc0ba35d20925722923483174b936df3b715efd9f9c0c5e4
 verified:
-  by: claude-code/opus-5.5
-  at: 2026-10-12T22:32:35Z
-stale_after: 2027-01-10
+  by: claude-code/fable-5.2
+  at: 2026-12-15T03:09:07Z
+stale_after: 2027-03-15
 generated:
-  by: claude-code/opus-5.5
-  at: 2026-10-12T22:32:35Z
+  by: claude-code/fable-5.2
+  at: 2026-12-15T03:09:07Z
 sources:
 - id: code
   resource: packages/runtime
@@ -50,7 +50,7 @@ the MCP server join at step 3 by publishing `MovementCommand` directly.
 
 4. **Brain intake.** `HexapodBrain.process_movement_command` stores the command
    and selects the gait, unless balance mode is on, in which case it drops the
-   command. (`brain_node.py:374`)
+   command. (`brain_node.py:379`)
 
 5. **Control tick.** `_run_loop` runs at `control_rate_hz` (25 Hz by default).
    It advances the `WalkController`, builds a 2-point foot-target window, and
@@ -60,7 +60,7 @@ the MCP server join at step 3 by publishing `MovementCommand` directly.
    - Or MoveIt IK.
 
    It skips publishing if the motion-state key has not changed.
-   (`brain_node.py:484`, `brain_node.py:561`;
+   (`brain_node.py:489`, `brain_node.py:566`;
    [drqp_kinematics](packages/runtime/drqp_kinematics.md))
 
 6. **Trajectory.** `JointTrajectoryBuilder.publish` sends a `JointTrajectory` to

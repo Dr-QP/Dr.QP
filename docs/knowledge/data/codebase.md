@@ -22,7 +22,7 @@ shaped this way, this hub is what is.*
 ## Getting around
 
 All ROS commands run through `scripts/with-ros-env.sh`, inside the devcontainer
-(`ghcr.io/dr-qp/jazzy-ros-desktop`):
+(`ghcr.io/dr-qp/lyrical-ros-desktop`):
 
 - **Install dependencies:** `scripts/ros-dep.sh`
 - **Build:**
@@ -45,7 +45,7 @@ Directory → component:
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
 | `packages/runtime/`                                                                                                                                                                  | [packages/runtime](codebase/packages/runtime.md)                                                                            |
 | `packages/simulation/`                                                                                                                                                               | [packages/simulation](codebase/packages/simulation.md)                                                                      |
-| `packages/vendor/`                                                                                                                                                                   | Vendored `launch` (patched `launch_pytest`) and `sdl3_vendor`. *Not mapped*                                                 |
+| `packages/vendor/`                                                                                                                                                                   | Vendored `launch` (patched `ExecuteLocal`) and `sdl3_vendor`. *Not mapped*                                                  |
 | `packages/cmake/`                                                                                                                                                                    | [packages/cmake](codebase/packages/cmake.md)                                                                                |
 | `docker/ros/`                                                                                                                                                                        | [docker/ros](codebase/docker/ros.md)                                                                                        |
 | `docker/act/`                                                                                                                                                                        | Image for running workflows locally with `act` (with `.actrc`, `.vars`). *Not mapped*                                       |

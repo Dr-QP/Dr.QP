@@ -1,15 +1,15 @@
 ---
 type: codebase
-description: The development container — compose setup around the ROS desktop image, lifecycle hooks that install tooling and the agentdev catalog, and firewall/MCP sidecars.
+description: The Docker Compose devcontainer — the lyrical-ros-desktop service, its mcp-gateway sidecar, the host-side init script, and the firewall allowlist; lifecycle commands come from the image.
 source: .devcontainer
-source_digest: sha256:daa6b0574b3a763242c52bc321e42eeb2c1f015a33e79d160e3c69eea36ddf7c
+source_digest: sha256:587749ab57c34db61b717d11bb90eca1ea2ce49e386823871b8153bd2a91ccce
 verified:
-  by: claude-code/opus-5.5
-  at: 2026-10-21T01:35:27Z
-stale_after: 2027-01-19
+  by: claude-code/fable-5.2
+  at: 2026-12-15T03:09:07Z
+stale_after: 2027-03-15
 generated:
-  by: claude-code/opus-5.5
-  at: 2026-10-21T01:35:27Z
+  by: claude-code/fable-5.2
+  at: 2026-12-15T03:09:07Z
 sources:
 - id: code
   resource: .devcontainer
@@ -18,83 +18,111 @@ sources:
 # devcontainer
 
 The supported development environment. It is a Docker Compose devcontainer: the
-`devcontainer` service runs `ghcr.io/dr-qp/jazzy-ros-desktop:edge` with the
+`devcontainer` service runs `ghcr.io/dr-qp/lyrical-ros-desktop:edge` with the
 workspace at `/opt/ros/overlay_ws`, next to a `mcp-gateway` sidecar
-(`docker/mcp-gateway`). It is consumed from the `plume-works/agent-devcontainer`
-template (`.agent.metadata.json`).
+(`docker/mcp-gateway`). The directory is a tracked path of the
+`plume-works/agent-devcontainer` template (root `.agent.metadata.json`).
 
 ## Public surface
 
 - `devcontainer.json`:
-  - Features: `sshd` and `docker-in-docker` 4.1.3.
   - `initializeCommand` → `devcontainer-init.sh`.
-  - `postCreateCommand`, `postStartCommand`, and `postAttachCommand` scripts;
-    startup waits for `postStartCommand`.
-- `docker-compose.yml`: the `devcontainer` and `mcp-gateway` services. The
-  devcontainer runs `privileged: true` for GPU rendering and TTY servo access.
-  It mounts the checkout at `/opt/ros/overlay_ws` and again at
-  `/workspaces/<basename>`, the path the Coder agent and template tooling
-  expect; `devcontainer-init.sh` writes `WORKSPACE_BASENAME` to `.env`.
-- Per-instance volumes for `~/.claude`, `~/.codex`, and OpenCode's data
-  directory (`agentdev-opencode` at `/root/.local/share/opencode`).
-- `scripts/coder-agent-start.sh`: the Coder agent's start hook. Each step only
-  warns on failure: it prunes Dev Container engine images older than 72 hours,
-  sets up the gh credential helper, and starts the OpenCode web UI (skipped when
-  `opencode` or `tmux` is missing). Then it `exec`s
-  `claude-remote-control-start.sh`.
-- `scripts/setup-agent-state.sh`: the agent-state steps both lifecycle hooks
-  call — `create`, `links`, `agent-policy`, and `catalog <dir> [scope]`.
-- `devcontainer-lock.json`: pinned feature versions.
+  - `dockerComposeFile`: `docker-compose.yml`, then the repo-root
+    `devcontainer-compose-pins.yml`, which overrides the service image with the
+    pin Renovate manages.
+  - It declares no features, lifecycle commands, or remote user. The image
+    metadata of the `agentdev-devcontainer` base supplies the lifecycle
+    commands, `waitFor`, the `dev` remote user, privileged mode, and the volumes
+    for `/home/dev`, `/var/lib/docker`, and `/var/lib/containerd`.
+  - `containerEnv`: `ENABLE_FIREWALL` (`false`), `DEVCONTAINER_ID`,
+    `DEV_WORKSPACE_FOLDER`, `AGENTDEV_VENV_ROOT`
+    (`/home/dev/.local/share/uv/venvs`), and `CTEST_PARALLEL_LEVEL`.
+  - Forwards port 14500 (Xpra HTML5).
+  - Eight named volumes mounted inside the checkout: `.ansible`, `.cache`,
+    `build`, `install`, `lcov`, `log`, `docs/_build`, and `.micromamba`.
+- `docker-compose.yml`: the `devcontainer` and `mcp-gateway` services.
+  - The devcontainer runs `privileged: true` for the nested Docker engine, GPU
+    rendering, and TTY servo access. It sets no `init` or `command`; the image's
+    systemd is PID 1.
+  - It mounts the checkout at its host path, at `/opt/ros/overlay_ws`, and at
+    `/workspaces/<basename>`, the path the Coder agent and template tooling
+    expect. The git common dir is mounted at its host path so worktree checkouts
+    resolve.
+  - The external volume `agentdev-agents-auth` is mounted at
+    `/var/lib/agentdev/auth` and holds Claude's credentials, shared by every
+    devcontainer of the host user's UID and GID.
+  - The host's Docker MCP directory and secrets-engine socket are mounted
+    read-only under `/var/lib/drqp/`; `.extra-ca.crt` is mounted at
+    `/etc/agentdev/extra-ca.crt`.
+  - `mcp-gateway` is in the `mcp` Compose profile and serves SSE on port 8811
+    over the Compose network, with no host-published port.
+- `devcontainer-init.sh`: runs on the host and writes `.devcontainer/.env` and
+  `.devcontainer/.extra-ca.crt`.
+- `firewall-allowlist.txt`: the allowed destinations, read at container start by
+  `agentdev-runtime firewall apply`.
 
 ## How it works
 
-**`postCreateCommand`:**
+**`devcontainer-init.sh`:**
 
-1. Fixes the ownership of the mounted build, install, log, and cache volumes.
-2. `setup-agent-state.sh create`: links `~/.claude.json`, installs
-   `codebase-memory-mcp` (a failure only warns), creates the shared auth
-   directories, pre-approves the Claude workspace, and links Codex's
-   `auth.json`.
-3. Runs `uv sync`.
-4. When `AGENTDEV_CATALOG_DIR` is set, `setup-agent-state.sh catalog` reinstalls
-   the agentdev catalog for Codex, for Claude at user scope, and for OpenCode.
+1. Starts `.env` from `local.env` when that file exists, otherwise empty.
+2. Creates the Docker volume `agentdev-agents-auth-<uid>-<gid>` and writes its
+   name as `AGENTDEV_AUTH_VOLUME`.
+3. Writes `GIT_REPO` (the git common dir), `LOCAL_WORKSPACE_FOLDER`,
+   `WORKSPACE_BASENAME`, and `CONTAINER_HOSTNAME`. The hostname is
+   `coder-<workspace>` under Coder, `vscode-<host>-<checkout>` under VS Code,
+   and `cli-<host>-<checkout>` otherwise, lowercased and cut to 63 characters.
+4. Writes `.extra-ca.crt` from `AGENTDEV_EXTRA_CA_CERTS`, or leaves it empty. An
+   unreadable path fails the init.
+5. When `~/.docker/mcp` exists, writes `HOST_MCP_DIR`, `CONTAINER_MCP_DIR`, and
+   `COMPOSE_PROFILES=mcp`; otherwise it creates the stub directory the mounts
+   fall back to. It writes the secrets-engine socket paths when the host socket
+   exists.
 
-**`postStartCommand`:**
-
-1. Starts codebase-memory.
-2. Sets up git `safe.directory`, pre-commit, the keyring, the gh credential
-   helper, and the firewall.
-3. Starts Xpra, unless `AGENTDEV_SKIP_XPRA` is set.
-4. Runs `scripts/workspace-extensions.sh` and VirtualHere.
-5. `setup-agent-state.sh links` re-links Codex's `auth.json`; last,
-   `agent-policy` writes the Codex and OpenCode permission policies.
+**Lifecycle phases.** The image runs the create, start, and attach commands.
+This workspace's additions to those phases are the hooks in
+`docker/ros/desktop/hooks/`, built into the image (see
+[docker/ros](docker/ros.md)).
 
 ## Depends on
 
-- [docker/ros](docker/ros.md) (the desktop image)
+- [docker/ros](docker/ros.md) (the desktop image and its lifecycle hooks)
 
 ## Invariants & gotchas
 
-- The agentdev catalog install rewrites `.claude/settings.json`. The resulting
-  diff is expected output of the hooks.
-- The firewall is opt-in. `firewall.sh` does nothing unless
-  `ENABLE_FIREWALL=true`, and then runs the image's `init-firewall.sh`.
-  `devcontainer.json` points to `firewall-allowlist.txt` for the allowed
-  destinations.
+- A lifecycle command declared in `devcontainer.json` as well as in the image
+  metadata runs two times.
+- The engine creates the named volumes owned by root. The image's
+  `created.d/10-drqp-volumes` hook re-owns them to the `dev` account from a
+  fixed list, so a new mount in `devcontainer.json` must be added to that list.
+- `UV_PROJECT_ENVIRONMENT` must stay unset: uv ignores a checkout's `.venv`
+  while it is set.
+- The firewall is opt-in. It is installed in the image and inert unless
+  `ENABLE_FIREWALL` is `"true"`.
+- `docker-compose.yml` carries the image tag only. A direct `docker compose`
+  call needs `-f devcontainer-compose-pins.yml` as well to get the pin.
+- The `agentdev-agents-auth` volume is declared `external`, so Compose fails
+  when `devcontainer-init.sh` has not created it.
 
 ## Key references
 
-Verified anchor points (line numbers as of 2026-10-21):
+Verified anchor points (line numbers as of 2026-12-15):
 
+- `.devcontainer/devcontainer.json:3` — `initializeCommand`
+- `.devcontainer/devcontainer.json:7` — `dockerComposeFile` with the pins file
 - `.devcontainer/devcontainer.json:11` — compose `service`
-- `.devcontainer/devcontainer.json:141` — `agentdev-opencode` volume
-- `.devcontainer/devcontainer.json:149` — lifecycle hooks
-- `.devcontainer/docker-compose.yml:57` — desktop image
-- `.devcontainer/docker-compose.yml:64` — `privileged: true`
-- `.devcontainer/docker-compose.yml:86` — `/workspaces/<basename>` mount
-- `.devcontainer/devcontainer-init.sh:34` — `WORKSPACE_BASENAME`
-- `.devcontainer/scripts/coder-agent-start.sh:9` — Coder agent start hook
-- `.devcontainer/scripts/docker-image-prune.sh:17` — 72-hour image prune
-- `.devcontainer/scripts/setup-agent-state.sh:87` — subcommand dispatch
-- `.devcontainer/scripts/postCreateCommand.sh:64` — agent state and catalog
-- `.devcontainer/scripts/postStartCommand.sh:32` — per-start agent links
+- `.devcontainer/devcontainer.json:12` — lifecycle commands come from the image
+- `.devcontainer/devcontainer.json:28` — `ENABLE_FIREWALL`
+- `.devcontainer/devcontainer.json:50` — in-checkout volume mounts
+- `.devcontainer/docker-compose.yml:6` — `mcp` profile
+- `.devcontainer/docker-compose.yml:58` — desktop image
+- `.devcontainer/docker-compose.yml:69` — `privileged: true`
+- `.devcontainer/docker-compose.yml:96` — `/workspaces/<basename>` mount
+- `.devcontainer/docker-compose.yml:109` — shared auth volume mount
+- `.devcontainer/docker-compose.yml:130` — external auth volume declaration
+- `.devcontainer/devcontainer-init.sh:21` — auth volume creation
+- `.devcontainer/devcontainer-init.sh:33` — container hostname selection
+- `.devcontainer/devcontainer-init.sh:48` — `WORKSPACE_BASENAME`
+- `.devcontainer/devcontainer-init.sh:56` — extra CA handling
+- `.devcontainer/firewall-allowlist.txt:2` — allowlist consumer
+- `devcontainer-compose-pins.yml:18` — pinned service image

@@ -2,7 +2,7 @@
 
 This directory is an **executable specification** of how `launch_pytest`
 shutdown handling interacts with fixture scope, for the `launch_pytest`
-(3.4.x) + `pytest` (8.x) versions shipped with ROS 2 Jazzy in this workspace.
+(3.9.x) + `pytest` (8.x) versions this workspace runs on ROS 2 Lyrical.
 
 Each `test_combo*.py` is a runnable, asserting example of one row below. They
 exist to (a) document the behavior our `drqp_launch_testing` helpers rely on and

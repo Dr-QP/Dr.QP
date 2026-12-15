@@ -2,14 +2,14 @@
 type: codebase
 description: The ROS 2 packages that run on the robot — servo transport and driver, ros2_control plugin, brain, kinematics, MoveIt config, joystick node — plus their shared test helpers.
 source: packages/runtime
-source_digest: sha256:d59c76e8efba06fa975430eccbf65045a65334fc7a7f5555c045048185468775
+source_digest: sha256:19a9f0ac2a48098abc0ba35d20925722923483174b936df3b715efd9f9c0c5e4
 verified:
-  by: claude-code/opus-5.5
-  at: 2026-10-12T22:32:35Z
-stale_after: 2027-01-10
+  by: claude-code/fable-5.2
+  at: 2026-12-15T03:09:07Z
+stale_after: 2027-03-15
 generated:
-  by: claude-code/opus-5.5
-  at: 2026-10-12T22:32:35Z
+  by: claude-code/fable-5.2
+  at: 2026-12-15T03:09:07Z
 sources:
 - id: code
   resource: packages/runtime
@@ -62,9 +62,10 @@ supplies the planning scene that the brain uses for collision checks.
 
 ## Depends on
 
-- ROS 2 Jazzy (`rclcpp`, `rclpy`, ros2_control, MoveIt 2).
-- `packages/vendor` (`sdl3_vendor` for `drqp_joy`, and the patched
-  `launch_pytest`).
+- ROS 2 Lyrical (`rclcpp`, `rclpy`, ros2_control, MoveIt 2, `launch_pytest`).
+- `packages/vendor` (`sdl3_vendor` for `drqp_joy`, and the patched `launch`).
+- [packages/cmake](cmake.md): the C++ packages include its helpers by relative
+  path, among them `drqp_target_dependencies` for linking.
 
 ## Invariants & gotchas
 
@@ -74,8 +75,10 @@ supplies the planning scene that the brain uses for collision checks.
 
 ## Key references
 
-Verified anchor points (line numbers as of 2026-09-26):
+Verified anchor points (line numbers as of 2026-12-15):
 
-- `docker/ros/deploy/ros-deploy.Dockerfile:33` — `DEPLOY_PACKAGE="drqp_brain"`
-- `docker/ros/deploy/ros-deploy.Dockerfile:38` — rosdep `--from-paths` runtime
+- `docker/ros/deploy/ros-deploy.Dockerfile:1` — `ROS_DISTRO=lyrical`
+- `docker/ros/deploy/ros-deploy.Dockerfile:37` — `DEPLOY_PACKAGE="drqp_brain"`
+- `docker/ros/deploy/ros-deploy.Dockerfile:43` — rosdep `--from-paths` runtime
   and vendor
+- `packages/cmake/TargetDependencies.cmake:12` — `drqp_target_dependencies`

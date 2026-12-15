@@ -2,14 +2,14 @@
 type: codebase
 description: C++ byte-stream transport for the servo bus — Unix UART, TCP, and a record/playback proxy used by hardware-free tests.
 source: packages/runtime/drqp_serial
-source_digest: sha256:f5860843b9bac265a6c08e7e323814c2338f8da65482d9aca6fe217ab1423d27
+source_digest: sha256:70ee09748feab56c8f8cbbb16ac196605a12db8636a056d0ef689496229e54f6
 verified:
-  by: claude-code/opus-5.5
-  at: 2026-09-26T11:05:15Z
-stale_after: 2026-12-25
+  by: claude-code/fable-5.2
+  at: 2026-12-15T03:09:07Z
+stale_after: 2027-03-15
 generated:
-  by: claude-code/opus-5.5
-  at: 2026-09-26T11:05:15Z
+  by: claude-code/fable-5.2
+  at: 2026-12-15T03:09:07Z
 sources:
 - id: code
   resource: packages/runtime/drqp_serial
@@ -44,10 +44,21 @@ one byte-exactly, so the driver tests run without hardware.
 
 The recording format is written and read with `drqp_rapidjson`.
 
+`UnixSerial` and `TcpSerial` each own a `boost::asio::io_context` and run every
+read and write through `doWithTimeout`. It arms a `boost::asio::steady_timer`
+with the transport's `std::chrono::milliseconds` timeout, starts the
+asynchronous operation, and pumps `io_context::run_one()` until the operation
+completes or the timer expires. The default timeout is 500 ms for `UnixSerial`
+and 5000 ms for `TcpSerial`; `setTimeout` / `getTimeout` change and read it.
+
+The library target links its `package.xml` build dependencies through
+`drqp_target_dependencies` from `packages/cmake/TargetDependencies.cmake`.
+
 ## Depends on
 
 - Boost (Asio).
 - `drqp_rapidjson`.
+- [packages/cmake](../cmake.md).
 
 ## Invariants & gotchas
 
@@ -58,7 +69,7 @@ The recording format is written and read with `drqp_rapidjson`.
 
 ## Key references
 
-Verified anchor points (line numbers as of 2026-09-26):
+Verified anchor points (line numbers as of 2026-12-15):
 
 - `packages/runtime/drqp_serial/include/drqp_serial/Stream.h:27` — `Stream`
 - `packages/runtime/drqp_serial/include/drqp_serial/SerialProtocol.h:53` —
@@ -73,3 +84,9 @@ Verified anchor points (line numbers as of 2026-09-26):
   `SerialPlayer`
 - `packages/runtime/drqp_serial/include/drqp_serial/SerialTransferConfig.h:51` —
   `decodeSerialTransferConfig`
+- `packages/runtime/drqp_serial/src/AsioCommon.h:58` — `doWithTimeout`
+- `packages/runtime/drqp_serial/src/UnixSerial.cpp:35` — `UnixSerial` default
+  timeout
+- `packages/runtime/drqp_serial/include/drqp_serial/TcpSerial.h:52` —
+  `TcpSerial` default timeout
+- `packages/runtime/drqp_serial/CMakeLists.txt:42` — `drqp_target_dependencies`

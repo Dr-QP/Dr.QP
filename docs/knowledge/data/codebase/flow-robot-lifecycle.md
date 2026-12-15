@@ -2,14 +2,14 @@
 type: codebase
 description: How a lifecycle event (stand up, sit down, kill, reboot) travels from an input source through the state machine to the brain's trajectories and the servo effort channel.
 source: packages/runtime
-source_digest: sha256:d59c76e8efba06fa975430eccbf65045a65334fc7a7f5555c045048185468775
+source_digest: sha256:19a9f0ac2a48098abc0ba35d20925722923483174b936df3b715efd9f9c0c5e4
 verified:
-  by: claude-code/opus-5.5
-  at: 2026-10-12T22:32:35Z
-stale_after: 2027-01-10
+  by: claude-code/fable-5.2
+  at: 2026-12-15T03:09:07Z
+stale_after: 2027-03-15
 generated:
-  by: claude-code/opus-5.5
-  at: 2026-10-12T22:32:35Z
+  by: claude-code/fable-5.2
+  at: 2026-12-15T03:09:07Z
 sources:
 - id: code
   resource: packages/runtime
@@ -44,7 +44,7 @@ The spec is [Robot lifecycle](../spec/robot-lifecycle.md).
 4. **Brain reaction.** `HexapodBrain.process_robot_state` stops the walk loop
    and plays the stand-up sequence, five points over 3.2 s, through the
    `FollowJointTrajectory` action. Femur, tibia, and coxa are enabled in stages
-   through `joint_mask`. (`brain_node.py:885`, `brain_node.py:801`)
+   through `joint_mask`. (`brain_node.py:890`, `brain_node.py:806`)
 
 5. **Effort channel.** Each trajectory point carries an effort value. The
    hardware interface turns it into a servo mode: torque-off below 0.1, reboot
@@ -55,7 +55,7 @@ The spec is [Robot lifecycle](../spec/robot-lifecycle.md).
 6. **Completion.** The action result callback publishes `initializing_done` on
    `/robot_event`. The state machine moves to `torque_on`, and the brain resets
    and starts the loop timer (see
-   [flow-teleop-command](flow-teleop-command.md)). (`brain_node.py:918`)
+   [flow-teleop-command](flow-teleop-command.md)). (`brain_node.py:923`)
 
 ## Failure modes
 

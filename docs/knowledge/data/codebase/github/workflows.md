@@ -4,14 +4,14 @@ description: GitHub Actions CI/CD — primary-checks orchestrator, image builds,
 source:
 - .github/workflows
 - .github/actions
-source_digest: sha256:c82dfa89cb6d7f1d8ea1aa36edd4aea0a753d1875206fc9f54fc915ef566bc46
+source_digest: sha256:f55ac32b7e6a07dc313338d15b048f88fd4c0145dde1b5631636c9735f46d46f
 verified:
-  by: claude-code/opus-5.5
-  at: 2026-10-21T03:30:56Z
-stale_after: 2027-01-19
+  by: claude-code/fable-5.2
+  at: 2026-12-15T03:09:07Z
+stale_after: 2027-03-15
 generated:
-  by: claude-code/opus-5.5
-  at: 2026-10-21T01:35:27Z
+  by: claude-code/fable-5.2
+  at: 2026-12-15T03:09:07Z
 sources:
 - id: code
   resource: .github/workflows
@@ -35,6 +35,9 @@ the Claude responder).
   - `validate-knowledge-base.yml` and `validate-agent-files.yml`, on PR, push,
     and merge queue.
   - `ai-responder.yml`, on issue and review events.
+  - `renovate.yml` and `validate-renovate-config.yml`, whose jobs run in the
+    digest-pinned `ghcr.io/plume-works/agentdev-devcontainer` image, the same
+    digest as `FROM_IMAGE` in `ros-desktop.Dockerfile`.
   - `act-docker-*`, `delete-old-containers`, and
     `validate-super-linter-tool-versions`.
 
@@ -45,12 +48,16 @@ the Claude responder).
 1. `paths-filter`.
 2. `build-dev-image`, per architecture, then `merge-dev-image`.
 3. Two test jobs on the dev image:
-   - `ros-ci`: `ros-dep.sh`, then
+   - `ros-ci`: `colcon mixin list` (the image keeps the mixins under
+     `$COLCON_HOME`, outside any home directory), `ros-dep.sh`, then
      `colcon build --mixin coverage-pytest ninja rel-with-deb-info --symlink-install`,
      then `colcon test` with `PYTEST_ADDOPTS="-rA"`, then LLVM coverage export
      and a Codecov upload.
-   - `dev-container-ci`: the same in the devcontainer. The matrix pairs one
-     architecture with `sim_test_mode: slow`, which sets `DRQP_TEST_MODE`.
+   - `dev-container-ci`: the same in the devcontainer. It first rewrites the
+     service image in both `.devcontainer/docker-compose.yml` and
+     `devcontainer-compose-pins.yml` to the image this run built. The matrix
+     pairs one architecture with `sim_test_mode: slow`, which sets
+     `DRQP_TEST_MODE`.
 4. `build-deploy-image` and `merge-deploy-image`.
 5. `promote-images`, after both test jobs.
 6. `merge-all`.
@@ -64,6 +71,10 @@ already names a descendant commit. `act-docker-build-image.yml` promotes each
 `paths-filter` diffs a push to the base branch against the last commit the
 calling workflow passed on, falling back to the previous push when that lookup
 fails; every caller job needs `actions: read` for it.
+
+`ci.yml` and `codeql.yml` set `ROS_DISTRO: lyrical`. The `container:` jobs of
+`reformat.yml`, `codeql.yml`, `validate-agent-files.yml`, and `ai-responder.yml`
+run in `ghcr.io/dr-qp/lyrical-ros-desktop:edge`.
 
 Artifacts: `colcon-logs-<arch>`, `colcon-test-reports-<arch>`, and the
 `devcontainer-*` equivalents.
@@ -81,28 +92,39 @@ Artifacts: `colcon-logs-<arch>`, `colcon-test-reports-<arch>`, and the
   queue so `edge` keeps advancing.
 - The arm64 and amd64 roles swap through the `AMD_ONLY` and `ARM_ONLY`
   repository variables.
-- The Claude responder gets the `agentdev` skills only by running the three
-  devcontainer lifecycle hooks in its job container
-  (`.github/actions/run-claude-responder/action.yml:106`). The image stages the
-  catalog without installing it, and `.claude/settings.json` does not enable it.
-  Without them the reviewer cannot load `agentdev:pr-review`.
+- A `container:` job starts no systemd and runs no Dev Container lifecycle
+  command. The Claude responder gets the `agentdev` skills only by running the
+  phases itself in its job container
+  (`.github/actions/run-claude-responder/action.yml:103`):
+  `agentdev-runtime lifecycle created`,
+  `agentdev-runtime lifecycle ready --no-wait`,
+  `uv sync --all-groups --all-extras`, and
+  `agentdev-runtime lifecycle hooks attached`. The image stages the catalog
+  without installing it; the create phase installs it. Without it the reviewer
+  cannot load `agentdev:pr-review`.
 - `claude-code-action` merges its `settings` input into
   `~/.claude/settings.json` one level deep, so a project `enabledPlugins` key
   would replace the hook-enabled plugins. The responder deep-merges the user
-  settings into that input first (`action.yml:137`).
+  settings into that input first (`action.yml:124`).
+- `validate-knowledge-base.yml` pins `IWE_VERSION` to the iwe the dev image
+  ships, so CI and the devcontainer read `.iwe/config.toml` with one schema.
+- `renovate.yml` sets `RENOVATE_X_IGNORE_RE2`: the image runs Renovate on Bun,
+  where the re2 native module does not load.
 
 ## Key references
 
-Verified anchor points (line numbers as of 2026-10-21):
+Verified anchor points (line numbers as of 2026-12-15):
 
 - `.github/workflows/primary-checks.yml:18` — `cancel-in-progress` except `main`
 - `.github/workflows/primary-checks.yml:56` — `ci` job calling `ci.yml`
-- `.github/workflows/ci.yml:145` — `ros-ci`
-- `.github/workflows/ci.yml:178` — colcon build command
-- `.github/workflows/ci.yml:195` — colcon test command
-- `.github/workflows/ci.yml:225` — `dev-container-ci`
-- `.github/workflows/ci.yml:336` — `build-deploy-image`
-- `.github/workflows/ci.yml:407` — `promote-images`
+- `.github/workflows/ci.yml:142` — `ros-ci`
+- `.github/workflows/ci.yml:175` — colcon build command
+- `.github/workflows/ci.yml:192` — colcon test command
+- `.github/workflows/ci.yml:222` — `dev-container-ci`
+- `.github/workflows/ci.yml:276` — devcontainer image patch
+- `.github/workflows/ci.yml:337` — `build-deploy-image`
+- `.github/workflows/ci.yml:408` — `promote-images`
+- `.github/workflows/ci.yml:31` — `ROS_DISTRO`
 - `.github/workflows/act-docker-build-image.yml:202` — act image `promote`
 - `.github/actions/docker/metadata-action/action.yml:59` — candidate `sha` tag
 - `.github/actions/docker/promote/action.yml:66` — descendant-tag guard
