@@ -58,14 +58,15 @@ runs:
       id: build
       uses: docker/build-push-action@v7.4.0
       env:
+        # The registry, unlike the 10 GB Actions cache, does not evict single
+        # layers out from under a surviving cache index.
         REGISTRY_CACHE: type=registry,ref=${{ inputs.image }}:cache-${{ inputs.future-tag }}${{ inputs.arch }}
-        GHA_CACHE: type=gha,scope=${{ inputs.image }}-${{ inputs.future-tag }}${{ inputs.arch }}
       with:
         context: ${{ inputs.context }} # zizmor: ignore[template-injection] context is always a static path literal at all call sites
         file: ${{ inputs.file }}
         labels: ${{ steps.meta.outputs.labels }}
-        cache-from: ${{ env.ACT != '' && env.REGISTRY_CACHE || env.GHA_CACHE }}
-        cache-to: ${{ env.ACT != '' && env.REGISTRY_CACHE || env.GHA_CACHE }},mode=max
+        cache-from: ${{ env.REGISTRY_CACHE }}
+        cache-to: ${{ env.REGISTRY_CACHE }},mode=max,image-manifest=true,oci-mediatypes=true
         build-args: ${{ inputs.build-args }}
         outputs: type=image,"name=${{ inputs.image }}",push-by-digest=true,name-canonical=true,push=true
 
