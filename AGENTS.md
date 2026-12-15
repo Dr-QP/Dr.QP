@@ -1,13 +1,16 @@
 # Agents Guidelines
 
 NEVER use "$TMPDIR" env variable.
-ALWAYS use "./.tmp" (relative to the repo root) for temporary files; create it if it does not exist.
+ALWAYS use `<repo-root>/.tmp` for temporary files; create it if it does not exist.
 NEVER use GitHub API or GitHub MCP tools to update branch refs or push branch contents. Use local git branch workflows instead; if push authentication is unavailable, stop and report the blocker rather than updating the branch remotely via API.
-NEVER force-push. The one exception: `gh stack rebase` and the `gh-stack` skill's `stack-guard.sh publish`, run after its `stack-guard.sh begin`, may update branches of a GitHub stack with `--force-with-lease`. Never run a bare `gh stack push`, `gh stack submit`, or `gh stack sync`.
+NEVER force-push.
+NEVER use gh stack or GitHub native stacked pull requests.
+NEVER rebase or reset a branch that has been pushed; bring in other history with a merge.
+Commit at checkpoints as meaningful progress is achieved, rather than accumulating a whole task into one commit at the end.
 
 ## Best Practices for Agents
 
-0. NEVER change git config on local or global level unless explicitly instructed. The one exception: the repository-local `rerere.enabled` and `remote.pushDefault` that `gh stack` and the `gh-stack` skill's setup write. NEVER switch/change remote.
+0. NEVER change git config on any level unless explicitly instructed. NEVER switch/change remote.
 1. **Always use scripts/with-ros-env.sh** to run ROS commands like `colcon build` or `colcon test`
 2. **Use incremental builds** (`--packages-up-to <pkg>`) during development
 3. **Test specific packages** (`--packages-select <pkg>`) for rapid iteration
