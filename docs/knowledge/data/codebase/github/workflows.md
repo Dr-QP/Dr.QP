@@ -4,10 +4,10 @@ description: GitHub Actions CI/CD — primary-checks orchestrator, image builds,
 source:
 - .github/workflows
 - .github/actions
-source_digest: sha256:177e24bafd1d6f47c133e7e4f43b16d315000e9ef2231455a064d3f43e92e8c0
+source_digest: sha256:e6c21243f6be4efe0db9c9045c2ab43165fa1321c929be311d4c521a9b69ac95
 verified:
   by: claude-code/fable-5.2
-  at: 2026-12-15T19:24:25Z
+  at: 2026-12-15T20:04:31Z
 stale_after: 2027-03-15
 generated:
   by: claude-code/fable-5.2

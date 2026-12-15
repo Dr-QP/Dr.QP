@@ -2,10 +2,10 @@
 type: codebase
 description: How a pull request is validated — primary-checks fan-out, dev-image build, colcon build/test in two containers, slow simulation tier, deploy image.
 source: .github/workflows
-source_digest: sha256:fe95e67dbd242a316bbf49244678e17982e659a14096a07bd394ec8d518a09f7
+source_digest: sha256:0b638b752027449847610827bb2a0d145d783633a19d2939a9879b64c562b0ae
 verified:
   by: claude-code/fable-5.2
-  at: 2026-12-15T19:24:25Z
+  at: 2026-12-15T20:04:31Z
 stale_after: 2027-03-15
 generated:
   by: claude-code/fable-5.2
