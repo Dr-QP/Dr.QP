@@ -54,7 +54,9 @@ direct dependencies, and install it for `ros2 run`:
 ```cmake
 add_executable(<node_name>_node src/<node_name>_node.cpp)
 target_compile_features(<node_name>_node PUBLIC cxx_std_17)
-ament_target_dependencies(<node_name>_node rclcpp <message_package>)
+target_link_libraries(<node_name>_node PUBLIC
+  rclcpp::rclcpp
+  ${<message_package>_TARGETS})
 install(TARGETS <node_name>_node DESTINATION lib/${PROJECT_NAME})
 ```
 

@@ -28,7 +28,7 @@
 #include <vector>
 
 #include <rclcpp/rclcpp.hpp>
-#include <ament_index_cpp/get_package_share_directory.hpp>
+#include <ament_index_cpp/get_package_share_path.hpp>
 
 namespace fs = std::filesystem;
 

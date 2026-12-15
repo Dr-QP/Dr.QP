@@ -20,7 +20,6 @@
 
 
 from control_msgs.action import FollowJointTrajectory
-from control_msgs.msg import DynamicJointState, InterfaceValue
 from controller_manager.test_utils import (
     check_controllers_running,
     check_if_js_published,
@@ -39,6 +38,7 @@ import pytest
 import rclpy
 from rclpy.action import ActionClient
 import rclpy.time
+from sensor_msgs.msg import JointState
 from trajectory_msgs.msg import JointTrajectoryPoint
 
 
@@ -100,7 +100,6 @@ class TestA116HardwareInterface:
         'drqp/right_back_femur',
         'drqp/right_back_tibia',
     ]
-    non_joint_interface_names = ['battery_state']
 
     @pytest.fixture(scope='class', autouse=True)
     def _class_setup(self, request, launch_test_description):  # noqa: ARG002
@@ -123,13 +122,15 @@ class TestA116HardwareInterface:
         request.addfinalizer(cls.trajectory_client.destroy)
         assert cls.trajectory_client.wait_for_server(timeout_sec=10.0)
 
-        dynamic_joint_states_sub = cls.node.create_subscription(
-            DynamicJointState,
-            '/dynamic_joint_states',
-            cls.dynamic_joint_states_callback,
+        # joint_state_broadcaster publishes the position of every joint here on
+        # each ROS distribution; it stopped publishing /dynamic_joint_states.
+        joint_states_sub = cls.node.create_subscription(
+            JointState,
+            '/joint_states',
+            cls.joint_states_callback,
             10,
         )
-        request.addfinalizer(dynamic_joint_states_sub.destroy)
+        request.addfinalizer(joint_states_sub.destroy)
 
     @pytest.fixture(autouse=True)
     def _reset_state(self, request):
@@ -150,21 +151,19 @@ class TestA116HardwareInterface:
         cls.last_feedback = rclpy.time.Time(clock_type=rclpy.time.ClockType.ROS_TIME)
 
     @classmethod
-    def dynamic_joint_states_callback(cls, msg: DynamicJointState):
+    def joint_states_callback(cls, msg: JointState):
         joint_positions = [default_interface_value] * len(cls.joint_names)
         joint_efforts = [default_interface_value] * len(cls.joint_names)
 
-        interface_values = list[InterfaceValue](msg.interface_values)
-        for name, values in zip(msg.joint_names, interface_values):
-            if name in cls.non_joint_interface_names:
+        for index, name in enumerate(msg.name):
+            if name not in cls.joint_names:
                 continue
 
             joint_index = cls.joint_names.index(name)
-            for interface_name, value in zip(values.interface_names, values.values):
-                if interface_name == 'position':
-                    joint_positions[joint_index] = value
-                elif interface_name == 'effort':
-                    joint_efforts[joint_index] = value
+            if index < len(msg.position):
+                joint_positions[joint_index] = msg.position[index]
+            if index < len(msg.effort):
+                joint_efforts[joint_index] = msg.effort[index]
 
         cls.joint_positions = joint_positions
         cls.joint_efforts = joint_efforts

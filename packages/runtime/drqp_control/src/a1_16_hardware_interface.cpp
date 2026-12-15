@@ -64,9 +64,9 @@ a1_16_hardware_interface::ServoPtr a1_16_hardware_interface::makeServo(uint8_t i
 }
 
 hardware_interface::CallbackReturn a1_16_hardware_interface::on_init(
-  const hardware_interface::HardwareInfo& info)
+  const hardware_interface::HardwareComponentInterfaceParams& params)
 {
-  if (auto status = hardware_interface::SystemInterface::on_init(info);
+  if (auto status = hardware_interface::SystemInterface::on_init(params);
       status != hardware_interface::CallbackReturn::SUCCESS) {
     RCLCPP_FATAL(get_logger(), "Failed to initialize hardware interface.");
     return status;
@@ -96,14 +96,14 @@ hardware_interface::CallbackReturn a1_16_hardware_interface::on_init(
       }
     }
 
-    auto deviceAddress = get_param(info.hardware_parameters, "device_address");
+    auto deviceAddress = get_param(info_.hardware_parameters, "device_address");
     RCLCPP_INFO(get_logger(), "Connecting to %s", deviceAddress.c_str());
     if (deviceAddress == "mock_servo") {
       useMockServo_ = true;
     } else {
       useMockServo_ = false;
       servoSerial_ = makeSerialForDevice(deviceAddress);
-      servoSerial_->begin(std::stoi(get_param(info.hardware_parameters, "baud_rate")));
+      servoSerial_->begin(std::stoi(get_param(info_.hardware_parameters, "baud_rate")));
     }
 
     for (const hardware_interface::ComponentInfo& sensor : info_.sensors) {

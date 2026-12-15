@@ -6,6 +6,7 @@ if(CMAKE_COMPILER_IS_GNUCXX OR CMAKE_CXX_COMPILER_ID MATCHES "Clang")
 endif()
 
 include(../../cmake/ClangCoverage.cmake)
+include(../../cmake/TargetDependencies.cmake)
 
 find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
@@ -28,7 +29,7 @@ target_include_directories(${PROJECT_NAME}_component PUBLIC
 
 target_link_libraries(${PROJECT_NAME}_component SDL3::SDL3)
 
-ament_target_dependencies(${PROJECT_NAME}_component
+drqp_target_dependencies(${PROJECT_NAME}_component
   rclcpp
   rclcpp_components
   sensor_msgs

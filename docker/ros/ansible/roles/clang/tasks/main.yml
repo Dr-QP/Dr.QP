@@ -111,6 +111,19 @@
     mode: "0644"
     marker: "# {mark} Clang PATH configuration"
 
+# sudo resets PATH to its secure_path, which holds neither the llvm directory nor
+# the PATH the image sets. The workspace exports CC=clang and CXX=clang++, so a
+# build that runs under sudo (pip building a Python extension for the system
+# interpreter) finds the compiler only through these links.
+- name: Link the Clang drivers into the default PATH
+  ansible.builtin.file:
+    src: /usr/lib/llvm-{{ clang_version }}/bin/{{ item }}
+    dest: /usr/local/bin/{{ item }}
+    state: link
+  loop:
+    - clang
+    - clang++
+
 - name: Display Clang path information
   ansible.builtin.debug:
     msg:

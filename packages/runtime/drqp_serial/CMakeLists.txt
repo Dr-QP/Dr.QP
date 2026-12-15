@@ -7,6 +7,7 @@ endif()
 
 include(../../cmake/PatchDepends.cmake)
 include(../../cmake/ClangCoverage.cmake)
+include(../../cmake/TargetDependencies.cmake)
 
 # find dependencies
 find_package(ament_cmake REQUIRED)
@@ -38,7 +39,7 @@ target_include_directories(drqp_serial PUBLIC
   "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>"
   "$<INSTALL_INTERFACE:include/${PROJECT_NAME}>")
 
-ament_target_dependencies(drqp_serial PUBLIC ${${PROJECT_NAME}_BUILD_DEPENDS})
+drqp_target_dependencies(drqp_serial PUBLIC ${${PROJECT_NAME}_BUILD_DEPENDS})
 
 target_link_libraries(drqp_serial PRIVATE Threads::Threads $<$<PLATFORM_ID:Linux>:rt>)
 

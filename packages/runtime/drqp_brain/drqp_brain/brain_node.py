@@ -139,6 +139,10 @@ class HexapodBrain(rclpy.node.Node):
         self._shutdown_lock = threading.Lock()
         self._is_shutting_down = False
         self._pending_futures = set()
+        # False until the constructor returns. A constructor that raises
+        # leaves the node tracked by its context, which destroys it at
+        # shutdown; destroy_node() must then skip state that never existed.
+        self._construction_complete = False
 
         # Analytic IK is the runtime default. MoveIt remains in-process for
         # planning-scene validation and as a selectable comparison backend.
@@ -311,6 +315,7 @@ class HexapodBrain(rclpy.node.Node):
             callback_group=self.loop_callback_group,
             autostart=False,
         )
+        self._construction_complete = True
 
     @property
     def trajectory_client(self):
@@ -1039,13 +1044,14 @@ class HexapodBrain(rclpy.node.Node):
                 return
             self._is_shutting_down = True
 
-        self.stop_walk_controller()
+        if self._construction_complete:
+            self.stop_walk_controller()
 
-        self._cancel_pending_futures()
+            self._cancel_pending_futures()
 
-        if self.__trajectory_client is not None:
-            self._safe_destroy_client(self.__trajectory_client, 'trajectory action client')
-            self.__trajectory_client = None
+            if self.__trajectory_client is not None:
+                self._safe_destroy_client(self.__trajectory_client, 'trajectory action client')
+                self.__trajectory_client = None
 
         try:
             super().destroy_node()

@@ -8,6 +8,9 @@
 # C/C++ build toolchain is installed here. Keep this list to packages the base
 # image does not provide: a duplicate installs fine but hides drift.
 #
+# liblgpio-dev and swig are there for `uv sync`: lgpio publishes no wheel for the
+# image's Python, so the workspace environment builds it from source.
+#
 # Requires ros_repo and osrf_repo to have run: ros-dev-tools and the colcon
 # packages come from the ROS 2 apt repository, and the gz-transport Python
 # bindings from the OSRF one.
@@ -26,6 +29,7 @@
       - libasio-dev
       - libbullet-dev
       - libcunit1-dev
+      - liblgpio-dev
       - libtinyxml2-dev
       - pkg-config
       - python3-colcon-cmake
@@ -59,6 +63,7 @@
       - python3-toml
       - python3-vcstool
       - ros-dev-tools
+      - swig
     state: present
     install_recommends: false
     update_cache: true

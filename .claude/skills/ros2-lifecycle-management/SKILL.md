@@ -200,8 +200,10 @@ find_package(rclcpp_lifecycle REQUIRED)
 find_package(std_msgs REQUIRED)
 
 add_executable(my_lifecycle_node src/my_lifecycle_node.cpp)
-ament_target_dependencies(my_lifecycle_node
-  rclcpp rclcpp_lifecycle std_msgs)
+target_link_libraries(my_lifecycle_node PUBLIC
+  rclcpp::rclcpp
+  rclcpp_lifecycle::rclcpp_lifecycle
+  ${std_msgs_TARGETS})
 install(TARGETS my_lifecycle_node DESTINATION lib/${PROJECT_NAME})
 ```
 
