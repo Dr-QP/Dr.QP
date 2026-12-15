@@ -285,6 +285,11 @@ jobs:
 
       - name: Build and test dev container image
         uses: devcontainers/ci@v0.3.1900000450
+        env:
+          # docker compose builds through buildx bake, which refuses to read the
+          # devcontainer CLI's generated Dockerfile-with-features from outside the
+          # build context without an fs.read entitlement the CLI cannot pass.
+          BUILDX_BAKE_ENTITLEMENTS_FS: '0'
         with:
           configFile: .devcontainer/devcontainer.json
           noCache: true
