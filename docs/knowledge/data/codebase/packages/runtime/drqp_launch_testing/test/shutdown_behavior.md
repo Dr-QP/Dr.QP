@@ -2,7 +2,7 @@
 type: codebase
 description: Executable specification of launch_pytest shutdown=True behavior across fixture scopes and pytest-retry, guarding the patterns the workspace's launch tests rely on.
 source: packages/runtime/drqp_launch_testing/test/shutdown_behavior
-source_digest: sha256:7e21722895f827ffd9df57d5c41df5bd2a22e3d7a4f8e43e541780c876e77c90
+source_digest: sha256:714c25a7e0d4133c0ca12516ded2f395ba15d7efdc3661a6d774401174d3283b
 verified:
   by: claude-code/fable-5.2
   at: 2026-12-15T03:09:07Z
@@ -18,11 +18,10 @@ sources:
 # shutdown_behavior
 
 "An executable specification of how `launch_pytest` shutdown handling interacts
-with fixture scope." The `SPEC.md` header names `launch_pytest` 3.4.x with
-pytest 8.x on ROS 2 Jazzy; its combo 3 and combo 6 sections describe the
-`launch_pytest` that ROS 2 Lyrical ships. Each `test_combo*.py` asserts one row
-of the matrix in `SPEC.md`, so a toolchain upgrade that changes the behavior
-fails here first.
+with fixture scope." `SPEC.md` describes `launch_pytest` 3.9.x with pytest 8.x,
+the versions this workspace runs on ROS 2 Lyrical. Each `test_combo*.py` asserts
+one row of the matrix in `SPEC.md`, so a toolchain upgrade that changes the
+behavior fails here first.
 
 ## Public surface
 

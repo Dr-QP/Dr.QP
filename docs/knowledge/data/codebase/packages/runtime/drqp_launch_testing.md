@@ -2,7 +2,7 @@
 type: codebase
 description: Reusable launch_pytest helpers that restore per-process exit-code checking, plus a test suite proving launch_pytest shutdown behavior.
 source: packages/runtime/drqp_launch_testing
-source_digest: sha256:fc6b908fcd331dcaaea4578b0d7e38f470c4a31e5bf194c168dfed56c09fa948
+source_digest: sha256:36cc6b8d1cb3999557904bb4ca01eb26da1c1fdfc4d1214aefe9a8e7fffdbaf1
 verified:
   by: claude-code/fable-5.2
   at: 2026-12-15T03:09:07Z

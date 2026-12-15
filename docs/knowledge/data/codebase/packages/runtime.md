@@ -2,7 +2,7 @@
 type: codebase
 description: The ROS 2 packages that run on the robot — servo transport and driver, ros2_control plugin, brain, kinematics, MoveIt config, joystick node — plus their shared test helpers.
 source: packages/runtime
-source_digest: sha256:19a9f0ac2a48098abc0ba35d20925722923483174b936df3b715efd9f9c0c5e4
+source_digest: sha256:08bb73fc882d904ae062572f9dda9112d467768994bc79494602545935022b38
 verified:
   by: claude-code/fable-5.2
   at: 2026-12-15T03:09:07Z
