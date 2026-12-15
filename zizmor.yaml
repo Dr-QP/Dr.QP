@@ -3,3 +3,7 @@ rules:
     disable: true
   known-vulnerable-actions:
     disable: true
+  # The `$/` form this audit asks for is rejected by the actionlint that
+  # pre-commit and Super-Linter run, so same-repository references keep `./`.
+  self-repository:
+    disable: true

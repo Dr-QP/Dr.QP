@@ -103,8 +103,8 @@ stationary posture mode and stabilizes its Gazebo CI tests.
   - `drqp_launch_testing`: `launch_pytest` helpers.
 - **Layout:**
   - `packages/runtime/` and `packages/simulation/` hold the workspace packages.
-  - `packages/vendor/` holds the vendored `launch` (with a patched
-    `launch_pytest`) and `sdl3_vendor`.
+  - `packages/vendor/` holds the vendored `launch`, which kills the subprocesses
+    a launched process leaves behind, and `sdl3_vendor`.
   - `docs/source/` holds the human docs and notebooks; `docs/agents/specs/`
     holds the agent specs; `docs/knowledge/` is this workspace.
   - `docker/` and `hardware/` hold images and Pi setup.

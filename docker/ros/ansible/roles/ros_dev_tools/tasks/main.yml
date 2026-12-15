@@ -8,8 +8,10 @@
 # C/C++ build toolchain is installed here. Keep this list to packages the base
 # image does not provide: a duplicate installs fine but hides drift.
 #
-# liblgpio-dev and swig are there for `uv sync`: lgpio publishes no wheel for the
-# image's Python, so the workspace environment builds it from source.
+# liblgpio-dev, swig, and the SDL2 extension libraries are there for Python
+# packages that publish no wheel for the image's Python: `uv sync` and
+# scripts/ros-dep.sh build lgpio and pygame from source. Without SDL2_ttf pygame
+# builds but has no font module.
 #
 # Requires ros_repo and osrf_repo to have run: ros-dev-tools and the colcon
 # packages come from the ROS 2 apt repository, and the gz-transport Python
@@ -30,6 +32,10 @@
       - libbullet-dev
       - libcunit1-dev
       - liblgpio-dev
+      - libportmidi-dev
+      - libsdl2-image-dev
+      - libsdl2-mixer-dev
+      - libsdl2-ttf-dev
       - libtinyxml2-dev
       - pkg-config
       - python3-colcon-cmake

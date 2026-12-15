@@ -24,9 +24,8 @@ Combo 3: non-function-scoped (module-scoped) generator launch test.
 Post-shutdown work from a non-function-scoped generator test used to be
 unsupported: launch_pytest called ``FixtureManager.getfixtureinfo(funcargs=True)``
 for the auto-generated shutdown item, a keyword the installed pytest no longer
-accepts, raising ``TypeError``. The vendored ``launch_pytest``
-(``packages/vendor/launch/launch_pytest``, see ``source-info.yaml``) drops that
-stale ``funcargs`` kwarg, so this combo is now fully supported: the generator
+accepts, raising ``TypeError``. The ``launch_pytest`` that ROS 2 Lyrical ships
+drops that stale ``funcargs`` kwarg, so this combo is now fully supported: the generator
 yields once for the active phase and resumes for the shutdown phase, both
 sharing the one module-scoped simulation.
 """

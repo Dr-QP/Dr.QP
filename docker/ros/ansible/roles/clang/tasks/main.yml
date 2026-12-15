@@ -16,7 +16,9 @@
     clang_in_archive: >-
       {{ clang_archive_policy.stdout is search('Candidate: [0-9]') }}
 
-# The package set llvm.sh installs for `all`, so both paths give the same toolchain.
+# The package set llvm.sh installs for `all`, without the versioned OpenMP runtime:
+# libomp-<version>-dev conflicts with the distribution's default libomp-dev, which
+# ros-<distro>-moveit-planners-ompl depends on, so installing it removes the planner.
 - name: Install Clang from the distribution archive
   ansible.builtin.apt:
     name:
@@ -29,7 +31,6 @@
       - clang-tools-{{ clang_version }}
       - llvm-{{ clang_version }}-dev
       - llvm-{{ clang_version }}-tools
-      - libomp-{{ clang_version }}-dev
       - libc++-{{ clang_version }}-dev
       - libc++abi-{{ clang_version }}-dev
       - libclang-common-{{ clang_version }}-dev

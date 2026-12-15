@@ -35,26 +35,24 @@ actually started (hence the `ready_delay` before `ReadyToTest`).
 ### Why combo 3 now works
 
 A non-function-scoped generator launch test makes `launch_pytest` build a
-separate shutdown item via `FixtureManager.getfixtureinfo(...)`. Stock
+separate shutdown item via `FixtureManager.getfixtureinfo(...)`. An older
 `launch_pytest` passed a stale `funcargs=True` keyword there that the installed
-pytest no longer accepts, raising `TypeError`. The vendored `launch_pytest`
-(`packages/vendor/launch/launch_pytest`, see `source-info.yaml`) drops that
-keyword, so combo 3 is fully supported now: the generator yields once for the
+pytest no longer accepts, raising `TypeError`. The `launch_pytest` that ROS 2
+Lyrical ships drops that keyword, so combo 3 is fully supported now: the generator yields once for the
 active phase and resumes for the shutdown phase against the same module-scoped
 simulation.
 
 ### Why combo 6 is "crash-safe" but not "relaunch-safe" for combos 1/2/4
 
-Stock `launch_pytest`'s `pytest_pyfunc_call` hookwrapper mutates `pyfuncitem.obj`
-in place every time it runs, dispatching on whatever `pyfuncitem.obj` currently
-is. Retried by `pytest-retry`, the second invocation sees the _previous
-attempt's wrapper_ (closed over an already-torn-down `event_loop`), and
-re-wrapping it crashes with `RuntimeError: Event loop is closed` / `is already
-running`. This is fixed directly in the vendored `launch_pytest`
-(`packages/vendor/launch/launch_pytest`, forked from `anton-matosov/launch.git`
-— see `source-info.yaml`), which caches the pristine original test callable on
-the item the first time it's seen and always re-wraps from that cached
-original, never from `pyfuncitem.obj`. No workspace-side shim is needed.
+An older `launch_pytest`'s `pytest_pyfunc_call` hookwrapper mutated
+`pyfuncitem.obj` in place every time it ran, dispatching on whatever
+`pyfuncitem.obj` currently was. Retried by `pytest-retry`, the second
+invocation saw the _previous attempt's wrapper_ (closed over an
+already-torn-down `event_loop`), and re-wrapping it crashed with `RuntimeError:
+Event loop is closed` / `is already running`. The `launch_pytest` that ROS 2
+Lyrical ships caches the pristine original test callable on the item the first
+time it's seen and always re-wraps from that cached original, never from
+`pyfuncitem.obj`. No workspace-side shim is needed.
 
 Separately (and independent of that fix): `pytest-retry` tears down and
 recreates function/class-scoped fixtures on retry, but does **not** re-run a

@@ -100,17 +100,13 @@ The two correct patterns (and the traps to avoid) come straight from the matrix:
 
 ## Retry known shutdown-crash flakiness — never mask a real bug
 
-Stock `launch_pytest` and `pytest-retry` do not work together out of the box:
-`launch_pytest` re-wraps the test callable in place on every call, and a
-naive retry re-wraps the _previous attempt's_ stale wrapper, crashing with
+`launch_pytest` and `pytest-retry` work together out of the box. An older
+`launch_pytest` re-wrapped the test callable in place on every call, so a
+retry re-wrapped the _previous attempt's_ stale wrapper and crashed with
 `RuntimeError: Event loop is closed` / `is already running` instead of
-retrying. This is fixed directly in this workspace's
-[vendored launch_pytest](../../../packages/vendor/launch/launch_pytest), forked
-from `anton-matosov/launch.git` — see
-[source-info.yaml](../../../packages/vendor/launch/source-info.yaml) — which
-always re-wraps from a cached pristine original callable, never from the
-mutated `pyfuncitem.obj`. No per-package shim or `test/conftest.py`
-registration is needed — see the [executable behavior matrix, combo 6](../../../packages/runtime/drqp_launch_testing/test/shutdown_behavior/SPEC.md)
+retrying. The `launch_pytest` that ROS 2 Lyrical ships always re-wraps from a
+cached pristine original callable, never from the mutated `pyfuncitem.obj`.
+No per-package shim or `test/conftest.py` registration is needed — see the [executable behavior matrix, combo 6](../../../packages/runtime/drqp_launch_testing/test/shutdown_behavior/SPEC.md)
 for the root cause and executable proof.
 
 **This only rescues real flakiness for combo 5 (function-scoped generator).**
