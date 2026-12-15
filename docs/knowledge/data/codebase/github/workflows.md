@@ -4,10 +4,10 @@ description: GitHub Actions CI/CD — primary-checks orchestrator, image builds,
 source:
 - .github/workflows
 - .github/actions
-source_digest: sha256:e6c21243f6be4efe0db9c9045c2ab43165fa1321c929be311d4c521a9b69ac95
+source_digest: sha256:30f9a0b28ad9f005159478c7fa8d63817f64a5781e05b0d1377747d44ef0e43b
 verified:
-  by: claude-code/fable-5.2
-  at: 2026-12-15T20:04:31Z
+  by: claude-code/opus-5.5
+  at: 2026-12-15T20:59:07Z
 stale_after: 2027-03-15
 generated:
   by: claude-code/fable-5.2
@@ -57,7 +57,10 @@ the Claude responder).
      service image in both `.devcontainer/docker-compose.yml` and
      `devcontainer-compose-pins.yml` to the image this run built. The matrix
      pairs one architecture with `sim_test_mode: slow`, which sets
-     `DRQP_TEST_MODE`.
+     `DRQP_TEST_MODE`. The `devcontainers/ci` step sets
+     `BUILDX_BAKE_ENTITLEMENTS_FS=0`: compose builds through buildx bake, which
+     otherwise refuses to read the devcontainer CLI's generated
+     `Dockerfile-with-features` from outside the build context.
 4. `build-deploy-image` and `merge-deploy-image`.
 5. `promote-images`, after both test jobs.
 6. `merge-all`.
@@ -118,13 +121,13 @@ Verified anchor points (line numbers as of 2026-12-15):
 
 - `.github/workflows/primary-checks.yml:18` — `cancel-in-progress` except `main`
 - `.github/workflows/primary-checks.yml:56` — `ci` job calling `ci.yml`
-- `.github/workflows/ci.yml:142` — `ros-ci`
-- `.github/workflows/ci.yml:175` — colcon build command
-- `.github/workflows/ci.yml:192` — colcon test command
-- `.github/workflows/ci.yml:222` — `dev-container-ci`
-- `.github/workflows/ci.yml:276` — devcontainer image patch
-- `.github/workflows/ci.yml:337` — `build-deploy-image`
-- `.github/workflows/ci.yml:408` — `promote-images`
+- `.github/workflows/ci.yml:144` — `ros-ci`
+- `.github/workflows/ci.yml:177` — colcon build command
+- `.github/workflows/ci.yml:194` — colcon test command
+- `.github/workflows/ci.yml:224` — `dev-container-ci`
+- `.github/workflows/ci.yml:278` — devcontainer image patch
+- `.github/workflows/ci.yml:344` — `build-deploy-image`
+- `.github/workflows/ci.yml:415` — `promote-images`
 - `.github/workflows/ci.yml:31` — `ROS_DISTRO`
 - `.github/workflows/act-docker-build-image.yml:202` — act image `promote`
 - `.github/actions/docker/metadata-action/action.yml:59` — candidate `sha` tag

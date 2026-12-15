@@ -2,10 +2,10 @@
 type: codebase
 description: How a pull request is validated — primary-checks fan-out, dev-image build, colcon build/test in two containers, slow simulation tier, deploy image.
 source: .github/workflows
-source_digest: sha256:0b638b752027449847610827bb2a0d145d783633a19d2939a9879b64c562b0ae
+source_digest: sha256:d51f79beb585cf684ca7b5b2894fe0e713fcb8309222efe240a93c91e29bfa4c
 verified:
-  by: claude-code/fable-5.2
-  at: 2026-12-15T20:04:31Z
+  by: claude-code/opus-5.5
+  at: 2026-12-15T20:59:07Z
 stale_after: 2027-03-15
 generated:
   by: claude-code/fable-5.2
@@ -38,11 +38,11 @@ deploy images.
    - `scripts/ros-dep.sh`, then `source scripts/setup.bash`.
    - `colcon build --mixin coverage-pytest ninja rel-with-deb-info --symlink-install --cmake-args -D DRQP_ENABLE_COVERAGE=ON`.
 
-   ([scripts](scripts.md), `ci.yml:175`)
+   ([scripts](scripts.md), `ci.yml:177`)
 
 4. **Test.** `colcon test --return-code-on-test-failure` with `-rA`, then LLVM
    coverage export (`packages/cmake/llvm-cov-export-all.py`) and a Codecov
-   upload. The Gazebo suite runs only its smoke tier here. (`ci.yml:192`)
+   upload. The Gazebo suite runs only its smoke tier here. (`ci.yml:194`)
 
 5. **Devcontainer test.** `dev-container-ci` points the devcontainer service
    image in `.devcontainer/docker-compose.yml` and
@@ -50,16 +50,16 @@ deploy images.
    build and test inside the devcontainer. One matrix entry sets
    `DRQP_TEST_MODE=slow` to add the full
    [drqp_gazebo](packages/simulation/drqp_gazebo.md) tier, with a 60-minute
-   timeout. (`ci.yml:222`)
+   timeout. (`ci.yml:224`)
 
 6. **Deploy image.** After `ros-ci` passes, `build-deploy-image` builds
    `ros-deploy.Dockerfile` for each architecture and merges it into
-   `<distro>-ros-deploy`, again under its candidate tag only. (`ci.yml:337`)
+   `<distro>-ros-deploy`, again under its candidate tag only. (`ci.yml:344`)
 
 7. **Promote.** Once `ros-ci` and `dev-container-ci` pass, `promote-images`
    points the event's moving tags (`edge`, branch, `pr-N`, semver) of both
    images at the tested digests. `merge-all` then gates completion.
-   (`ci.yml:408`)
+   (`ci.yml:415`)
 
 ## Failure modes
 
