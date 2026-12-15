@@ -1,17 +1,17 @@
 ---
 # Main playbook for ROS 2 setup.
 #
-# This runs on top of ghcr.io/plume-works/agent-desktop, which already provides
-# the generic development environment: locale and timezone, bash/fish, the
-# Kitware CMake, the generic dev_tools package set, the pinned single-binary
-# tools (zizmor, iwe, codebase-memory-mcp), gh, bun, node, uv, the agentic
-# tools, Docker, Xpra, and the devcontainer firewall. Only the ROS delta is
-# built here.
+# In the development image this runs on top of
+# ghcr.io/plume-works/agentdev-devcontainer, which already provides the generic
+# environment: Ubuntu 26.04, the `dev` account, locale and timezone, bash/fish,
+# a Kitware CMake, git, gh, bun, uv, pre-commit, the pinned linters, the agent
+# CLIs, Docker under systemd, Xpra, and the egress firewall. Only the ROS delta
+# is built here, the compiler toolchain included. The same playbook provisions
+# a robot host directly.
 #
-# extra_facts is retained locally rather than inherited: the base image's copy
-# ran at *its* build time, so the facts it set are not present in this
-# playbook's run. It also asserts ros_distro is defined, which is the fail-fast
-# guard for this playbook.
+# extra_facts sets the architecture, release, and user facts the other roles
+# read. It also asserts ros_distro is defined, which is the fail-fast guard for
+# this playbook.
 - name: Setup ROS 2 Environment
   hosts: all
   become: true

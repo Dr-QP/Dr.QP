@@ -5,7 +5,7 @@
         {
           "pattern": "@sha256:[0-9a-f]{64}",
           "replace": "@sha256:<DIGEST>",
-          "reason": "Renovate moves the agent-desktop FROM_IMAGE digest pin; the base image and tag stay tracked."
+          "reason": "Renovate moves the agentdev-devcontainer FROM_IMAGE digest pin; the base image and tag stay tracked."
         }
       ]
     }

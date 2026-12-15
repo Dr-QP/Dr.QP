@@ -10,10 +10,10 @@ Xpra is a "screen for X11" that allows you to run GUI applications in a containe
 
 ### Using the devcontainer
 
-1. **Open the devcontainer** in VS Code. Xpra will be started automatically in the background by the devcontainer configuration.
-2. **(Optional) Manually start or restart Xpra** in the integrated terminal if needed (for example, to change the port or display, or for troubleshooting):
+1. **Open the devcontainer** in VS Code. The image's `agentdev-xpra` systemd user service starts Xpra automatically and restarts it if it fails.
+2. **(Optional) Restart Xpra** in the integrated terminal if needed, for troubleshooting:
    ```bash
-   /start-xpra.sh
+   systemctl --user restart agentdev-xpra
    ```
 3. **Open your browser** and navigate to the forwarded address. Xpra always listens on port **14500** inside the container; VS Code forwards it and picks a free port on your machine, which it shows in the **Ports** panel. See **Multiple devcontainer instances** below.
 4. **Launch a GUI application**:
@@ -42,9 +42,12 @@ If you're not using the devcontainer, you can run Xpra directly from Docker:
 
 ```bash
 docker run -it -p 14500:14500 \
-  ghcr.io/dr-qp/jazzy-ros-desktop:edge \
-   bash -c "/start-xpra.sh --host 0.0.0.0 & sleep 2 && bash"
+  --entrypoint /ros_entrypoint.sh \
+  ghcr.io/dr-qp/lyrical-ros-desktop:edge \
+   bash -c "agentdev-runtime xpra --host 0.0.0.0 --background && bash"
 ```
+
+The image's default entrypoint is systemd, which the devcontainer needs. `--entrypoint /ros_entrypoint.sh` replaces it with a script that sources ROS and runs the command.
 
 Then open `http://localhost:14500` in your browser.
 
@@ -52,18 +55,18 @@ When using Docker port publishing (`-p`), pass `--host 0.0.0.0` so Xpra listens 
 
 ## Configuration
 
-The `/start-xpra.sh` script accepts the following options:
+The `agentdev-runtime xpra` command accepts the following options:
 
 - `--host HOST`: Host/IP for Xpra TCP bind (default: `127.0.0.1`; use `0.0.0.0` with Docker `-p` port publishing)
 - `--port PORT`: HTTP/TCP port for the HTML5 client (default: `14500`)
 - `--display DISPLAY`: X display number (accepts `:100` or `100`; default: `:100`)
-- `--background`: Start Xpra in the background and exit immediately (used by devcontainer auto-start)
+- `--background`: Start Xpra in the background and exit immediately
 - `--stop`: Stop the Xpra session for the selected display and clean up
 
 Example:
 
 ```bash
-/start-xpra.sh --port 8080 --display :101
+agentdev-runtime xpra --port 8080 --display :101
 ```
 
 ## GPU Acceleration
@@ -111,14 +114,13 @@ Inside the container the port is always 14500. What varies is the host port VS C
 Host-side collisions are handled by VS Code's forwarding. If the container port itself is occupied — usually a previous Xpra session that did not shut down — stop it and start again:
 
 ```bash
-/start-xpra.sh --stop
-/start-xpra.sh --background
+systemctl --user restart agentdev-xpra
 ```
 
 To run a second server alongside the first, give it both its own port and its own display:
 
 ```bash
-/start-xpra.sh --port 14501 --display :101
+agentdev-runtime xpra --port 14501 --display :101
 ```
 
 A port other than 14500 is not forwarded by the devcontainer configuration, so add it in the **Ports** panel yourself.
@@ -128,7 +130,7 @@ A port other than 14500 is not forwarded by the devcontainer configuration, so a
 If you get a display conflict error, try a different display number:
 
 ```bash
-/start-xpra.sh --display :101
+agentdev-runtime xpra --display :101
 ```
 
 ### Black screen or no window appears

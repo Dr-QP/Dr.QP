@@ -32,7 +32,7 @@
   hosts: all
   become: true
   vars:
-    container_image: "ghcr.io/dr-qp/jazzy-ros-deploy:edge"
+    container_image: "ghcr.io/dr-qp/lyrical-ros-deploy:edge"
     control_service_name: "drqp-control-service"
     joystick_service_name: "drqp-joystick-service"
     docker_prune_service_name: "drqp-docker-prune-service"

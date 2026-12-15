@@ -31,7 +31,8 @@ services:
       # ~/.docker/mcp/mcp-toolkit.db (mirrors `docker mcp gateway run --profile default`).
       # The legacy --catalog/--config/--registry/--tools-config flags read stale/empty
       # YAML files and also require absolute paths to resolve under the container's
-      # $HOME/.docker/mcp, which ${CONTAINER_MCP_DIR} (mounted to match HOME=/root) satisfies.
+      # $HOME/.docker/mcp, which ${CONTAINER_MCP_DIR} (mounted to match the sidecar's
+      # HOME=/root) satisfies.
       - --profile=${MCP_GATEWAY_PROFILE:-default}
       # docker-desktop secrets provider: requires Docker Desktop on the host.
       # The mcp profile only activates when ~/.docker/mcp exists, which Docker Desktop manages.
@@ -54,57 +55,61 @@ services:
     # use. The digest pin lives in ../devcontainer-compose-pins.yml, which devcontainer.json
     # layers on top of this file; pass `-f devcontainer-compose-pins.yml` too when invoking
     # compose directly.
-    image: ghcr.io/dr-qp/jazzy-ros-desktop:edge
-    # required for codebase-memory-mcp to stop leaving zombie processes behind
-    init: true
-    # Required for Docker in Docker (dind) to allow nested containers for ROS 2 development
-    # as well as for allowing privileged access to the host's GPU for hardware-accelerated rendering in Gazebo and RViz.
-    # As well as access to host's devices for hardware access (e.g. TTY servos).
-    # Note: Using privileged mode grants the container elevated permissions, which can pose security risks. Use with caution and only in trusted environments.
+    image: ghcr.io/dr-qp/lyrical-ros-desktop:edge
+    # devcontainer-init.sh writes this value.
+    hostname: ${CONTAINER_HOSTNAME:-drqp}
+    # No `init` or `command`: the image's systemd is PID 1, runs the services, and reaps
+    # every orphan.
+
+    # Required for the nested Docker engine, for privileged access to the host's GPU for
+    # hardware-accelerated rendering in Gazebo and RViz, and for access to the host's devices
+    # (e.g. TTY servos).
+    # Note: privileged mode grants the container elevated permissions, which can pose security
+    # risks. Use with caution and only in trusted environments.
     privileged: true
 
     environment:
-      DOCKER_SECRETS_ENGINE_SOCKET: ${DOCKER_SECRETS_ENGINE_SOCKET:-/root/.cache/docker-secrets-engine/engine.sock}
+      # Where the host's docker-secrets-engine socket is mounted below.
+      DOCKER_SECRETS_ENGINE_SOCKET: ${DEV_SECRETS_ENGINE_SOCKET:-/var/lib/drqp/docker-secrets-engine/engine.sock}
+      # A key without a value passes a value only when the host sets it. An empty value
+      # in this file replaces user.name and user.email in the container.
       GIT_AUTHOR_NAME:
       GIT_AUTHOR_EMAIL:
       GIT_COMMITTER_NAME:
       GIT_COMMITTER_EMAIL:
+      CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH: ${CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH:-5}
 
     extra_hosts:
       - host.docker.internal:host-gateway
 
     volumes:
-      # Volumes for git worktree
+      # Mount the git common dir at its host path so `git worktree` checkouts can
+      # resolve their .git file back to the main repository.
       - ${GIT_REPO:-$PWD}:${GIT_REPO:-$PWD}:rw
       - ${LOCAL_WORKSPACE_FOLDER:-$PWD}:${LOCAL_WORKSPACE_FOLDER:-$PWD}:rw
 
-      # Local ROS overlay workspace
+      # Local ROS overlay workspace, at the path devcontainer.json declares as workspaceFolder.
       - ${LOCAL_WORKSPACE_FOLDER:-$PWD}:/opt/ros/overlay_ws/:rw
 
-      # The template's conventional checkout path, which the Coder workspace agent
-      # and template tooling expect inside the Dev Container.
+      # The conventional checkout path, which the Coder workspace agent and template
+      # tooling expect inside the Dev Container.
       - ${LOCAL_WORKSPACE_FOLDER:-$PWD}:/workspaces/${WORKSPACE_BASENAME:-project}:rw
 
-      # Docker mcp setup from host
-      - ${HOST_MCP_DIR:-/tmp/stub-mcp}:${CONTAINER_MCP_DIR:-/tmp/stub-mcp}:ro
-      - ${HOST_SECRETS_SOCKET:-/tmp/stub-secrets-engine.sock}:${DOCKER_SECRETS_ENGINE_SOCKET:-/tmp/stub-secrets-engine.sock}:ro
+      # Docker MCP setup and secrets from the host, read-only. Both sit outside /home/dev:
+      # that is a volume, and a bind mount inside it would leave root-owned parents there.
+      # The mcp-gateway sidecar mounts the same host paths under its own home.
+      - ${HOST_MCP_DIR:-/tmp/stub-mcp}:${DEV_MCP_DIR:-/var/lib/drqp/docker-mcp}:ro
+      - ${HOST_SECRETS_SOCKET:-/tmp/stub-secrets-engine.sock}:${DEV_SECRETS_ENGINE_SOCKET:-/var/lib/drqp/docker-secrets-engine/engine.sock}:ro
 
-      # Agent auth state, shared across all devcontainer instances (worktrees,
-      # Codespaces, etc). Declared with an explicit top-level `name:` below so Compose
-      # uses the literal volume name instead of prefixing it with the per-project name,
-      # which would otherwise isolate each devcontainer instance's auth state.
-      #
-      # Both agents share only their credentials, one subdirectory each:
-      # CLAUDE_SECURESTORAGE_CONFIG_DIR in devcontainer.json points Claude Code's
-      # credential store at /root/.agents-auth/claude, and
-      # .devcontainer/scripts/link-codex-auth.sh symlinks Codex's auth.json to
-      # /root/.agents-auth/codex/auth.json. A rebuild never requires re-authenticating.
-      # The rest of each agent's state records absolute workspace paths and is mounted
-      # per instance instead; see the agentdev-claude and agentdev-codex mounts in
-      # devcontainer.json.
-      - agentdev-agents-auth:/root/.agents-auth
+      # Claude's credentials, shared by every Dev Container of the host user's UID and GID.
+      # The image points CLAUDE_SECURESTORAGE_CONFIG_DIR at its claude/ subdirectory, so a
+      # rebuild or a new worktree never requires signing in again. Every other piece of
+      # agent state records absolute workspace paths and stays on the per-instance home
+      # volume, which the image mounts at /home/dev.
+      - agentdev-agents-auth:/var/lib/agentdev/auth
 
-    command: ['sleep', 'infinity']
+      # Written by devcontainer-init.sh, empty when the host names no extra CA.
+      - ./.extra-ca.crt:/etc/agentdev/extra-ca.crt:ro
 
     ######################################################################
     # Enabling host PID affects isolation and doesn't allow XPRA to run in multiple VScode windows without conflicts.
@@ -117,13 +122,11 @@ services:
     # network_mode: host
     # ipc: host
     # pid: host
-    # user: "1001:1001", # Change to match primary user on the host
     ######################################################################
 
 volumes:
-  # `name:` pins the literal Docker volume name so it's shared across every
-  # devcontainer instance (worktrees, Codespaces, etc), instead of Compose's
-  # default per-project name prefix isolating each instance's auth state.
+  # Created and named by devcontainer-init.sh; `name:` keeps Compose from prefixing it per
+  # project, so it is shared across instances.
   agentdev-agents-auth:
-    name: agentdev-agents-auth
+    name: ${AGENTDEV_AUTH_VOLUME:-agentdev-agents-auth-1000-1000}
     external: true

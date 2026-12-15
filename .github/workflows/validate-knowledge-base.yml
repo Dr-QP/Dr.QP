@@ -15,9 +15,9 @@ concurrency:
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
-  # Pinned to the iwe version the dev image (built on agent-desktop) installs,
-  # so CI reads .iwe/config.toml with the same schema the image migrates it to.
-  IWE_VERSION: 0.28.0
+  # Pinned to the iwe the dev image ships, so CI and the devcontainer read
+  # .iwe/config.toml with one schema. Move this pin when the base image moves.
+  IWE_VERSION: 0.34.0
 
 jobs:
   paths-filter:

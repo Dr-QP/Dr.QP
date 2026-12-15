@@ -57,7 +57,8 @@ docker run -it \
     --volume="/tmp/.X11-unix:/tmp/.X11-unix:rw" \
     --volume="$HOME/.Xauthority:/root/.Xauthority:rw" \
     --network host --ipc host --pid host \
-    ghcr.io/dr-qp/jazzy-ros-desktop:edge \
+    --entrypoint /ros_entrypoint.sh \
+    ghcr.io/dr-qp/lyrical-ros-desktop:edge \
     rqt
 ```
 

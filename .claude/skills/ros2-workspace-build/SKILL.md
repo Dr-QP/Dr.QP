@@ -1,6 +1,6 @@
 ---
 name: ros2-workspace-build
-description: Build ROS 2 Jazzy packages with colcon in this workspace. Use when compiling a package, its dependency chain, a debug or coverage build, or when inspecting a build failure.
+description: Build ROS 2 Lyrical packages with colcon in this workspace. Use when compiling a package, its dependency chain, a debug or coverage build, or when inspecting a build failure.
 ---
 
 # ROS 2 Workspace Build
@@ -47,6 +47,6 @@ under `packages/`; discover it with `rg --files packages -g package.xml` rather
 than assuming `packages/runtime/`.
 
 If the wrapper reports that ROS is unavailable on the host, run the same
-command via `/agentdev:microvm-sandbox` when Docker is available; otherwise
-use `/agentdev:remote-codespace-session`. Both forward the command verbatim, so
-keep `scripts/with-ros-env.sh` in it. Do not retry the command locally.
+command via `/agentdev:devcontainer-sandbox` when Docker is available. It
+forwards the command verbatim, so keep `scripts/with-ros-env.sh` in it. Without
+Docker, report the blocker. Do not retry the command locally.

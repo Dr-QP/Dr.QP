@@ -1,6 +1,6 @@
 ---
 name: ros2-environment-setup
-description: Prepare a ROS 2 Jazzy shell or diagnose missing ROS environment state in this workspace. Use when initializing a local ROS environment, setting up the development virtual environment, or when ROS commands cannot find the installed distribution.
+description: Prepare a ROS 2 Lyrical shell or diagnose missing ROS environment state in this workspace. Use when initializing a local ROS environment, setting up the development virtual environment, or when ROS commands cannot find the installed distribution.
 ---
 
 # ROS 2 Environment Setup
@@ -64,7 +64,7 @@ If `scripts/with-ros-env.sh` or `source scripts/setup.bash` reports that
 `/opt/ros/$ROS_DISTRO/setup.bash` is absent (or `ROS_DISTRO` is unset), local
 retries cannot work. Preserve the command and escalate it:
 
-- With a Docker daemon, use `/agentdev:microvm-sandbox`.
-- Without Docker, use `/agentdev:remote-codespace-session`.
-
-Both forward the command verbatim, so keep `scripts/with-ros-env.sh` in it.
+- With a Docker daemon, use `/agentdev:devcontainer-sandbox`. It forwards the
+  command verbatim, so keep `scripts/with-ros-env.sh` in it.
+- Without Docker, report the blocker: the development image does not run in
+  GitHub Codespaces.

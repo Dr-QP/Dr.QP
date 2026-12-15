@@ -435,7 +435,7 @@ jobs:
       needs.preflight.outputs.wants_review == 'true'
     runs-on: ${{ vars.AMD_ONLY == '1' && 'ubuntu-24.04' || 'ubuntu-24.04-arm' }}
     container:
-      image: ghcr.io/dr-qp/jazzy-ros-desktop:edge
+      image: ghcr.io/dr-qp/lyrical-ros-desktop:edge
     permissions:
       contents: read
       pull-requests: write # For PR reviews and inline comments
@@ -482,7 +482,7 @@ jobs:
       needs.preflight.outputs.wants_task == 'true'
     runs-on: ${{ vars.AMD_ONLY == '1' && 'ubuntu-24.04' || 'ubuntu-24.04-arm' }}
     container:
-      image: ghcr.io/dr-qp/jazzy-ros-desktop:edge
+      image: ghcr.io/dr-qp/lyrical-ros-desktop:edge
     permissions:
       contents: write # For requested repository edits
       pull-requests: write # For PR comments and inline comments

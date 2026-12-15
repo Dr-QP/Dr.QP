@@ -2,6 +2,10 @@
 
 This Ansible role installs and configures Clang/LLVM for C++ development.
 
+It installs the requested version from the distribution's own archive when the
+archive carries it, and falls back to [apt.llvm.org](https://apt.llvm.org)
+otherwise. Both paths install the same package set.
+
 ## Role Variables
 
 | Variable        | Description                   | Default |
@@ -20,7 +24,9 @@ This Ansible role installs and configures Clang/LLVM for C++ development.
 
 ## Notes
 
-The role sets up Clang to be available in the PATH for both fish and bash shells. When using this role with Docker, you may need to add the following line to your Dockerfile:
+The role adds Clang to `PATH` system-wide for both shells, through
+`/etc/bash.bashrc` and `/etc/fish/conf.d/clang.fish`. A Docker image needs the
+path in its environment as well, for processes no shell starts:
 
 ```dockerfile
 ENV PATH=/usr/lib/llvm-{{ clang_version }}/bin:$PATH

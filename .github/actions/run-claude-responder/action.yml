@@ -91,33 +91,32 @@ runs:
             await kind.write(nextBody);
           }
 
-    # A `container:` job runs no devcontainer hooks, so this runs them. The
-    # agentdev catalog reaches Claude Code only through them: the image stages
-    # it at $AGENTDEV_CATALOG_DIR without installing it, and
-    # .claude/settings.json does not enable it. Without the catalog the
-    # responder improvises a review instead of running agentdev:pr-review,
-    # which is a green required check over an ungrounded review.
-    # See the ci-agent-plugin-availability architecture doc in
-    # plume-works/agent-devcontainer.
+    # A `container:` job starts no systemd and runs no Dev Container lifecycle
+    # command, so this runs them. The agentdev catalog reaches Claude Code only
+    # through the create phase: the image stages it at $AGENTDEV_CATALOG_DIR
+    # without installing it. Without the catalog the responder improvises a
+    # review instead of running agentdev:pr-review, which is a green required
+    # check over an ungrounded review.
     #
-    # This workspace's postAttach also runs rosdep install, which needs the
-    # rosdep cache a devcontainer keeps between sessions and a fresh job
-    # container lacks, so update it first, as ci.yml does.
-    - name: Run devcontainer lifecycle scripts
+    # The phases end with this workspace's hooks from docker/ros/desktop/hooks/;
+    # the attached one resolves the ROS dependencies with rosdep.
+    - name: Run devcontainer lifecycle commands
       shell: bash
       env:
         DEV_WORKSPACE_FOLDER: ${{ github.workspace }}
         AGENTDEV_SKIP_PRE_COMMIT: '1'
         AGENTDEV_SKIP_XPRA: '1'
         AGENTDEV_SKIP_CLAUDE_PREAPPROVE: '1'
-        CBM_CACHE_DIR: ${{ github.workspace }}/.cache/codebase-memory-mcp
         UV_PROJECT_ENVIRONMENT: /opt/ci-venv
       run: |
-        mkdir -p /root/.claude /root/.codex
-        rosdep update
-        .devcontainer/scripts/postCreateCommand.sh
-        .devcontainer/scripts/postStartCommand.sh
-        .devcontainer/scripts/postAttachCommand.sh
+        mkdir -p "${HOME}/.claude"
+        agentdev-runtime lifecycle created
+        # systemd does not run in a container job: run the per-start repairs directly.
+        agentdev-runtime lifecycle ready --no-wait
+        # The attach phase without its catalog install: the review keeps the image's
+        # catalog that the create phase installed.
+        uv sync --all-groups --all-extras
+        agentdev-runtime lifecycle hooks attached
 
     # claude-code-action merges its settings input into the user settings one
     # level deep, so the hook-written user layer rides underneath here or its

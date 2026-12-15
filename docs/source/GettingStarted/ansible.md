@@ -46,7 +46,7 @@ ansible/
 
 Edit `ansible/playbooks/group_vars/all.yml` to configure:
 
-- `ros_distro`: ROS 2 distribution (default: jazzy)
+- `ros_distro`: ROS 2 distribution (default: lyrical)
 - `source_install`: Whether to install ROS 2 from source (default: false)
 - `clang_version`: Clang version to install (default: 20)
 - `ci_mode`: Whether running in CI environment (default: false)

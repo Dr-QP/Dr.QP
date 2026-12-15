@@ -1,5 +1,18 @@
 ---
 # Colcon mixin setup
+#
+# colcon keeps its mixins and metadata under COLCON_HOME, by default ~/.colcon.
+# `colcon_setup_home` moves them to a path outside every home directory, for an
+# image whose account home is a volume and whose CI jobs run with another HOME.
+# The same path must then be exported as COLCON_HOME wherever colcon runs.
+- name: Create the shared colcon home
+  ansible.builtin.file:
+    path: "{{ colcon_setup_home }}"
+    state: directory
+    owner: "{{ ros_user }}"
+    mode: "0755"
+  when: colcon_setup_home | default('') | length > 0
+
 - name: Temp dir for colcon logs
   ansible.builtin.tempfile:
     state: directory
@@ -9,11 +22,13 @@
 
 - name: Setup colcon mixin
   ansible.builtin.import_tasks: colcon_mixin.yml
+  environment: "{{ colcon_setup_environment }}"
   become: true
   become_user: "{{ ros_user }}"
 
 - name: Setup colcon metadata
   ansible.builtin.import_tasks: colcon_metadata.yml
+  environment: "{{ colcon_setup_environment }}"
   become: true
   become_user: "{{ ros_user }}"
 

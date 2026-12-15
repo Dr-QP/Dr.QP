@@ -13,8 +13,7 @@
       ".github/workflows/**",
       ".pre-commit-config.yaml",
       "pyproject.toml",
-      "uv.lock",
-      "scripts/renovate-post-upgrade.sh"
+      "uv.lock"
     ]
   },
   "lockFileMaintenance": {
@@ -41,26 +40,18 @@
       "platformAutomerge": true
     },
     {
-      "description": "jazzy-ros-desktop is built by this repository's own pipeline. Its pin lives in devcontainer-compose-pins.yml at the repository root, outside the `ros` path filter in .github/actions/paths-filter/action.yml (which matches .devcontainer/** and docker/**), so merging a bump cannot retrigger the build that produced the digest and bump itself again. That is what makes automerge safe here.",
+      "description": "lyrical-ros-desktop is built by this repository's own pipeline. Its pin lives in devcontainer-compose-pins.yml at the repository root, outside the `ros` path filter in .github/actions/paths-filter/action.yml (which matches .devcontainer/** and docker/**), so merging a bump cannot retrigger the build that produced the digest and bump itself again. That is what makes automerge safe here.",
       "matchDatasources": ["docker"],
-      "matchPackageNames": ["ghcr.io/dr-qp/jazzy-ros-desktop"],
+      "matchPackageNames": ["ghcr.io/dr-qp/lyrical-ros-desktop"],
       "automerge": true,
       "automergeType": "pr",
       "platformAutomerge": true
     },
     {
-      "description": "The dev image is built FROM this one, digest-pinned in docker/ros/desktop/ros-desktop.Dockerfile, so a bump here is what rebuilds jazzy-ros-desktop against a newer upstream base — closing the staleness gap recorded as F7 in docs/agents/specs/agent-devcontainer-migration/. The pin sits inside the `ros` path filter on purpose, so merging the bump runs that build; no loop is possible because this repository does not build agent-desktop. Automerge after green CI: the rebuilt jazzy-ros-desktop image itself is what verifies the new base. Workflow jobs that run in agent-desktop (renovate.yml, validate-renovate-config.yml) pin the same digest, and the group moves every reference in one pull request.",
+      "description": "The dev image is built FROM this one, digest-pinned in docker/ros/desktop/ros-desktop.Dockerfile, so a bump here is what rebuilds lyrical-ros-desktop against a newer upstream base. The pin sits inside the `ros` path filter on purpose, so merging the bump runs that build; no loop is possible because this repository does not build agentdev-devcontainer. Automerge after green CI: the rebuilt lyrical-ros-desktop image itself is what verifies the new base. Workflow jobs that run in agentdev-devcontainer (renovate.yml, validate-renovate-config.yml) pin the same digest, and the group moves every reference in one pull request.",
       "matchDatasources": ["docker"],
-      "matchPackageNames": ["ghcr.io/plume-works/agent-desktop"],
-      "groupName": "agent-desktop",
-      "automerge": true,
-      "automergeType": "pr",
-      "platformAutomerge": true
-    },
-    {
-      "description": "Dev Container features in .devcontainer/devcontainer.json. The post-upgrade script regenerates devcontainer-lock.json in the same commit, and a change under .devcontainer/ matches the `ros` path filter, so the dev image builds on both architectures before it can merge. That is what makes automerge safe here.",
-      "matchManagers": ["devcontainer"],
-      "matchPackageNames": ["ghcr.io/devcontainers/features/**"],
+      "matchPackageNames": ["ghcr.io/plume-works/agentdev-devcontainer"],
+      "groupName": "agentdev-devcontainer",
       "automerge": true,
       "automergeType": "pr",
       "platformAutomerge": true
@@ -96,6 +87,14 @@
       "automerge": true,
       "automergeType": "pr",
       "platformAutomerge": true
+    },
+    {
+      "description": "ansible-core runs the ROS playbook during the dev image build only. The pin is under docker/**, inside the `ros` path filter, so a bump rebuilds the image on both architectures before it can merge.",
+      "matchManagers": ["custom.regex"],
+      "matchFileNames": ["docker/ros/desktop/ros-desktop.Dockerfile"],
+      "automerge": true,
+      "automergeType": "pr",
+      "platformAutomerge": true
     }
   ],
   "customManagers": [
@@ -109,11 +108,13 @@
       "datasourceTemplate": "npm"
     },
     {
-      "description": "The devcontainer CLI version the post-upgrade script regenerates the devcontainer lock with.",
+      "description": "Versions in the dev image Dockerfile's `ARG <NAME>_VERSION=` lines, each under a `# renovate:` comment.",
       "customType": "regex",
-      "managerFilePatterns": ["/^scripts/renovate-post-upgrade\\.sh$/"],
+      "managerFilePatterns": [
+        "/^docker/ros/desktop/ros-desktop\\.Dockerfile$/"
+      ],
       "matchStrings": [
-        "# renovate: datasource=(?<datasource>[a-z-]+) depName=(?<depName>\\S+)\\s*\\n[A-Z0-9_]+=\"(?<currentValue>[^\"]+)\""
+        "# renovate: datasource=(?<datasource>[a-z-]+) depName=(?<depName>\\S+)\\s*\\nARG [A-Z0-9_]+=(?<currentValue>\\S+)"
       ]
     }
   ]

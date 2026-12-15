@@ -1,4 +1,4 @@
-ARG ROS_DISTRO=jazzy
+ARG ROS_DISTRO=lyrical
 
 ARG OVERLAY_WS=/opt/ros/overlay_ws
 ARG GIT_SHA=main

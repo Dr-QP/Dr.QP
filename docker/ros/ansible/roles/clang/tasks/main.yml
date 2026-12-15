@@ -1,48 +1,115 @@
 ---
-# Clang installation
-- name: Create temporary directory for downloads
-  ansible.builtin.tempfile:
-    state: directory
-  register: clang_temp_dir
-  become: false
+# Clang installation.
+#
+# The distribution's own archive is preferred: Ubuntu 26.04 carries clang-20,
+# while apt.llvm.org publishes only newer releases for it, so llvm.sh would add
+# a repository that does not exist. apt.llvm.org stays the fallback for a host
+# whose archive lacks the requested version.
+- name: Check whether the distribution archive carries the requested Clang
+  ansible.builtin.command:
+    cmd: apt-cache policy clang-{{ clang_version }}
+  register: clang_archive_policy
+  changed_when: false
 
-- name: Download LLVM installation script
-  ansible.builtin.get_url:
-    url: https://apt.llvm.org/llvm.sh
-    dest: "{{ clang_temp_dir.path }}/llvm.sh"
-    mode: "0755"
-  become: false
+- name: Record where Clang comes from
+  ansible.builtin.set_fact:
+    clang_in_archive: >-
+      {{ clang_archive_policy.stdout is search('Candidate: [0-9]') }}
 
-- name: Run LLVM installation script
-  ansible.builtin.command: bash "{{ clang_temp_dir.path }}/llvm.sh" {{ clang_version }} all
-  register: clang_llvm_install
-  changed_when: clang_llvm_install.stdout is search('Installing')
+# The package set llvm.sh installs for `all`, so both paths give the same toolchain.
+- name: Install Clang from the distribution archive
+  ansible.builtin.apt:
+    name:
+      - clang-{{ clang_version }}
+      - lldb-{{ clang_version }}
+      - lld-{{ clang_version }}
+      - clangd-{{ clang_version }}
+      - clang-tidy-{{ clang_version }}
+      - clang-format-{{ clang_version }}
+      - clang-tools-{{ clang_version }}
+      - llvm-{{ clang_version }}-dev
+      - llvm-{{ clang_version }}-tools
+      - libomp-{{ clang_version }}-dev
+      - libc++-{{ clang_version }}-dev
+      - libc++abi-{{ clang_version }}-dev
+      - libclang-common-{{ clang_version }}-dev
+      - libclang-{{ clang_version }}-dev
+      - libclang-cpp{{ clang_version }}-dev
+      - liblldb-{{ clang_version }}-dev
+      - libunwind-{{ clang_version }}-dev
+      - libclang-rt-{{ clang_version }}-dev
+      - libpolly-{{ clang_version }}-dev
+    state: present
+    install_recommends: false
+  when: clang_in_archive | bool
+
+- name: Install Clang from apt.llvm.org
+  when: not (clang_in_archive | bool)
+  block:
+    - name: Create temporary directory for downloads
+      ansible.builtin.tempfile:
+        state: directory
+      register: clang_temp_dir
+      become: false
+
+    - name: Download LLVM installation script
+      ansible.builtin.get_url:
+        url: https://apt.llvm.org/llvm.sh
+        dest: "{{ clang_temp_dir.path }}/llvm.sh"
+        mode: "0755"
+      become: false
+
+    - name: Run LLVM installation script
+      ansible.builtin.command: bash "{{ clang_temp_dir.path }}/llvm.sh" {{ clang_version }} all
+      register: clang_llvm_install
+      changed_when: clang_llvm_install.stdout is search('Installing')
+
+    - name: Clean up temporary directory
+      ansible.builtin.file:
+        path: "{{ clang_temp_dir.path }}"
+        state: absent
+      become: false
+      when: clang_temp_dir.path is defined
+
+# Clang selects the newest GCC installation on the host and uses its libstdc++,
+# so the development package of that GCC release must be present. Without it
+# the standard headers are not found.
+- name: Find the newest installed GCC release
+  ansible.builtin.shell:
+    cmd: >-
+      set -o pipefail &&
+      dpkg-query -W -f='${Package}\n' 'libgcc-*-dev'
+      | grep -oE '[0-9]+' | sort -n | tail -n 1
+    executable: /bin/bash
+  register: clang_gcc_major
+  changed_when: false
 
 - name: Install libstdc++ development package
   ansible.builtin.apt:
-    name: libstdc++-14-dev
+    name: libstdc++-{{ clang_gcc_major.stdout }}-dev
     state: present
     install_recommends: false
 
+# System-wide, never in a home directory: see the ros_shell_setup role.
 - name: Add Clang to PATH in fish config
-  ansible.builtin.blockinfile:
-    path: "{{ user_home }}/.config/fish/config.fish"
-    content: "set -gx PATH /usr/lib/llvm-{{ clang_version }}/bin $PATH"
-    create: true
-    insertafter: EOF
-    mode: "0660"
-    marker: "# {mark} Clang PATH configuration"
-  become: false
+  ansible.builtin.copy:
+    dest: /etc/fish/conf.d/clang.fish
+    content: |
+      fish_add_path -g /usr/lib/llvm-{{ clang_version }}/bin
+    owner: root
+    group: root
+    mode: "0644"
 
 - name: Add Clang to PATH in bash config
   ansible.builtin.blockinfile:
-    path: "{{ user_home }}/.bashrc"
-    content: 'export PATH="/usr/lib/llvm-{{ clang_version }}/bin:$PATH"'
+    path: /etc/bash.bashrc
+    block: 'export PATH="/usr/lib/llvm-{{ clang_version }}/bin:$PATH"'
     create: true
     insertafter: EOF
-    mode: "0660"
+    owner: root
+    group: root
+    mode: "0644"
     marker: "# {mark} Clang PATH configuration"
-  become: false
 
 - name: Display Clang path information
   ansible.builtin.debug:
@@ -55,10 +122,3 @@
       - "##  ENV PATH=/usr/lib/llvm-{{ clang_version }}/bin:$PATH"
       - "##"
       - "##################################################"
-
-- name: Clean up temporary directory
-  ansible.builtin.file:
-    path: "{{ clang_temp_dir.path }}"
-    state: absent
-  become: false
-  when: clang_temp_dir.path is defined

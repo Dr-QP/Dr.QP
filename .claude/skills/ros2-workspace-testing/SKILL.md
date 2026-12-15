@@ -100,9 +100,8 @@ specific test.
 ## No ROS installation on the host
 
 If the wrapper cannot source ROS, run the same command via
-`/agentdev:microvm-sandbox` with Docker, or `/agentdev:remote-codespace-session`
-without it. Both forward the command verbatim, so pass the ROS wrapper as part
-of it:
+`/agentdev:devcontainer-sandbox` with Docker. It forwards the command verbatim,
+so pass the ROS wrapper as part of it:
 
 ```bash
 scripts/with-ros-env.sh python3 -m colcon test --packages-select <package_name>

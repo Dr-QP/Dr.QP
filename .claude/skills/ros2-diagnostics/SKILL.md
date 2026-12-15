@@ -19,7 +19,7 @@ scripts/with-ros-env.sh ros2 <verb> <arguments>
 In Codex, request sandbox escalation for commands that need ROS discovery
 sockets, start processes, or write ROS logs. Explain that the command needs the
 ROS runtime and its graph sockets. Do not treat a missing local ROS install as a
-diagnostic result: follow the workspace container/Codespaces escalation route.
+diagnostic result: follow the workspace container escalation route.
 
 Use `./.tmp/` for disposable bags, captures, and command output. Create it
 before recording; do not put diagnostic artifacts beside source files.

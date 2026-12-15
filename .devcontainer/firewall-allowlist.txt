@@ -1,5 +1,5 @@
 # Firewall domain allowlist for the Dr.QP devcontainer.
-# Read at container start by /usr/local/bin/init-firewall.sh.
+# Read at container start by `agentdev-runtime firewall apply`.
 # Edit this file to add or remove allowed destinations; changes take effect
 # on the next container start (no image rebuild needed).
 #
@@ -19,7 +19,7 @@ statsig.anthropic.com
 statsig.com
 sentry.io
 
-# OpenAI / Codex
+# OpenAI, an OpenCode provider
 api.openai.com
 chatgpt.com
 
@@ -41,9 +41,9 @@ update.code.visualstudio.com
 *.gallerycdn.vsassets.io
 
 # The rest of dev image: Ubuntu, ROS and tools
+snapshot.ubuntu.com
 security.ubuntu.com
 archive.ubuntu.com
-ppa.launchpadcontent.net
 ports.ubuntu.com
 download.docker.com
 ghcr.io
@@ -51,8 +51,6 @@ registry-1.docker.io
 auth.docker.io
 production.cloudflare.docker.com
 packages.ros.org
-deb.nodesource.com
-apt.kitware.com
 apt.llvm.org
-cli.github.com
+xpra.org
 bun.com

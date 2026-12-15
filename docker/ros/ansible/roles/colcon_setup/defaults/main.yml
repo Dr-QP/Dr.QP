@@ -1,0 +1,7 @@
+---
+# Directory colcon keeps its mixins and metadata in. Empty leaves colcon's own
+# default, ~/.colcon of the user the role runs as.
+colcon_setup_home: ""
+
+colcon_setup_environment: >-
+  {{ {'COLCON_HOME': colcon_setup_home} if colcon_setup_home | length > 0 else {} }}
