@@ -29,7 +29,7 @@ episode live in `.agentdev-template-progress.md`, which is the live record.
   under `docker/ros/` are consumer source, so the template's `docker/`,
   `ansible/`, `ansible.cfg`, and `.dockerignore` are not tracked.
 - **Project memory** is onboarded: [product](product.md) comes from the
-  maintainer interview and [codebase](codebase.md) from `/agentdev:iwe-map`.
+  maintainer interview. The repository keeps no codebase map.
   `docs/knowledge/data/` is consumer memory and is never reseeded.
 
 ## Settled choices
