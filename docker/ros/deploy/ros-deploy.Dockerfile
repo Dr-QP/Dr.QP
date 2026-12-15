@@ -25,6 +25,10 @@ RUN printf '%s\n' \
 
 FROM $BUILD_IMAGE AS builder
 
+# The build image sets a `bash -euo pipefail` shell, and a child image inherits it.
+# ROS setup files read variables that are not set, so `-u` stops them.
+SHELL ["/bin/bash", "-eo", "pipefail", "-c"]
+
 ARG OVERLAY_WS
 
 WORKDIR $OVERLAY_WS
@@ -47,6 +51,12 @@ RUN . "/opt/ros/$ROS_DISTRO/setup.sh" \
         "$DEPLOY_PACKAGE" \
       --mixin $OVERLAY_MIXINS
 
+# Wheels for the overlay's Python requirements. The deployment image has no
+# compiler, and some requirements (lgpio) publish no wheel for its Python.
+RUN --mount=type=bind,readonly,source=.,target=/deploy-scripts \
+    /deploy-scripts/install-overlay-python-requirements.py \
+      --wheel-dir /opt/wheels "$OVERLAY_WS/install"
+
 # deployment
 FROM ros:$ROS_DISTRO-ros-base AS deploy
 
@@ -62,6 +72,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     --mount=type=cache,target=/var/lib/apt,sharing=locked \
     apt-get update \
     && apt-get install -y --no-install-recommends \
+      liblgpio1 \
       python3-pip \
     && rosdep update \
     && rm -f "$OVERLAY_WS/install/COLCON_IGNORE" \
@@ -70,6 +81,8 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
       -t exec
 
 RUN --mount=type=bind,readonly,source=.,target=/deploy-scripts \
+    --mount=type=bind,from=builder,source=/opt/wheels,target=/opt/wheels \
+    PIP_FIND_LINKS=/opt/wheels \
     /deploy-scripts/install-overlay-python-requirements.py \
       "$OVERLAY_WS/install"
 

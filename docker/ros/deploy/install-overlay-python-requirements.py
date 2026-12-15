@@ -1,5 +1,11 @@
 #!/usr/bin/env python3
-"""Install generated overlay Python requirements in one pip invocation."""
+"""
+Install generated overlay Python requirements in one pip invocation.
+
+With ``--wheel-dir <dir>`` as the first arguments, build the wheels of those
+requirements into ``<dir>`` instead of installing them. An image without a
+compiler then installs from that directory through ``PIP_FIND_LINKS``.
+"""
 
 from __future__ import annotations
 
@@ -55,29 +61,39 @@ def write_requirements_file(requirements: list[str]) -> Path:
     return Path(path)
 
 
-def build_pip_command(constraints_file: Path, requirements_file: Path) -> list[str]:
-    command = [
-        '/usr/bin/python3',
-        '-m',
-        'pip',
-        'install',
-        '--break-system-packages',
-        '--ignore-installed',
-    ]
+def build_pip_command(
+    constraints_file: Path,
+    requirements_file: Path,
+    wheel_dir: Path | None = None,
+) -> list[str]:
+    if wheel_dir is None:
+        action = ['install', '--break-system-packages', '--ignore-installed']
+    else:
+        action = ['wheel', '--wheel-dir', str(wheel_dir)]
+    command = ['/usr/bin/python3', '-m', 'pip', *action]
 
     if constraints_file.is_file():
         command.extend(['-c', str(constraints_file)])
 
     command.extend(['-r', str(requirements_file)])
 
-    if os.geteuid() != 0:
+    if wheel_dir is None and os.geteuid() != 0:
         command.insert(0, 'sudo')
 
     return command
 
 
 def main() -> int:
-    search_roots = [Path(arg) for arg in sys.argv[1:]]
+    arguments = sys.argv[1:]
+    wheel_dir: Path | None = None
+    if arguments[:1] == ['--wheel-dir']:
+        if len(arguments) < 2:
+            print('--wheel-dir needs a directory', file=sys.stderr)
+            return 2
+        wheel_dir = Path(arguments[1])
+        arguments = arguments[2:]
+
+    search_roots = [Path(arg) for arg in arguments]
     if not search_roots:
         search_roots = [Path('build'), Path('install')]
 
@@ -89,14 +105,15 @@ def main() -> int:
     script_dir = Path(__file__).resolve().parent
     constraints_file = script_dir / 'pip-constraints.txt'
 
-    print('Installing requirements from:')
+    verb = 'Installing' if wheel_dir is None else 'Building wheels for'
+    print(f'{verb} requirements from:')
     for path in contributing_files:
         print(f'  {path}')
 
     requirements_file = write_requirements_file(requirements)
     try:
         subprocess.run(
-            build_pip_command(constraints_file, requirements_file),
+            build_pip_command(constraints_file, requirements_file, wheel_dir),
             check=True,
         )
     finally:
