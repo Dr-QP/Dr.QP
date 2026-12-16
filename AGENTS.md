@@ -7,6 +7,7 @@ NEVER force-push.
 NEVER use gh stack or GitHub native stacked pull requests.
 NEVER rebase or reset a branch that has been pushed; bring in other history with a merge.
 Commit at checkpoints as meaningful progress is achieved, rather than accumulating a whole task into one commit at the end.
+NEVER commit on a harness-generated branch (`worktree-*` or `claude/*`). Before the first edit, create a work branch with `/agentdev:git-new-branch`, named from the user's request by that skill's "Choose the Name" rules.
 
 ## Best Practices for Agents
 
