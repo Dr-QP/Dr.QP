@@ -2,104 +2,48 @@ name: Run Claude responder
 description: Prepare the CI agent environment and run the Claude responder action.
 
 inputs:
-  append-run-link:
-    description: Whether to append this run's link to the requesting comment.
-    required: false
-    default: 'false'
   artifact-name:
     description: Name for the responder execution artifact.
     required: true
   claude-code-oauth-token:
     description: OAuth token for the Claude Code action.
     required: true
-  github_token:
-    description: GitHub token passed to the Claude Code action.
+  app-client-id:
+    description: Client ID of the GitHub App the responder posts as.
+    required: true
+  app-private-key:
+    description: Private key of the GitHub App the responder posts as.
     required: true
   prompt:
     description: Prompt for the Claude responder.
     required: true
-  comment-id:
-    description: Id of the comment or review that requested this run.
-    required: false
-    default: ''
-  comment-kind:
-    description: Kind of requesting comment or review.
-    required: false
-    default: ''
-  pr-number:
-    description: Pull request number for review update calls.
-    required: false
-    default: ''
-  model:
+  remove-request-label:
     description: >-
-      Model for the responder session; empty keeps the model the merged
-      settings pin.
+      'true' when the pull request carries request-ai-review, which this review
+      takes by removing it as the App.
     required: false
-    default: ''
+    default: 'false'
 
 runs:
   using: composite
   steps:
-    - name: Append run link to Claude request
-      if: inputs.append-run-link == 'true'
-      uses: actions/github-script@v9.0.0
+    # Do not use GITHUB_TOKEN as an alternative token: see agent-devcontainer ADR-0066.
+    - name: Require the App secrets
+      shell: bash
       env:
-        COMMENT_ID: ${{ inputs.comment-id }}
-        COMMENT_KIND: ${{ inputs.comment-kind }}
-        PR_NUMBER: ${{ inputs.pr-number }}
-      with:
-        github-token: ${{ inputs.github_token }}
-        script: |
-          const marker = '<!-- claude-review-run-link -->';
-          const serverUrl = process.env.GITHUB_SERVER_URL ?? 'https://github.com';
-          const runUrl = `${serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
-          const footer = `${marker}\n\n[View Claude review run](${runUrl})`;
+        APP_CLIENT_ID: ${{ inputs.app-client-id }}
+        APP_PRIVATE_KEY: ${{ inputs.app-private-key }}
+      run: |
+        missing=()
+        [[ -n "${APP_CLIENT_ID}" ]] || missing+=('QUILL_APP_CLIENT_ID (input app-client-id)')
+        [[ -n "${APP_PRIVATE_KEY}" ]] || missing+=('QUILL_APP_PRIVATE_KEY (input app-private-key)')
+        for name in "${missing[@]}"; do
+          echo "::error::The App secret ${name} is empty."
+        done
+        [[ ${#missing[@]} -eq 0 ]]
 
-          const ids = {
-            owner: context.repo.owner,
-            repo: context.repo.repo,
-            comment_id: Number(process.env.COMMENT_ID),
-            review_id: Number(process.env.COMMENT_ID),
-            pull_number: Number(process.env.PR_NUMBER),
-          };
-          const kinds = {
-            issue_comment: {
-              read: () => github.rest.issues.getComment(ids),
-              write: (body) => github.rest.issues.updateComment({ ...ids, body }),
-            },
-            pull_request_review_comment: {
-              read: () => github.rest.pulls.getReviewComment(ids),
-              write: (body) => github.rest.pulls.updateReviewComment({ ...ids, body }),
-            },
-            pull_request_review: {
-              read: () => github.rest.pulls.getReview(ids),
-              write: (body) => github.rest.pulls.updateReview({ ...ids, body }),
-            },
-          };
-          const kind = kinds[process.env.COMMENT_KIND];
-          if (!kind) {
-            core.warning(`Unknown comment_kind ${JSON.stringify(process.env.COMMENT_KIND)}; not appending the run link.`);
-            return;
-          }
-
-          const { data } = await kind.read();
-          const body = data.body ?? '';
-          const nextBody = body.includes(marker)
-            ? body.replace(new RegExp(`${marker}[\\s\\S]*$`), footer)
-            : `${body.trimEnd()}\n\n${footer}`;
-          if (nextBody !== body) {
-            await kind.write(nextBody);
-          }
-
-    # A `container:` job starts no systemd and runs no Dev Container lifecycle
-    # command, so this runs them. The agentdev catalog reaches Claude Code only
-    # through the create phase: the image stages it at $AGENTDEV_CATALOG_DIR
-    # without installing it. Without the catalog the responder improvises a
-    # review instead of running agentdev:pr-review, which is a green required
-    # check over an ungrounded review.
-    #
-    # The phases end with this workspace's hooks from docker/ros/desktop/hooks/;
-    # the attached one resolves the ROS dependencies with rosdep.
+    # See agent-devcontainer ADR-0100. The phases end with this workspace's hooks
+    # from docker/ros/desktop/hooks/; the attached one runs rosdep.
     - name: Run devcontainer lifecycle commands
       shell: bash
       env:
@@ -114,7 +58,7 @@ runs:
         # systemd does not run in a container job: run the per-start repairs directly.
         agentdev-runtime lifecycle ready --no-wait
         # The attach phase without its catalog install: the review keeps the image's
-        # catalog that the create phase installed.
+        # catalog that the create phase installed, see agent-devcontainer ADR-0100.
         uv sync --all-groups --all-extras
         agentdev-runtime lifecycle hooks attached
 
@@ -134,51 +78,119 @@ runs:
           layers+=(.claude/settings.local.json)
         fi
         merged=$(jq -cs 'reduce .[] as $layer ({}; . * $layer)' "${layers[@]}")
-        # Shown for plugin troubleshooting; env values may hold secrets.
-        echo "::group::Merged Claude settings (${layers[*]})"
-        jq '(.env // empty) |= map_values("***")' <<<"$merged"
-        echo '::endgroup::'
         {
           echo 'json<<CLAUDE_SETTINGS_EOF'
           echo "$merged"
           echo 'CLAUDE_SETTINGS_EOF'
         } >>"$GITHUB_OUTPUT"
 
-    # claude_args is one string that several inputs contribute to; each flag
-    # appends to it so another can be added without re-deriving the rest.
     - name: Compose Claude arguments
       id: claude_args
       shell: bash
       env:
         ALLOWED_TOOLS: ${{ env.CLAUDE_PR_REVIEW_ARGS }}
-        MODEL: ${{ inputs.model }}
+        DISALLOWED_TOOLS: ${{ env.CLAUDE_PR_REVIEW_DISALLOWED_TOOLS }}
       run: |
-        args="--allowedTools '${ALLOWED_TOOLS}'"
-        if [[ -n "${MODEL}" ]]; then
-          args="${args} --model '${MODEL}'"
-        fi
-        printf 'args=%s\n' "${args}" >>"${GITHUB_OUTPUT}"
+        printf 'args=%s\n' "--allowedTools '${ALLOWED_TOOLS}' --disallowedTools '${DISALLOWED_TOOLS}'" \
+          >>"${GITHUB_OUTPUT}"
 
-    # For dispatched reviews the requester was authorized by preflight.
+    # Minted after the lifecycle scripts so their environment never holds it.
+    # Only these permission inputs bound the token, not the job's permissions.
+    - name: Create GitHub App token
+      id: app_token
+      uses: actions/create-github-app-token@v3.4.0
+      with:
+        client-id: ${{ inputs.app-client-id }}
+        private-key: ${{ inputs.app-private-key }}
+        permission-contents: read
+        permission-pull-requests: write
+        permission-issues: write
+        permission-actions: read
+
+    - name: Resolve the App's bot user
+      id: app_bot
+      shell: bash
+      env:
+        APP_SLUG: ${{ steps.app_token.outputs.app-slug }}
+        GH_TOKEN: ${{ steps.app_token.outputs.token }}
+      run: |
+        id=$(gh api "/users/${APP_SLUG}%5Bbot%5D" --jq .id)
+        {
+          echo "id=${id}"
+          echo "name=${APP_SLUG}[bot]"
+        } >>"$GITHUB_OUTPUT"
+
+    # Do not set track_progress: the review must reach the pull request as a submitted review.
     - name: Claude Responder
       id: claude_responder
       uses: anthropics/claude-code-action@v1
       with:
-        allowed_bots: github-actions[bot]
+        # The image's managed settings block the action's own installer.
+        path_to_claude_code_executable: /usr/local/bin/claude
         claude_code_oauth_token: ${{ inputs.claude-code-oauth-token }}
-        github_token: ${{ inputs.github_token }}
+        github_token: ${{ steps.app_token.outputs.token }}
+        bot_id: ${{ steps.app_bot.outputs.id }}
+        bot_name: ${{ steps.app_bot.outputs.name }}
         settings: ${{ steps.claude_settings.outputs.json }}
         claude_args: ${{ steps.claude_args.outputs.args }}
-        assignee_trigger: 'claude-bot'
         show_full_output: true
         prompt: ${{ inputs.prompt }}
 
-    - name: Attach responder output file
-      if: always() && steps.claude_responder.outputs.execution_file != ''
+    # The finished review takes the request: see agent-devcontainer ADR-0059. A
+    # cancelled review keeps the label for the run that replaced it, and another
+    # run may already have taken it, so a missing label is not an error.
+    - name: Take the review request label
+      if: |
+        !cancelled() &&
+        inputs.remove-request-label == 'true' &&
+        contains(fromJSON('["success", "failure"]'), steps.claude_responder.outcome)
+      shell: bash
+      env:
+        GH_TOKEN: ${{ steps.app_token.outputs.token }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+      run: |
+        if ! output=$(gh api -X DELETE \
+          "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/labels/request-ai-review" 2>&1); then
+          if [[ "${output}" != *"HTTP 404"* ]]; then
+            echo "${output}" >&2
+            exit 1
+          fi
+          echo 'Another run already took request-ai-review.'
+        fi
+
+    # Every session transcript, subagents included, plus a report built from them.
+    - name: Collect run artifacts
+      id: run_artifacts
+      if: always()
+      shell: bash
+      env:
+        EXECUTION_FILE: ${{ steps.claude_responder.outputs.execution_file }}
+      run: |
+        dir="${RUNNER_TEMP}/claude-run"
+        projects="${CLAUDE_CONFIG_DIR:-${HOME}/.claude}/projects"
+        mkdir -p "${dir}"
+        if [[ -n "${EXECUTION_FILE}" && -f "${EXECUTION_FILE}" ]]; then
+          cp "${EXECUTION_FILE}" "${dir}/execution.json"
+        else
+          echo '::notice::The responder wrote no execution file.'
+        fi
+        if [[ -d "${projects}" ]]; then
+          cp -r "${projects}" "${dir}/transcripts"
+          python3 -I "${GITHUB_WORKSPACE}/scripts/review-run-report.py" \
+            --transcripts "${dir}/transcripts" --output "${dir}/review-run-report.md" ||
+            echo '::warning::The review run report could not be built.'
+        else
+          echo "::notice::No Claude transcripts under ${projects}."
+        fi
+        echo "dir=${dir}" >>"${GITHUB_OUTPUT}"
+
+    - name: Attach run artifacts
+      if: always() && steps.run_artifacts.outputs.dir != ''
       uses: actions/upload-artifact@v7.0.2
       with:
         name: ${{ inputs.artifact-name }}
-        path: ${{ steps.claude_responder.outputs.execution_file }}
+        path: ${{ steps.run_artifacts.outputs.dir }}
+        if-no-files-found: warn
         retention-days: 7
 
     - name: Fail on Claude usage limit
