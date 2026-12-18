@@ -17,8 +17,11 @@ The fork carries two changes on top of upstream `rolling`:
   subprocess signalling above, which ends without emitting an event, would hang
   a launch that is shutting down after an action raised.
 
-`launch_pytest` is not vendored: the ROS 2 Lyrical release carries the same
-sources. Retire this copy once the change above ships in the ROS distribution.
+`launch_pytest` is not vendored: the workspace uses the 3.9.x release that ROS 2
+Lyrical ships. `drqp_launch_testing`'s shutdown-behavior tests (see their
+`SPEC.md`) pin down the retry and shutdown behavior this workspace relies on.
+Retire this copy once the `ExecuteLocal` change above ships in the ROS
+distribution.
 
 - [License](LICENSE)
 - [Contribution Guide](CONTRIBUTING.md)
