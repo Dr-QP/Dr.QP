@@ -135,7 +135,7 @@ jobs:
               pass='false'
             elif [[ "${INPUTS_CALLER_PR_IS_DRAFT}" == "true" ]]; then
               case "${GITHUB_ACTOR}" in
-                *claude*|*codex*|*cursor*)
+                *claude*|*cursor*)
                   pass='false'
                   ;;
               esac

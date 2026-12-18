@@ -17,8 +17,7 @@ Run ROS commands through the workspace overlay wrapper:
 scripts/with-ros-env.sh ros2 <verb> <arguments>
 ```
 
-In Codex, request sandbox escalation for ROS discovery sockets, node processes,
-or ROS log writes and state that reason in the request. If ROS is unavailable
+If ROS is unavailable
 locally, use the workspace container escalation path instead of
 retrying unsourced commands. Use `./.tmp/` for temporary dumps and snapshots.
 

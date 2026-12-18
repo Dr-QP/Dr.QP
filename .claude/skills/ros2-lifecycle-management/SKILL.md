@@ -21,8 +21,7 @@ scripts/with-ros-env.sh ros2 lifecycle list /<node_name> -a
 scripts/with-ros-env.sh ros2 lifecycle set /<node_name> configure
 ```
 
-In Codex, request sandbox escalation for a ROS command that starts a node or
-uses graph sockets. If the wrapper cannot source ROS, follow the Docker
+If the wrapper cannot source ROS, follow the Docker
 escalation route in
 [ros2-workspace-build](../ros2-workspace-build/SKILL.md), rather than retrying
 on the host. For a system already running, use

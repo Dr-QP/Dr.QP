@@ -24,9 +24,8 @@ NEVER commit on a harness-generated branch (`worktree-*` or `claude/*`). Before 
 10. **Re-run failed tests** with `--packages-select-test-failures`
 11. **For yes/no and multiple-choice questions, prefer the assistant's structured-question tool** over free-text (VS Code Copilot: `vscode/askQuestions`; Claude Code: `AskUserQuestion`)
 12. **Do not re-declare, bind, or explicitly forward launch arguments owned by included ROS launch files**. Externally set launch arguments are available to included launch descriptions through the launch context; only use `DeclareLaunchArgument`, `LaunchConfiguration`, or `launch_arguments={...}` entries for arguments owned by the current launch file.
-13. **Codex: run ROS build/test/lint commands with sandbox escalation** (`require_escalated`) because the managed sandbox blocks dependency downloads, ROS domain sockets, Gazebo/launch process behavior, and ROS log writes under `/root/.ros`. Still use `scripts/with-ros-env.sh`, incremental build/test selectors, and explain the escalation reason in the request.
-14. **`@pytest.mark.flaky` on a `@pytest.mark.launch(...)` (`launch_pytest`) test is safe out of the box.** The `launch_pytest` that ROS 2 Lyrical ships re-wraps from the cached original test callable on every attempt, so no per-package shim or `test/conftest.py` registration is needed. See `drqp_launch_testing/test/shutdown_behavior/SPEC.md` (combo 6) for the root cause and proof. Retry only usefully rescues **function-scoped** launch fixtures (combo 5): `pytest-retry` does not re-run a `module`-scoped fixture's setup on retry, so a combo 4 (module-scoped shared simulation) `shutdown=True` test is crash-safe but not relaunch-safe — don't add `flaky` there expecting it to help.
-15. **`launch` itself is vendored (`packages/vendor/launch/launch`, see `source-info.yaml`); `launch_pytest` is not.** The fork kills the subprocesses a launched process leaves behind (ros2/launch#632, not merged upstream). Without it Gazebo's server outlives its launch, and the next launch in the same test run finds the old controller manager and fails with `Controller already loaded`. Retire the fork only once that change ships in the ROS distribution.
+13. **`@pytest.mark.flaky` on a `@pytest.mark.launch(...)` (`launch_pytest`) test is safe out of the box.** The `launch_pytest` that ROS 2 Lyrical ships re-wraps from the cached original test callable on every attempt, so no per-package shim or `test/conftest.py` registration is needed. See `drqp_launch_testing/test/shutdown_behavior/SPEC.md` (combo 6) for the root cause and proof. Retry only usefully rescues **function-scoped** launch fixtures (combo 5): `pytest-retry` does not re-run a `module`-scoped fixture's setup on retry, so a combo 4 (module-scoped shared simulation) `shutdown=True` test is crash-safe but not relaunch-safe — don't add `flaky` there expecting it to help.
+14. **`launch` itself is vendored (`packages/vendor/launch/launch`, see `source-info.yaml`); `launch_pytest` is not.** The fork kills the subprocesses a launched process leaves behind (ros2/launch#632, not merged upstream). Without it Gazebo's server outlives its launch, and the next launch in the same test run finds the old controller manager and fails with `Controller already loaded`. Retire the fork only once that change ships in the ROS distribution.
 
 ### When in Doubt
 
@@ -71,7 +70,6 @@ General-purpose skills and agents — PR workflow, git, code review, skill and a
 This repository owns only the ROS- and project-specific catalog:
 
 - **Claude** (canonical source of truth): `.claude/skills/` (`ros2-*`, `launch-testing`, `create-ros2-package-*`, `python-format-lint`, …)
-- **Codex**: `.codex/skills/` (symlink to `.claude/skills/`)
 - **Cursor**: `.cursor/skills/` (symlink to `.claude/`)
 
 Update `.claude` sources; symlinks pick up changes automatically. Use `/agentdev:create-skill` to add one, and `validate_agent_files` to check it.

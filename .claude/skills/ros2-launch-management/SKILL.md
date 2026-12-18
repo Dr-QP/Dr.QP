@@ -17,8 +17,6 @@ Run every ROS command from the workspace root through the wrapper:
 scripts/with-ros-env.sh ros2 launch <package_name> <launch_file>.launch.py
 ```
 
-In Codex, request sandbox escalation when launching or inspecting a running
-ROS graph, because those commands need ROS sockets, processes, and log writes.
 If the wrapper cannot source ROS on the host, use the escalation path in
 [ros2-workspace-build](../ros2-workspace-build/SKILL.md); do not retry the
 same command locally. Build an edited package incrementally before launch as
