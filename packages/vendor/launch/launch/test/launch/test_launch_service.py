@@ -153,3 +153,24 @@ def test_launch_service_shutdown_wakes_on_background_task():
     finally:
         timer.cancel()
     assert not watchdog_fired.is_set(), 'run() did not return until woken by the watchdog'
+
+
+def test_launch_service_run_returns_error_when_opaque_coroutine_raises():
+    """
+    Test that run() reports an exception raised by an action's asyncio task.
+
+    OpaqueCoroutine runs its coroutine as a Task on the loop, which also makes that Task a
+    background task; it must still be treated as the action's future and fail the launch.
+    """
+    from launch.actions import OpaqueCoroutine
+
+    async def failing_coroutine(context):
+        # Fail only once run() is waiting on the task, not while it is being scheduled.
+        await asyncio.sleep(0.1)
+        raise RuntimeError('OpaqueCoroutine failed')
+
+    ls = LaunchService()
+    ls.include_launch_description(LaunchDescription([
+        OpaqueCoroutine(coroutine=failing_coroutine),
+    ]))
+    assert ls.run() == 1

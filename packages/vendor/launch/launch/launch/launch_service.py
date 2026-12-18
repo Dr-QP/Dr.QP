@@ -331,7 +331,13 @@ class LaunchService:
                         entity_futures.extend(self.__context._completion_futures)
                         # _is_idle() also waits for other tasks on the loop, so wake up when
                         # one of them finishes; otherwise nothing may wake this loop again.
-                        background_tasks = self._get_active_background_tasks()
+                        # Entity futures may be tasks too (e.g. OpaqueCoroutine's): keep them
+                        # out so their exceptions are still propagated below.
+                        own_futures = set(entity_futures)
+                        background_tasks = [
+                            task for task in self._get_active_background_tasks()
+                            if task not in own_futures
+                        ]
 
                     # If the current task is done, create a new task to process any events
                     # in the queue
