@@ -54,19 +54,42 @@ runs:
         images: |
           ${{ inputs.image }}
 
+    # The registry, unlike the 10 GB Actions cache, does not evict single
+    # layers out from under a surviving cache index. Each ref writes its own
+    # cache tag, so a branch never overwrites the cache main reads, and every
+    # ref also reads main's as a fallback.
+    - name: Resolve registry cache refs
+      id: cache
+      shell: bash -euo pipefail {0}
+      env:
+        IMAGE: ${{ inputs.image }}
+        PREFIX: cache-${{ inputs.future-tag }}
+        ARCH: ${{ inputs.arch }}
+        REF: ${{ github.head_ref || github.ref_name }}
+      run: |
+        # A tag allows [A-Za-z0-9_.-] and at most 128 characters.
+        ref=$(printf '%s' "${REF}" | tr -c 'A-Za-z0-9_.-' '-' | cut -c1-64)
+        own="type=registry,ref=${IMAGE}:${PREFIX}${ref}-${ARCH}"
+        main="type=registry,ref=${IMAGE}:${PREFIX}main-${ARCH}"
+        {
+          echo 'from<<EOF'
+          echo "${own}"
+          if [[ "${own}" != "${main}" ]]; then
+            echo "${main}"
+          fi
+          echo 'EOF'
+          echo "to=${own}"
+        } >> "$GITHUB_OUTPUT"
+
     - name: Build and push Docker image
       id: build
       uses: docker/build-push-action@v7.4.0
-      env:
-        # The registry, unlike the 10 GB Actions cache, does not evict single
-        # layers out from under a surviving cache index.
-        REGISTRY_CACHE: type=registry,ref=${{ inputs.image }}:cache-${{ inputs.future-tag }}${{ inputs.arch }}
       with:
         context: ${{ inputs.context }} # zizmor: ignore[template-injection] context is always a static path literal at all call sites
         file: ${{ inputs.file }}
         labels: ${{ steps.meta.outputs.labels }}
-        cache-from: ${{ env.REGISTRY_CACHE }}
-        cache-to: ${{ env.REGISTRY_CACHE }},mode=max,image-manifest=true,oci-mediatypes=true
+        cache-from: ${{ steps.cache.outputs.from }}
+        cache-to: ${{ steps.cache.outputs.to }},mode=max,image-manifest=true,oci-mediatypes=true
         build-args: ${{ inputs.build-args }}
         outputs: type=image,"name=${{ inputs.image }}",push-by-digest=true,name-canonical=true,push=true
 

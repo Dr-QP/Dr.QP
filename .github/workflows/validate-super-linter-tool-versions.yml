@@ -19,9 +19,6 @@ on:
       - scripts/super-linter-defaults.sh
       - scripts/super-linter-local.sh
       - scripts/validate-super-linter-tool-versions.sh
-  merge_group:
-    types:
-      - checks_requested
   workflow_dispatch:
 
 permissions:

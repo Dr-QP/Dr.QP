@@ -37,7 +37,8 @@ jobs:
           package-name: ${{ inputs.name }}
           package-type: 'container'
           min-versions-to-keep: ${{ inputs.versions_to_keep }}
-          ignore-versions: (latest|main|edge|cache-).*
+          # Keep main's build cache; per-branch caches age out like other tags.
+          ignore-versions: (latest|main|edge|cache-(.*-)?main-).*
 
       - name: Delete all untagged
         uses: actions/delete-package-versions@v5.0.0
