@@ -21,23 +21,20 @@
 """
 Combo 6: ``@pytest.mark.flaky`` retry on a combo-4 (module-scope) shutdown=True test.
 
-An older ``launch_pytest`` crashed here: retrying a launch_pytest test hit
-"RuntimeError: Event loop is closed" / "is already running" instead of
-retrying, because its ``pytest_pyfunc_call`` hookwrapper re-wrapped whatever
-``pyfuncitem.obj`` currently was -- on a retry that's the *previous attempt's*
-wrapper, closed over an already-torn-down event loop. The ``launch_pytest``
-that ROS 2 Lyrical ships caches the pristine original test callable on the
-item the first time it's seen (``pyfuncitem._launch_pytest_original_obj``)
-and always re-wraps from that cached original, never from ``pyfuncitem.obj``.
-No drqp-side shim or ``test/conftest.py`` registration is required -- this
-test proves the distribution's fix holds.
+launch_pytest must re-wrap the test from the original callable cached on the
+item (``pyfuncitem._launch_pytest_original_obj``), never from
+``pyfuncitem.obj``. On a retry ``pyfuncitem.obj`` is the *previous attempt's*
+wrapper, closed over an already-torn-down event loop, and re-wrapping it
+crashes with "RuntimeError: Event loop is closed" / "is already running"
+instead of retrying. No drqp-side shim or ``test/conftest.py`` registration is
+required; this test guards that invariant.
 
 This test also documents a second, independent limitation: ``pytest-retry``'s
 retry mechanism forces teardown of function/class-scoped fixtures, but does
 **not** actually re-run a `module`-scoped fixture's setup on retry (verified
 with a bare, non-launch_pytest module fixture -- this is a pytest-retry
 limitation, not a launch_pytest one). Practically: for a combo-4 shared
-simulation, ``@pytest.mark.flaky`` is crash-safe after this patch, but a retry
+simulation, ``@pytest.mark.flaky`` is crash-safe, but a retry
 re-checks the *same, already-recorded* ``proc_info`` rather than relaunching --
 it cannot rescue a genuine nondeterministic shutdown-crash flake for this
 shape. Combo 5 (function-scoped generator) does not have this limitation: its

@@ -36,10 +36,13 @@ env:
   CLAUDE_PR_REVIEW_ARGS: 'mcp__github__stub,mcp__github_comment__,mcp__github_inline_comment__,mcp__github_ci__'
   # The review never executes code. The rules deny shells
   # because `bash -c` hides the command inside it from these rules.
+  # Interpreters and repository scripts are denied too: the merged
+  # .claude/settings.json allows some of them for local sessions.
   CLAUDE_PR_REVIEW_DISALLOWED_TOOLS: >-
     Bash(bash *),Bash(sh *),Bash(zsh *),
     Bash(uv run *),Bash(uv sync*),Bash(uv pip *),Bash(uv tool *),Bash(uv build*),Bash(uvx *),
-    Bash(python -m *),Bash(python3 -m *),Bash(pytest*),Bash(pre-commit *),
+    Bash(python *),Bash(python3 *),Bash(pip *),Bash(pip3 *),Bash(pytest*),Bash(pre-commit *),
+    Bash(node *),Bash(scripts/*),Bash(./*),Bash(colcon *),Bash(ros2 *),
     Bash(bun *),Bash(bunx *),Bash(npm *),Bash(npx *),Bash(make*),
     Bash(docker *),Bash(docker-compose *),Bash(devcontainer *),
     Bash(sleep*),Bash(gh run watch*),Bash(gh pr checks *--watch*),Monitor

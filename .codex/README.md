@@ -9,9 +9,9 @@ Edit the `.claude/` sources, not this directory.
 
 General-purpose skills and agents are not kept in this repository. They are
 installed from the [`agentdev`](https://github.com/plume-works/agent-devcontainer)
-catalog by the devcontainer's post-create hooks
-(`.devcontainer/scripts/reinstall-agentdev-codex.sh`) and are invoked under the
-`agentdev:` prefix.
+catalog, which the development image stages under `/opt/agentdev` and its
+`agentdev-runtime` lifecycle installs; they are invoked under the `agentdev:`
+prefix.
 
 ## Codex Cloud environment setup
 

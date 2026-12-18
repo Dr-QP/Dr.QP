@@ -32,33 +32,27 @@ actually started (hence the `ready_delay` before `ReadyToTest`).
 | 5   | function      | generator test (yield once)       | ✅ same sim            | ✅ yes                         | ✓ use for single-test files                  |
 | 6   | any           | `@pytest.mark.flaky` retry        | n/a                    | n/a                            | ✓ crash-safe; only combo 5 relaunches        |
 
-### Why combo 3 now works
+### Why combo 3 works
 
 A non-function-scoped generator launch test makes `launch_pytest` build a
-separate shutdown item via `FixtureManager.getfixtureinfo(...)`. An older
-`launch_pytest` passed a stale `funcargs=True` keyword there that the installed
-pytest no longer accepts, raising `TypeError`. The `launch_pytest` that ROS 2
-Lyrical ships drops that keyword, so combo 3 is fully supported now: the generator yields once for the
-active phase and resumes for the shutdown phase against the same module-scoped
-simulation.
+separate shutdown item via `FixtureManager.getfixtureinfo(...)`, without a
+`funcargs` keyword (the installed pytest rejects it with `TypeError`). Combo 3
+is supported: the generator yields once for the active phase and resumes for
+the shutdown phase against the same module-scoped simulation.
 
 ### Why combo 6 is "crash-safe" but not "relaunch-safe" for combos 1/2/4
 
-An older `launch_pytest`'s `pytest_pyfunc_call` hookwrapper mutated
-`pyfuncitem.obj` in place every time it ran, dispatching on whatever
-`pyfuncitem.obj` currently was. Retried by `pytest-retry`, the second
-invocation saw the _previous attempt's wrapper_ (closed over an
-already-torn-down `event_loop`), and re-wrapping it crashed with `RuntimeError:
-Event loop is closed` / `is already running`. The `launch_pytest` that ROS 2
-Lyrical ships caches the pristine original test callable on the item the first
-time it's seen and always re-wraps from that cached original, never from
-`pyfuncitem.obj`. No workspace-side shim is needed.
+`launch_pytest`'s `pytest_pyfunc_call` hookwrapper re-wraps the test from the
+original callable cached on the item (`_launch_pytest_original_obj`), never
+from `pyfuncitem.obj`. Re-wrapping `pyfuncitem.obj` would re-wrap the
+_previous attempt's wrapper_, closed over an already-torn-down `event_loop`, and
+crash a retry with `RuntimeError: Event loop is closed` / `is already running`.
+No workspace-side shim is needed.
 
-Separately (and independent of that fix): `pytest-retry` tears down and
+Separately, `pytest-retry` tears down and
 recreates function/class-scoped fixtures on retry, but does **not** re-run a
 `module`-scoped fixture's setup on retry (verified with a bare, non-launch
-module fixture — a `pytest-retry` limitation, not a `launch_pytest` one). So
-after the patch:
+module fixture — a `pytest-retry` limitation, not a `launch_pytest` one). So:
 
 - Combo 5 (function-scoped generator): retry genuinely relaunches. Useful for
   rescuing a real nondeterministic shutdown-crash flake.

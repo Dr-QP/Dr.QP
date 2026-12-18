@@ -4,7 +4,12 @@ This Ansible role installs and configures Clang/LLVM for C++ development.
 
 It installs the requested version from the distribution's own archive when the
 archive carries it, and falls back to [apt.llvm.org](https://apt.llvm.org)
-otherwise. Both paths install the same package set.
+otherwise.
+
+The archive path installs llvm.sh's `all` package set without
+`libomp-<version>-dev`. That package conflicts with the distribution's
+`libomp-dev`, so installing it would remove `ros-<distro>-moveit-planners-ompl`.
+The apt.llvm.org fallback runs `llvm.sh <version> all`, which does install it.
 
 ## Role Variables
 

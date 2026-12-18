@@ -100,13 +100,9 @@ The two correct patterns (and the traps to avoid) come straight from the matrix:
 
 ## Retry known shutdown-crash flakiness — never mask a real bug
 
-`launch_pytest` and `pytest-retry` work together out of the box. An older
-`launch_pytest` re-wrapped the test callable in place on every call, so a
-retry re-wrapped the _previous attempt's_ stale wrapper and crashed with
-`RuntimeError: Event loop is closed` / `is already running` instead of
-retrying. The `launch_pytest` that ROS 2 Lyrical ships always re-wraps from a
-cached pristine original callable, never from the mutated `pyfuncitem.obj`.
-No per-package shim or `test/conftest.py` registration is needed — see the [executable behavior matrix, combo 6](../../../packages/runtime/drqp_launch_testing/test/shutdown_behavior/SPEC.md)
+`launch_pytest` and `pytest-retry` work together out of the box: the
+`launch_pytest` that ROS 2 Lyrical ships re-wraps from a cached original
+callable on every attempt. No per-package shim or `test/conftest.py` registration is needed — see the [executable behavior matrix, combo 6](../../../packages/runtime/drqp_launch_testing/test/shutdown_behavior/SPEC.md)
 for the root cause and executable proof.
 
 **This only rescues real flakiness for combo 5 (function-scoped generator).**
