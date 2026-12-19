@@ -23,10 +23,6 @@
   },
   "workspaceFolder": "/opt/ros/overlay_ws",
   "containerEnv": {
-    // The firewall is installed in the image but inert until this is "true".
-    // See .devcontainer/firewall-allowlist.txt for the allowed destinations.
-    "ENABLE_FIREWALL": "false",
-
     "DEVCONTAINER_ID": "${devcontainerId}",
     "DEV_WORKSPACE_FOLDER": "${containerWorkspaceFolder}",
 
