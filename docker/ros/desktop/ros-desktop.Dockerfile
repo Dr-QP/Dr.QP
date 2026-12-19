@@ -5,7 +5,7 @@
 # The base supplies Ubuntu 26.04, the `dev` account, systemd as PID 1 with the nested Docker
 # engine, Xpra, the agent CLIs and catalog, and the Dev Container lifecycle commands, which
 # its `devcontainer.metadata` label declares. This image adds only ROS and the C/C++ toolchain.
-ARG FROM_IMAGE=ghcr.io/plume-works/agentdev-devcontainer:edge@sha256:4635a8c335c60159b373dac56c18479d842f3920440ea242a994a7dba0241d71
+ARG FROM_IMAGE=ghcr.io/plume-works/agentdev-devcontainer:edge@sha256:7577f4e451c6e6f6b0537b141e25b7ab6e0234de575066ee2bfd75d32440fe63
 
 FROM $FROM_IMAGE
 
