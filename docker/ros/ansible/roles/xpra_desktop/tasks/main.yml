@@ -1,0 +1,107 @@
+---
+# systemctl's enable, disable, and mask edit unit symlinks offline, so these
+# tasks run in an image build, where systemd is not running.
+
+- name: Ensure keyring directory exists
+  ansible.builtin.file:
+    path: /usr/share/keyrings
+    state: directory
+    mode: "0755"
+
+- name: Add Xpra GPG key
+  ansible.builtin.get_url:
+    url: "{{ xpra_desktop_xpra_key_url }}"
+    dest: /usr/share/keyrings/xpra.asc
+    mode: "0644"
+    force: false
+
+- name: Add VirtualGL GPG key
+  ansible.builtin.get_url:
+    url: "{{ xpra_desktop_virtualgl_key_url }}"
+    dest: /usr/share/keyrings/virtualgl.asc
+    mode: "0644"
+    force: false
+
+- name: Add Xpra repository
+  ansible.builtin.apt_repository:
+    repo: >-
+      deb [arch={{ system_arch }} signed-by=/usr/share/keyrings/xpra.asc]
+      {{ xpra_desktop_xpra_repo_url }} {{ system_dist }} main
+    state: present
+    filename: xpra
+    update_cache: false
+
+- name: Add VirtualGL repository
+  ansible.builtin.apt_repository:
+    repo: >-
+      deb [arch={{ system_arch }} signed-by=/usr/share/keyrings/virtualgl.asc]
+      {{ xpra_desktop_virtualgl_repo_url }} any main
+    state: present
+    filename: virtualgl
+    update_cache: true
+
+# Xpra's recommended packages carry its codecs and the HTML5 client's
+# dependencies, so they are installed with it.
+- name: Install Xpra and its HTML5 client
+  ansible.builtin.apt:
+    name:
+      - xpra
+      - xpra-html5
+    state: present
+    install_recommends: true
+
+- name: Install Mesa, Xvfb, and VirtualGL
+  ansible.builtin.apt:
+    name: "{{ xpra_desktop_packages + ['virtualgl'] }}"
+    state: present
+    install_recommends: false
+
+- name: Read the installed Xpra version
+  ansible.builtin.command: dpkg-query -W -f=${Version} xpra
+  register: xpra_desktop_xpra_version
+  changed_when: false
+
+# The launcher's orphan reclaim and its arguments follow Xpra 6.
+- name: Require Xpra 6 or later
+  ansible.builtin.assert:
+    that: xpra_desktop_xpra_version.stdout is version('6', '>=')
+    fail_msg: "Xpra {{ xpra_desktop_xpra_version.stdout }} is older than 6"
+
+- name: Install the Xpra launcher
+  ansible.builtin.copy:
+    src: drqp-xpra
+    dest: "{{ xpra_desktop_launcher_path }}"
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Install the Xpra user unit
+  ansible.builtin.copy:
+    src: drqp-xpra.service
+    dest: "/etc/systemd/user/{{ xpra_desktop_service_name }}.service"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Enable the Xpra user unit for every user
+  ansible.builtin.command: >-
+    systemctl --global enable {{ xpra_desktop_service_name }}.service
+  args:
+    creates: "/etc/systemd/user/default.target.wants/{{ xpra_desktop_service_name }}.service"
+
+- name: Check for the base image's Xpra user unit
+  ansible.builtin.stat:
+    path: "/etc/systemd/user/default.target.wants/{{ xpra_desktop_superseded_user_unit }}"
+  register: xpra_desktop_superseded
+
+- name: Disable the base image's Xpra user unit
+  ansible.builtin.command: >-
+    systemctl --global disable {{ xpra_desktop_superseded_user_unit }}
+  when: xpra_desktop_superseded.stat.exists
+  changed_when: true
+
+- name: Mask the xpra package's system server units
+  ansible.builtin.command: systemctl mask {{ item }}
+  args:
+    creates: "/etc/systemd/system/{{ item }}"
+  loop: "{{ xpra_desktop_masked_units }}"
