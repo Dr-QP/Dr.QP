@@ -216,8 +216,7 @@ jobs:
       needs.preflight.outputs.wants_review == 'true'
     runs-on: ${{ vars.AMD_ONLY == '1' && 'ubuntu-24.04' || 'ubuntu-24.04-arm' }}
     container:
-      # TODO(#711): back to :edge once main has published it; pr-710 is this PR's own image.
-      image: ghcr.io/dr-qp/lyrical-ros-desktop:pr-710
+      image: ghcr.io/dr-qp/lyrical-ros-desktop:edge@sha256:73539024b8e5dd763556618630162a1bbd19a89cbff708e7c2f0ee5ac46124c3
     permissions:
       contents: read
       pull-requests: write # For PR reviews and inline comments
