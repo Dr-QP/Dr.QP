@@ -16,8 +16,10 @@ This repository consumes the
 [`plume-works/agent-devcontainer`](https://github.com/plume-works/agent-devcontainer)
 template. The authoritative adopted ref is `template-consume.consumed_ref` in
 the root `.agent.metadata.json`; it is `5392c1c` as of the 2026-10-21 update.
-The per-path decisions and evidence for every episode live in
-`.agentdev-template-progress.md`, which is the live record.
+The 2026-12-14 base image migration applied the image-contract paths from
+`cc87494` and left the rest open, so the ref did not move. Upstream has since
+retired template consumption. The per-path decisions and evidence for every
+episode live in `.agentdev-template-progress.md`, which is the live record.
 
 ## Adoption
 
@@ -27,7 +29,7 @@ The per-path decisions and evidence for every episode live in
   under `docker/ros/` are consumer source, so the template's `docker/`,
   `ansible/`, `ansible.cfg`, and `.dockerignore` are not tracked.
 - **Project memory** is onboarded: [product](product.md) comes from the
-  maintainer interview and [codebase](codebase.md) from `/agentdev:iwe-map`.
+  maintainer interview. The repository keeps no codebase map.
   `docs/knowledge/data/` is consumer memory and is never reseeded.
 
 ## Settled choices
@@ -36,8 +38,10 @@ The per-path decisions and evidence for every episode live in
   it, so it is not adopted or tracked.
 - `workspaceFolder` stays `/opt/ros/overlay_ws`, the path the colcon build and
   install tree are built against.
-- The development image is `jazzy-ros-desktop`, built `FROM` the digest-pinned
-  `agent-desktop`. Renovate owns every image digest and tool pin.
+- The development image is `lyrical-ros-desktop`, built `FROM` the digest-pinned
+  `agentdev-devcontainer`, whose image metadata supplies the Dev Container
+  lifecycle commands and the `dev` account. Renovate owns every image digest and
+  tool pin.
 - The `agentdev` catalog comes from the installed plugin. `.claude/` keeps only
   the ROS- and project-specific skills.
 - OpenCode is enabled in the devcontainer. The standalone `agent-opencode`

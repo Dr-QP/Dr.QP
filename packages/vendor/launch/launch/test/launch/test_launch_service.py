@@ -14,6 +14,7 @@
 
 """Tests for the LaunchService class."""
 
+import asyncio
 import queue
 import threading
 
@@ -113,3 +114,63 @@ def test_launch_service_emit_event():
     # Check that the shutdown events was handled.
     assert handled_events.qsize() == 1
     handled_events.get(block=False)
+
+
+def test_launch_service_shutdown_wakes_on_background_task():
+    """
+    Test that run() returns when a background task finishes after shutdown.
+
+    The LaunchService waits for other tasks on its loop before it is idle, but nothing
+    such a task does reaches the LaunchService, so its finishing must wake the loop.
+    """
+    from launch.actions import OpaqueFunction
+    from launch.actions import Shutdown
+
+    def start_background_task(context):
+        context.asyncio_loop.create_task(asyncio.sleep(0.5))
+        return [Shutdown()]
+
+    ls = LaunchService()
+    ls.include_launch_description(LaunchDescription([
+        OpaqueFunction(function=start_background_task),
+    ]))
+
+    # Without the wakeup, run() only returns when something else wakes the loop, so emit
+    # an event after a while to keep the test from hanging.
+    watchdog_fired = threading.Event()
+
+    class WatchdogEvent:
+        name = 'WatchdogEvent'
+
+    def watchdog():
+        watchdog_fired.set()
+        ls.emit_event(WatchdogEvent())
+
+    timer = threading.Timer(10.0, watchdog)
+    timer.start()
+    try:
+        assert ls.run() == 0
+    finally:
+        timer.cancel()
+    assert not watchdog_fired.is_set(), 'run() did not return until woken by the watchdog'
+
+
+def test_launch_service_run_returns_error_when_opaque_coroutine_raises():
+    """
+    Test that run() reports an exception raised by an action's asyncio task.
+
+    OpaqueCoroutine runs its coroutine as a Task on the loop, which also makes that Task a
+    background task; it must still be treated as the action's future and fail the launch.
+    """
+    from launch.actions import OpaqueCoroutine
+
+    async def failing_coroutine(context):
+        # Fail only once run() is waiting on the task, not while it is being scheduled.
+        await asyncio.sleep(0.1)
+        raise RuntimeError('OpaqueCoroutine failed')
+
+    ls = LaunchService()
+    ls.include_launch_description(LaunchDescription([
+        OpaqueCoroutine(coroutine=failing_coroutine),
+    ]))
+    assert ls.run() == 1

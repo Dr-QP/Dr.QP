@@ -18,16 +18,17 @@ import asyncio
 import collections.abc
 import contextlib
 import logging
-import platform
 import signal
 import sys
 import threading
 import traceback
+from typing import Any
 from typing import Coroutine
 from typing import Generator
 from typing import Iterable
 from typing import List  # noqa: F401
 from typing import Optional
+from typing import Set  # noqa: F401
 from typing import Text
 from typing import Tuple  # noqa: F401
 
@@ -94,7 +95,8 @@ class LaunchService:
         # it being set to None by run() as it exits.
         self.__loop_from_run_thread_lock = threading.RLock()
         self.__loop_from_run_thread = None
-        self.__this_task: Optional[asyncio.Future[None]] = None
+        self.__this_task: Optional[asyncio.Task[None]] = None
+        self.__process_one_event_task: Optional[asyncio.Task[None]] = None
 
         # Used to indicate when shutdown() has been called.
         self.__shutting_down = False
@@ -153,10 +155,22 @@ class LaunchService:
                 [f for f in self.__context._completion_futures if not f.done()]
         return len(self.__context._completion_futures)
 
+    def _get_active_background_tasks(self) -> List['asyncio.Task[object]']:
+        """Return the unfinished tasks on the run loop, other than the service's own."""
+        if self.event_loop is None:
+            return []
+        tasks_to_ignore = {self.__this_task, self.__process_one_event_task}
+        return [
+            task for task in asyncio.all_tasks(self.event_loop)
+            if task not in tasks_to_ignore and not task.done()
+        ]
+
     def _is_idle(self) -> bool:
         number_of_entity_future_pairs = self._prune_and_count_entity_future_pairs()
         number_of_entity_future_pairs += self._prune_and_count_context_completion_futures()
-        return number_of_entity_future_pairs == 0 and self.__context._event_queue.empty()
+        return (number_of_entity_future_pairs == 0 and
+                self.__context._event_queue.empty() and
+                len(self._get_active_background_tasks()) == 0)
 
     @contextlib.contextmanager
     def _prepare_run_loop(
@@ -195,38 +209,27 @@ class LaunchService:
                 this_task = asyncio.Task.current_task(this_loop)
 
             self.__this_task = this_task
-            # Setup custom signal handlers for SIGINT, SIGTERM and maybe SIGQUIT.
-            sigint_received = False
+            # Setup custom signal handlers for SIGINT & SIGTERM
+            signals_received: Set[str] = set()
 
-            def _on_sigint(signum: int) -> None:
-                nonlocal sigint_received
-                base_msg = 'user interrupted with ctrl-c (SIGINT)'
-                if not sigint_received:
+            def _on_signal(signum: int) -> None:
+                signal_name = signal.Signals(signum).name
+                base_msg = 'caught ' + signal_name
+                if signal_name not in signals_received:
+                    signals_received.add(signal_name)
+                    due_to_sigint = True if signal_name == 'SIGINT' else False
                     self.__logger.warning(base_msg)
                     ret = self._shutdown(
-                        reason='ctrl-c (SIGINT)', due_to_sigint=True, force_sync=True
+                        reason=base_msg, due_to_sigint=due_to_sigint, force_sync=True
                     )
                     assert ret is None, ret
-                    sigint_received = True
                 else:
                     self.__logger.warning('{} again, ignoring...'.format(base_msg))
 
-            def _on_sigterm(signum: int) -> None:
-                signame = signal.Signals(signum).name
-                self.__logger.error(
-                    'user interrupted with ctrl-\\ ({}), terminating...'.format(signame))
-                # TODO(wjwwood): try to terminate running subprocesses before exiting.
-                self.__logger.error('using {} can result in orphaned processes'.format(signame))
-                self.__logger.error('make sure no processes launched are still running')
-                if this_task:
-                    this_loop.call_soon(this_task.cancel)
-
             with AsyncSafeSignalManager(this_loop) as manager:
                 # Setup signal handlers
-                manager.handle(signal.SIGINT, _on_sigint)
-                manager.handle(signal.SIGTERM, _on_sigterm)
-                if platform.system() != 'Windows':
-                    manager.handle(signal.SIGQUIT, _on_sigterm)  # type: ignore
+                manager.handle(signal.SIGINT, _on_signal)
+                manager.handle(signal.SIGTERM, _on_signal)
                 # Yield asyncio loop and current task.
                 yield this_loop, this_task
         finally:
@@ -234,6 +237,8 @@ class LaunchService:
             with self.__loop_from_run_thread_lock:
                 self.__context._set_asyncio_loop(None)
                 self.__loop_from_run_thread = None
+                self.__this_task = None
+                self.__process_one_event_task = None
                 self.__shutting_down = False
 
     async def _process_one_event(self) -> None:
@@ -320,26 +325,41 @@ class LaunchService:
                     # Collect futures to wait on
                     # We only need to wait on futures if there are no events to wait on
                     entity_futures = []
+                    background_tasks: List['asyncio.Task[object]'] = []
                     if self.__context._event_queue.empty():
                         entity_futures = [pair[1] for pair in self._entity_future_pairs]
                         entity_futures.extend(self.__context._completion_futures)
+                        # _is_idle() also waits for other tasks on the loop, so wake up when
+                        # one of them finishes; otherwise nothing may wake this loop again.
+                        # Entity futures may be tasks too (e.g. OpaqueCoroutine's): keep them
+                        # out so their exceptions are still propagated below.
+                        own_futures = set(entity_futures)
+                        background_tasks = [
+                            task for task in self._get_active_background_tasks()
+                            if task not in own_futures
+                        ]
 
                     # If the current task is done, create a new task to process any events
                     # in the queue
                     if process_one_event_task is None or process_one_event_task.done():
                         process_one_event_task = this_loop.create_task(self._process_one_event())
+                        self.__process_one_event_task = process_one_event_task
 
                     # Add the process event task to the list of awaitables
                     entity_futures.append(process_one_event_task)
 
                     # Wait on events and futures
+                    awaitables: List['asyncio.Future[Any]'] = [*entity_futures, *background_tasks]
                     completed_tasks, _ = await asyncio.wait(
-                        entity_futures,
+                        awaitables,
                         return_when=asyncio.FIRST_COMPLETED
                     )
                     # Propagate exception from completed tasks
                     exception_to_raise = None
                     for task in completed_tasks:
+                        if task in background_tasks:
+                            # Not ours: leave its result to whoever owns it.
+                            continue
                         exc = task.exception()
                         if exc is None:
                             continue

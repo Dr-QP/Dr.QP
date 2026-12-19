@@ -43,6 +43,7 @@ workspace helpers, then define and link the test target:
 ```cmake
 if(BUILD_TESTING)
   include(../../cmake/ClangCoverage.cmake)
+  include(../../cmake/TargetDependencies.cmake)
   include(../../cmake/Catch2Extras.cmake)
   find_package(catch_ros2 REQUIRED)
 
@@ -50,7 +51,7 @@ if(BUILD_TESTING)
   target_link_libraries(test_<component> PRIVATE
     <library_target>
     catch_ros2::catch_ros2_with_main)
-  ament_target_dependencies(test_<component> <ros_dependencies_used_by_test>)
+  drqp_target_dependencies(test_<component> PRIVATE <ros_dependencies_used_by_test>)
   drqp_test_enable_coverage(test_<component>)
   add_catch2_unit_test(test_<component>)
 endif()
@@ -85,11 +86,12 @@ target recipe:
 ```cmake
 if(BUILD_TESTING)
   include(../../cmake/ClangCoverage.cmake)
+  include(../../cmake/TargetDependencies.cmake)
   find_package(ament_cmake_gmock REQUIRED)
 
   ament_add_gmock(test_<component> test/test_<component>.cpp)
-  target_link_libraries(test_<component> PRIVATE <library_target>)
-  ament_target_dependencies(test_<component> <ros_dependencies_used_by_test>)
+  target_link_libraries(test_<component> <library_target>)
+  drqp_target_dependencies(test_<component> <ros_dependencies_used_by_test>)
   drqp_test_enable_coverage(test_<component>)
 endif()
 ```
@@ -98,6 +100,11 @@ Use `#include <gmock/gmock.h>`, fixture setup/teardown only for state shared
 by each test, and explicit expectations on mocked collaborators. `ament_add_gmock`
 provides the GTest runner; do not add a separate `main` or link another test
 main. Apply the same package-location restriction to the coverage lines.
+
+CMake rejects mixing `target_link_libraries` signatures on one target. The
+Catch2 recipe uses the keyword form (`PRIVATE`) throughout; the GMock recipe
+uses the plain form throughout, because `ament_add_gmock` already links with
+it.
 
 ## Validate
 

@@ -21,7 +21,6 @@ from typing import Dict
 from typing import List
 from typing import Tuple
 from typing import Type
-import warnings
 
 import launch.logging
 
@@ -39,7 +38,7 @@ from ..utilities import normalize_to_list_of_substitutions
 class LogInterface(Action):
 
     def __init__(self, *, msg: SomeSubstitutionsType,
-                 level: SomeSubstitutionsType, **kwargs):
+                 level: SomeSubstitutionsType, **kwargs) -> None:
         """Create a Log action."""
         super().__init__(**kwargs)
 
@@ -98,17 +97,7 @@ class Log(LogInterface):
         _, kwargs = super().parse(entity, parser)
         kwargs['msg'] = parser.parse_substitution(entity.get_attr('message'))
 
-        # Check if still using old log action
-        level = entity.get_attr('level', optional=True)
-        # TODO: Remove optional level for Release after L-turtle release
-        if level is None:
-            warnings.warn(
-                'The action log now expects a log level.'
-                ' Either provide one or switch to using the log_info action',
-                stacklevel=2)
-            level = 'INFO'
-
-        kwargs['level'] = parser.parse_substitution(level)
+        kwargs['level'] = parser.parse_substitution(entity.get_attr('level'))
         return cls, kwargs
 
 
@@ -130,7 +119,7 @@ class SharedLogSpecificParse(Action):
 class LogInfo(SharedLogSpecificParse, LogInterface):
     """Action that logs a message with level INFO when executed."""
 
-    def __init__(self, *, msg: SomeSubstitutionsType, **kwargs):
+    def __init__(self, *, msg: SomeSubstitutionsType, **kwargs) -> None:
         """Create a LogInfo action."""
         super().__init__(msg=msg, level='INFO', **kwargs)
 
@@ -139,7 +128,7 @@ class LogInfo(SharedLogSpecificParse, LogInterface):
 class LogWarning(SharedLogSpecificParse, LogInterface):
     """Action that logs a message with level WARNING when executed."""
 
-    def __init__(self, *, msg: SomeSubstitutionsType, **kwargs):
+    def __init__(self, *, msg: SomeSubstitutionsType, **kwargs) -> None:
         """Create a LogWarning action."""
         super().__init__(msg=msg, level='WARNING', **kwargs)
 
@@ -148,7 +137,7 @@ class LogWarning(SharedLogSpecificParse, LogInterface):
 class LogDebug(SharedLogSpecificParse, LogInterface):
     """Action that logs a message with level DEBUG when executed."""
 
-    def __init__(self, *, msg: SomeSubstitutionsType, **kwargs):
+    def __init__(self, *, msg: SomeSubstitutionsType, **kwargs) -> None:
         """Create a LogDebug action."""
         super().__init__(msg=msg, level='DEBUG', **kwargs)
 
@@ -157,6 +146,6 @@ class LogDebug(SharedLogSpecificParse, LogInterface):
 class LogError(SharedLogSpecificParse, LogInterface):
     """Action that logs a message with level ERROR when executed."""
 
-    def __init__(self, *, msg: SomeSubstitutionsType, **kwargs):
+    def __init__(self, *, msg: SomeSubstitutionsType, **kwargs) -> None:
         """Create a LogError action."""
         super().__init__(msg=msg, level='ERROR', **kwargs)

@@ -135,7 +135,7 @@ jobs:
               pass='false'
             elif [[ "${INPUTS_CALLER_PR_IS_DRAFT}" == "true" ]]; then
               case "${GITHUB_ACTOR}" in
-                *claude*|*codex*|*cursor*)
+                *claude*)
                   pass='false'
                   ;;
               esac
@@ -210,7 +210,8 @@ jobs:
       (needs.paths-filter.outputs.pass == 'true' || inputs.force_run)
     runs-on: ${{ vars.AMD_ONLY == '1' && 'ubuntu-24.04' || 'ubuntu-24.04-arm' }}
     container:
-      image: ghcr.io/dr-qp/jazzy-ros-desktop:edge
+      # TODO(#711): back to :edge once main has published it; pr-710 is this PR's own image.
+      image: ghcr.io/dr-qp/lyrical-ros-desktop:pr-710
     outputs:
       changed: ${{ steps.patch.outputs.changed }}
     permissions: {}

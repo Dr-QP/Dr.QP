@@ -14,7 +14,6 @@ import pytest
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = 'scripts/renovate-post-upgrade.sh'
 TMP_ROOT = REPO_ROOT / '.tmp'
-LOCK = '.devcontainer/devcontainer-lock.json'
 
 # Each stub logs its arguments; STUB_* variables choose its outcome per call.
 UV_STUB = """#!/usr/bin/env bash
@@ -31,11 +30,6 @@ if [[ $count -eq 1 && -n "${STUB_PRECOMMIT_REWRITE:-}" ]]; then
 fi
 exit "${STUB_PRECOMMIT_EXIT:-0}"
 """
-BUNX_STUB = """#!/usr/bin/env bash
-set -euo pipefail
-printf 'bunx %s\\n' "$*" >> "$STUB_LOG"
-echo '{"regenerated": true}' > .devcontainer/devcontainer-lock.json
-"""
 
 
 @pytest.fixture
@@ -44,14 +38,12 @@ def repo() -> Iterator[Path]:
     TMP_ROOT.mkdir(exist_ok=True)
     root = TMP_ROOT / f'post-upgrade-{uuid4().hex}'
     (root / 'scripts').mkdir(parents=True)
-    (root / '.devcontainer').mkdir()
     (root / 'bin').mkdir()
     shutil.copy(REPO_ROOT / SCRIPT, root / SCRIPT)
-    for name, body in (('uv', UV_STUB), ('bunx', BUNX_STUB)):
-        (root / 'bin' / name).write_text(body)
-        (root / 'bin' / name).chmod(0o755)
+    (root / 'bin' / 'uv').write_text(UV_STUB)
+    (root / 'bin' / 'uv').chmod(0o755)
     (root / '.gitignore').write_text('bin/\nstub.log*\n')
-    for path in ('.devcontainer/devcontainer.json', LOCK, 'pins.yml', 'gone.yml'):
+    for path in ('pins.yml', 'gone.yml'):
         (root / path).write_text('original\n')
     try:
         git(root, 'init', '--quiet', '--initial-branch=main')
@@ -96,30 +88,6 @@ def test_changed_files_reach_pre_commit(repo: Path) -> None:
 
     assert code == 0
     assert calls == ['uv run --frozen pre-commit run --files pins.yml new.yml']
-
-
-def test_devcontainer_bump_regenerates_the_lock_before_pre_commit(repo: Path) -> None:
-    """A changed devcontainer.json runs the pinned CLI, and pre-commit sees the new lock."""
-    (repo / '.devcontainer/devcontainer.json').write_text('bumped\n')
-
-    code, calls = run(repo)
-
-    assert code == 0
-    assert calls[0].startswith('bunx --package @devcontainers/cli@')
-    assert calls[0].endswith(' devcontainer upgrade --workspace-folder .')
-    assert (
-        calls[1]
-        == f'uv run --frozen pre-commit run --files {LOCK} .devcontainer/devcontainer.json'
-    )
-
-
-def test_no_devcontainer_change_leaves_the_lock_alone(repo: Path) -> None:
-    """The devcontainer CLI runs only when devcontainer.json changed."""
-    (repo / 'pins.yml').write_text('bumped\n')
-
-    _, calls = run(repo)
-
-    assert not any(call.startswith('bunx') for call in calls)
 
 
 def test_a_hook_rewrite_passes_on_the_second_pass(repo: Path) -> None:

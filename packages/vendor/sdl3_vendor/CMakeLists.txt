@@ -17,6 +17,11 @@ if(NOT SDL3_FOUND)
 
   externalproject_add(SDL3-3.4.4
     PREFIX SDL3-3.4.4
+    # The default build directory, <source>-build, has the source directory as a
+    # string prefix. SDL's sdl_source_group() matches by string prefix and then
+    # hands generated headers from the build tree to source_group(TREE <source>),
+    # which CMake >= 4.5 rejects.
+    BINARY_DIR "${CMAKE_CURRENT_BINARY_DIR}/SDL3-3.4.4/build"
     GIT_REPOSITORY https://github.com/libsdl-org/SDL.git
     GIT_TAG 5848e584a1b606de26e3dbd1c7e4ecbc34f807a6 # release-3.4.4
     UPDATE_DISCONNECTED TRUE

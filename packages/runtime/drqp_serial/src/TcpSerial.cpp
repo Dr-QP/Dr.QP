@@ -27,17 +27,16 @@
 #include <boost/asio/read.hpp>
 #include <boost/asio/write.hpp>
 
-tcp::resolver::iterator resolve(
-  boost::asio::io_service& ioService, const std::string& ip, std::string port)
+tcp::resolver::results_type resolve(
+  boost::asio::io_context& ioContext, const std::string& ip, const std::string& port)
 {
-  tcp::resolver resolver(ioService);
-  tcp::resolver::query query(ip, port);
-  return resolver.resolve(query);
+  tcp::resolver resolver(ioContext);
+  return resolver.resolve(ip, port);
 }
 
-TcpSerial::TcpSerial(const std::string& ip, std::string port) : socket_(ioService_)
+TcpSerial::TcpSerial(const std::string& ip, std::string port) : socket_(ioContext_)
 {
-  connect(socket_, resolve(ioService_, ip, port));
+  connect(socket_, resolve(ioContext_, ip, port));
 }
 
 void TcpSerial::begin(const uint32_t baudRate, const uint8_t transferConfig) {}
@@ -45,7 +44,7 @@ void TcpSerial::begin(const uint32_t baudRate, const uint8_t transferConfig) {}
 size_t TcpSerial::writeBytes(const void* buffer, size_t size)
 {
   return doWithTimeout<AsyncOp::Write>(
-    ioService_, socket_, boost::asio::buffer(buffer, size), timeout_);
+    ioContext_, socket_, boost::asio::buffer(buffer, size), timeout_);
 }
 
 void TcpSerial::flushRead()
@@ -73,15 +72,15 @@ bool TcpSerial::available()
 size_t TcpSerial::readBytes(void* buffer, size_t size)
 {
   return doWithTimeout<AsyncOp::Read>(
-    ioService_, socket_, boost::asio::buffer(buffer, size), timeout_);
+    ioContext_, socket_, boost::asio::buffer(buffer, size), timeout_);
 }
 
 void TcpSerial::setTimeout(const std::chrono::milliseconds& timeout)
 {
-  timeout_ = boost::posix_time::milliseconds(timeout.count());
+  timeout_ = timeout;
 }
 
 std::chrono::milliseconds TcpSerial::getTimeout() const
 {
-  return std::chrono::milliseconds(timeout_.total_milliseconds());
+  return timeout_;
 }

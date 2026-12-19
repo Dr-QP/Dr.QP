@@ -20,6 +20,7 @@
 
 #pragma once
 
+#include <chrono>
 #include <string>
 
 #include <boost/asio.hpp>
@@ -46,7 +47,7 @@ public:
   std::chrono::milliseconds getTimeout() const;
 
 private:
-  boost::asio::io_service ioService_;
+  boost::asio::io_context ioContext_;
   tcp::socket socket_;
-  boost::posix_time::time_duration timeout_ = boost::posix_time::milliseconds{5000};
+  std::chrono::milliseconds timeout_{5000};
 };

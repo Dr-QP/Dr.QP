@@ -28,7 +28,7 @@ defaults:
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
-  ROS_DISTRO: jazzy
+  ROS_DISTRO: lyrical
   REGISTRY: ghcr.io
   REGISTRY_USERNAME: ${{ github.actor }} # for nektos/act, use your own username via --actor option
   CTEST_PARALLEL_LEVEL: '  ' # whitespace only == empty, auto mode parallel, aka -j to all ctest calls
@@ -64,7 +64,9 @@ jobs:
 
   build-dev-image:
     name: Development image
-    timeout-minutes: 35
+    # A build with no layer cache, which every base image bump causes, needs about
+    # 35 minutes on amd64: 24 to run the playbook, then the image and cache exports.
+    timeout-minutes: 55
     needs: paths-filter
     if: needs.paths-filter.outputs.pass == 'true' || inputs.force_run
     permissions:
@@ -81,12 +83,9 @@ jobs:
         with:
           persist-credentials: false
 
-      # No ubuntu-ansible build and no warm start. This image is now built on
-      # ghcr.io/plume-works/agent-desktop, which is external to this repository and
-      # digest-pinned in ros-desktop.Dockerfile, so every build starts from a known
-      # base plus this workspace's ROS layer. The old flow rebuilt ubuntu-ansible on
-      # top of the *previous* edge image to save time, which is what the
-      # [ci:clean_build] escape hatch existed to defeat; neither has a purpose now.
+      # No warm start. This image is built on ghcr.io/plume-works/agentdev-devcontainer,
+      # which is external to this repository and digest-pinned in ros-desktop.Dockerfile,
+      # so every build starts from a known base plus this workspace's ROS layer.
       - name: Build development docker image
         id: build
         uses: ./.github/actions/docker/build-push-action
@@ -158,10 +157,10 @@ jobs:
     container:
       image: ${{ needs.merge-dev-image.outputs.image_pinned }} # zizmor: ignore[unpinned-images]
     steps:
-      - name: copy .colcon to GHA's $HOME
-        run: |
-          cp -r /root/.colcon "$HOME"
-          colcon mixin list
+      # The image keeps colcon's mixins under $COLCON_HOME, outside every home
+      # directory, so they are found whatever HOME a container job runs with.
+      - name: List colcon mixins
+        run: colcon mixin list
 
       - uses: actions/checkout@v7.0.1
         with:
@@ -274,14 +273,23 @@ jobs:
           username: ${{ env.REGISTRY_USERNAME }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Patch devcontainer.json to use image built in this workflow
+      # devcontainer-compose-pins.yml is layered over docker-compose.yml and so decides
+      # the image the devcontainer service runs; patch it, not only the tag-only fallback.
+      - name: Patch the devcontainer to use the image built in this workflow
         env:
           MERGED_IMAGE: ${{ needs.merge-dev-image.outputs.image_pinned }}
         run: |
-          sed -i "s|image:.*|image: ${MERGED_IMAGE}|g" .devcontainer/docker-compose.yml
+          sed -i "s|^    image: ghcr.io/dr-qp/.*|    image: ${MERGED_IMAGE}|" \
+            .devcontainer/docker-compose.yml devcontainer-compose-pins.yml
+          grep -n 'image:' .devcontainer/docker-compose.yml devcontainer-compose-pins.yml
 
       - name: Build and test dev container image
         uses: devcontainers/ci@v0.3.1900000450
+        env:
+          # docker compose builds through buildx bake, which refuses to read the
+          # devcontainer CLI's generated Dockerfile-with-features from outside the
+          # build context without an fs.read entitlement the CLI cannot pass.
+          BUILDX_BAKE_ENTITLEMENTS_FS: '0'
         with:
           configFile: .devcontainer/devcontainer.json
           noCache: true

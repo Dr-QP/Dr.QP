@@ -27,6 +27,7 @@
 #include <rclcpp/clock.hpp>
 
 #include "hardware_interface/hardware_info.hpp"
+#include "hardware_interface/types/hardware_component_interface_params.hpp"
 #include "hardware_interface/system_interface.hpp"
 #include "hardware_interface/types/hardware_interface_return_values.hpp"
 
@@ -48,10 +49,11 @@ public:
 
   /**
    * @brief Initialization callback for hardware interface.
-   * @param info Hardware information for the system.
+   * @param params Initialization parameters, including the hardware information for the system.
    * @return Callback return indicating success or error.
    */
-  hardware_interface::CallbackReturn on_init(const hardware_interface::HardwareInfo& info) override;
+  hardware_interface::CallbackReturn on_init(
+    const hardware_interface::HardwareComponentInterfaceParams& params) override;
 
   /**
    * @brief Callback for activating the hardware interface.

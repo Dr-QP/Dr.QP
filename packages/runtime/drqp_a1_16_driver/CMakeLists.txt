@@ -5,6 +5,7 @@ if(CMAKE_COMPILER_IS_GNUCXX OR CMAKE_CXX_COMPILER_ID MATCHES "Clang")
   add_compile_options(-Wall -Wextra -Wpedantic)
 endif()
 include(../../cmake/ClangCoverage.cmake)
+include(../../cmake/TargetDependencies.cmake)
 
 # find dependencies
 find_package(ament_cmake REQUIRED)
@@ -32,7 +33,7 @@ target_include_directories(drqp_a1_16_driver PUBLIC
   "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>"
   "$<INSTALL_INTERFACE:include/${PROJECT_NAME}>")
 
-ament_target_dependencies(drqp_a1_16_driver PUBLIC ${${PROJECT_NAME}_BUILD_DEPENDS})
+drqp_target_dependencies(drqp_a1_16_driver PUBLIC ${${PROJECT_NAME}_BUILD_DEPENDS})
 
 # Install headers
 install(DIRECTORY include/

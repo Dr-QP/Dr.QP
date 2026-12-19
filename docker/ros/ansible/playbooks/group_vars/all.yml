@@ -1,6 +1,6 @@
 ---
 # ROS 2 configuration variables
-ros_distro: jazzy
+ros_distro: lyrical
 source_install: false # Set to true for source installation
 clang_version: 20
 

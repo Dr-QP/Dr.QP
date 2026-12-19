@@ -258,7 +258,7 @@ fs::path NodeRobotConfig::getConfigPath()
 {
   fs::path yamlPath = node_->get_parameter("config").as_string();
   if (yamlPath.empty()) {
-    const fs::path packageShareDir = ament_index_cpp::get_package_share_directory("drqp_control");
+    const fs::path packageShareDir = ament_index_cpp::get_package_share_path("drqp_control");
     yamlPath = packageShareDir / "config" / "drqp.yml";
   }
   if (!fs::exists(yamlPath)) {

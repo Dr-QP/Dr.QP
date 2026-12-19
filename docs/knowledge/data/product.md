@@ -66,13 +66,12 @@ stationary posture mode and stabilizes its Gazebo CI tests.
 
 ## Platforms
 
-- **Robot:** a Raspberry Pi 5 running Ubuntu 24.04 (Noble) and ROS 2 Jazzy. It
-  drives 18 × XYZrobot A1-16 servos over a UART bus through an SC16IS752
-  I2C–UART HAT, with a BNO055 IMU. Deployment uses the
-  `ghcr.io/dr-qp/jazzy-ros-deploy` image; the Pi setup is automated with Ansible
-  (`docker/ros/ansible`).
-- **Development:** the devcontainer (`ghcr.io/dr-qp/jazzy-ros-desktop`) on any
-  desktop OS that runs Docker, or a native Ubuntu 24.04 host. Linux is the only
+- **Robot:** a Raspberry Pi 5 running Ubuntu and ROS 2 Lyrical. It drives 18 ×
+  XYZrobot A1-16 servos over a UART bus through an SC16IS752 I2C–UART HAT, with
+  a BNO055 IMU. Deployment uses the `ghcr.io/dr-qp/lyrical-ros-deploy` image;
+  the Pi setup is automated with Ansible (`docker/ros/ansible`).
+- **Development:** the devcontainer (`ghcr.io/dr-qp/lyrical-ros-desktop`) on any
+  desktop OS that runs Docker, or a native Ubuntu 26.04 host. Linux is the only
   tested host OS.
 - **Simulation:** Gazebo (gz-sim) through `drqp_gazebo`.
 - **Docs:** Sphinx, published on Read the Docs (drqp.readthedocs.io).
@@ -81,7 +80,7 @@ stationary posture mode and stabilizes its Gazebo CI tests.
 
 ## Stack
 
-- **Build:** a colcon workspace of ROS 2 Jazzy packages. Always run commands
+- **Build:** a colcon workspace of ROS 2 Lyrical packages. Always run commands
   through `scripts/with-ros-env.sh`, e.g.
   `scripts/with-ros-env.sh colcon build --symlink-install --packages-up-to <pkg>`.
   Python tooling lives in the `uv`-managed `.venv` (`pyproject.toml`).
@@ -103,8 +102,8 @@ stationary posture mode and stabilizes its Gazebo CI tests.
   - `drqp_launch_testing`: `launch_pytest` helpers.
 - **Layout:**
   - `packages/runtime/` and `packages/simulation/` hold the workspace packages.
-  - `packages/vendor/` holds the vendored `launch` (with a patched
-    `launch_pytest`) and `sdl3_vendor`.
+  - `packages/vendor/` holds the vendored `launch`, which kills the subprocesses
+    a launched process leaves behind, and `sdl3_vendor`.
   - `docs/source/` holds the human docs and notebooks; `docs/agents/specs/`
     holds the agent specs; `docs/knowledge/` is this workspace.
   - `docker/` and `hardware/` hold images and Pi setup.

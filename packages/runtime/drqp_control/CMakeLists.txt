@@ -5,6 +5,7 @@ if(CMAKE_COMPILER_IS_GNUCXX OR CMAKE_CXX_COMPILER_ID MATCHES "Clang")
   add_compile_options(-Wall -Wextra -Wpedantic)
 endif()
 include(../../cmake/ClangCoverage.cmake)
+include(../../cmake/TargetDependencies.cmake)
 
 # find dependencies
 find_package(ament_cmake REQUIRED)
@@ -20,7 +21,7 @@ add_library(drqp_control STATIC
 )
 target_compile_features(drqp_control PUBLIC cxx_std_20)
 target_link_libraries(drqp_control yaml-cpp)
-ament_target_dependencies(drqp_control ${${PROJECT_NAME}_BUILD_DEPENDS})
+drqp_target_dependencies(drqp_control ${${PROJECT_NAME}_BUILD_DEPENDS})
 drqp_library_enable_coverage(drqp_control)
 
 target_include_directories(drqp_control PUBLIC
@@ -29,7 +30,7 @@ target_include_directories(drqp_control PUBLIC
 
 add_executable(control src/Control.cpp)
 target_link_libraries(control drqp_control)
-ament_target_dependencies(control drqp_a1_16_driver)
+drqp_target_dependencies(control drqp_a1_16_driver)
 
 add_library(drqp_ros2_control
   SHARED
@@ -39,7 +40,7 @@ add_library(drqp_ros2_control
 )
 
 target_link_libraries(drqp_ros2_control drqp_control)
-ament_target_dependencies(drqp_ros2_control ${${PROJECT_NAME}_BUILD_DEPENDS})
+drqp_target_dependencies(drqp_ros2_control ${${PROJECT_NAME}_BUILD_DEPENDS})
 
 pluginlib_export_plugin_description_file(hardware_interface drqp_control_plugin.xml)
 
@@ -99,7 +100,7 @@ if(BUILD_TESTING)
   ament_add_gmock(test_a1_16_hardware_interface_unit
     test/test_a1_16_hardware_interface_unit.cpp)
   target_link_libraries(test_a1_16_hardware_interface_unit drqp_ros2_control)
-  ament_target_dependencies(test_a1_16_hardware_interface_unit
+  drqp_target_dependencies(test_a1_16_hardware_interface_unit
     ${${PROJECT_NAME}_BUILD_DEPENDS})
   drqp_test_enable_coverage(test_a1_16_hardware_interface_unit)
 

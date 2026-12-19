@@ -114,9 +114,7 @@ repos:
       # from the repo root, so they take no filenames and trigger on any
       # graph-affecting change under docs/knowledge/ or .iwe/.
       #
-      # Both need `iwe` on PATH. The dev image does not ship it yet, so these
-      # hooks fail locally until it is rebased on agent-desktop; CI installs iwe
-      # itself. See docs/agents/specs/agent-devcontainer-migration/.
+      # Both need `iwe` on PATH. The dev image ships it; CI installs iwe itself.
       - id: iwe-schema-validate
         name: iwe-schema-validate
         entry: iwe schema validate

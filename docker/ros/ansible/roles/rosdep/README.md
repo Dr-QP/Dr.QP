@@ -2,6 +2,12 @@
 
 This Ansible role initializes and updates rosdep, the ROS dependency management tool used for installing system dependencies for ROS packages.
 
+## Role Variables
+
+| Variable                   | Description                                                                                               | Default |
+| -------------------------- | --------------------------------------------------------------------------------------------------------- | ------- |
+| `rosdep_update_user_cache` | Run `rosdep update` for `ros_user`. Disable when that account's home is not the one rosdep will run from. | `true`  |
+
 ## Example Usage
 
 ```yaml

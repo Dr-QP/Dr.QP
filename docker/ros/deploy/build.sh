@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-ROS_DISTRO=jazzy
+ROS_DISTRO=lyrical
 IMAGE=ghcr.io/dr-qp/ros-deploy
 
 script_dir=$(dirname "$0")

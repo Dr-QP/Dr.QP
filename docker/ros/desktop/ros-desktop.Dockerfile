@@ -1,52 +1,75 @@
-# Digest-pinned so a Renovate bump rebuilds jazzy-ros-desktop against a newer base --
-# the staleness trigger recorded as F7 in docs/agents/specs/agent-devcontainer-migration/.
+# Digest-pinned so a Renovate bump rebuilds the ROS development image against a newer base.
 # The pin lives under docker/**, inside the `ros` path filter, so merging the bump runs
-# that build. Renovate manages it through the un-automerged rule in .github/renovate.json.
-ARG FROM_IMAGE=ghcr.io/plume-works/agent-desktop:edge@sha256:a4773a7ca73f9d7306c9e8927953193c6a84dfc0bcf956dbe341ed4ca3d1f503
+# that build. Renovate manages it through the agentdev-devcontainer rule in .github/renovate.json.
+#
+# The base supplies Ubuntu 26.04, the `dev` account, systemd as PID 1 with the nested Docker
+# engine, Xpra, the agent CLIs and catalog, and the Dev Container lifecycle commands, which
+# its `devcontainer.metadata` label declares. This image adds only ROS and the C/C++ toolchain.
+ARG FROM_IMAGE=ghcr.io/plume-works/agentdev-devcontainer:edge@sha256:4635a8c335c60159b373dac56c18479d842f3920440ea242a994a7dba0241d71
 
 FROM $FROM_IMAGE
 
-ARG ROS_DISTRO=jazzy
+SHELL ["/bin/bash", "-euo", "pipefail", "-c"]
+
+ARG ROS_DISTRO=lyrical
 ENV ROS_DISTRO=$ROS_DISTRO
 
 ARG CLANG_VERSION=20
 ARG OVERLAY_WS=/opt/ros/overlay_ws
 
+# colcon's mixins and metadata, outside every home directory: the account's home is a
+# per-container volume, and a GitHub Actions `container:` job runs with another HOME.
+ENV COLCON_HOME=/opt/colcon
+
+# The base image carries no Ansible, so uvx runs the pinned release for this one step and
+# leaves nothing installed. python3-apt is what Ansible's apt modules import.
+# renovate: datasource=pypi depName=ansible-core
+ARG ANSIBLE_CORE_VERSION=2.20.10
+
 # Install ROS.
 #
 # The base image already provides the generic development environment, so this
 # playbook is only the ROS delta -- see docker/ros/ansible/playbooks/20_ros_setup.yml.
-# The four install_* extra-vars the previous base needed are gone with it.
+# It runs as root, with privilege escalation off because there is nothing to escalate to:
+# nothing it writes belongs in a home directory.
 #
 # `cd` (not WORKDIR) into /ros-scripts/ansible: that path only exists for the
 # duration of this RUN's bind mount, so WORKDIR would break later build steps.
 # hadolint ignore=DL3003
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     --mount=type=cache,target=/var/lib/apt,sharing=locked \
-    --mount=type=bind,readonly,source=..,target=/ros-scripts \
+    --mount=type=bind,readonly,source=.,target=/ros-scripts \
     apt-get update \
+    && apt-get install -y --no-install-recommends python3-apt \
     && cd /ros-scripts/ansible \
-    && ansible-playbook playbooks/20_ros_setup.yml \
-      -i inventories/localhost.yml \
-      -vvv \
-      -e "clang_version=$CLANG_VERSION \
-           ros_distro=$ROS_DISTRO \
-         "
+    && UV_NO_CACHE=1 UV_PYTHON_DOWNLOADS=never \
+      uvx --python /usr/bin/python3 --from "ansible-core==${ANSIBLE_CORE_VERSION}" \
+      ansible-playbook playbooks/20_ros_setup.yml \
+        -i inventories/localhost.yml \
+        -vvv \
+        -e "ansible_python_interpreter=/usr/bin/python3 \
+            ansible_become=false \
+            clang_version=$CLANG_VERSION \
+            ros_distro=$ROS_DISTRO \
+            colcon_setup_home=$COLCON_HOME \
+            rosdep_update_user_cache=false \
+           " \
+    && chmod -R a+rX "$COLCON_HOME"
+
+# Lifecycle hooks the base image's runtime runs at the end of each phase, in name order.
+# They are this workspace's additions to the create, start, and attach phases.
+COPY --chmod=0755 desktop/hooks/created.d/ /etc/agentdev/hooks/created.d/
+COPY --chmod=0755 desktop/hooks/started.d/ /etc/agentdev/hooks/started.d/
+COPY --chmod=0755 desktop/hooks/attached.d/ /etc/agentdev/hooks/attached.d/
 
 WORKDIR $OVERLAY_WS
 
-# Expose Xpra port. /start-xpra.sh comes from the base image; this workspace no
-# longer ships its own copy.
-EXPOSE 14500
-
-# Force clang installed by llvm.sh in /usr/lib/llvm-${CLANG_VERSION}/bin to be the default in docker
-ENV PATH="/usr/lib/llvm-${CLANG_VERSION}/bin:/root/.local/bin:$PATH"
+# Force clang installed in /usr/lib/llvm-${CLANG_VERSION}/bin to be the default in docker
+ENV PATH="/usr/lib/llvm-${CLANG_VERSION}/bin:$PATH"
 ENV CC=clang
 ENV CXX=clang++
 
-# Setup entrypoint. The base image's /entrypoint.sh is a bare `exec "$@"` and does
-# not source ROS, so this workspace keeps its own.
-COPY --chmod=755 ../deploy/ros_entrypoint.sh /ros_entrypoint.sh
-
-ENTRYPOINT ["/ros_entrypoint.sh"]
-CMD ["bash"]
+# The base image keeps systemd as PID 1, so this is not the entrypoint. It is installed for
+# `docker run --entrypoint /ros_entrypoint.sh`, which sources ROS and the overlay before the
+# command.
+COPY --chmod=755 deploy/ros_entrypoint.sh /ros_entrypoint.sh

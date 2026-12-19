@@ -22,3 +22,6 @@
   changed_when: rosdep_update.stdout is search('updated cache in')
   become: true
   become_user: "{{ ros_user }}"
+  # An image built as root has no use for root's cache: the account that runs
+  # rosdep there updates its own, on its home volume.
+  when: rosdep_update_user_cache | default(true) | bool

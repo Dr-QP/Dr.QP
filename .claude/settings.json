@@ -1,12 +1,43 @@
 {
+  "model": "opus",
+  "cleanupPeriodDays": 14,
+  "env": {
+    "CLAUDE_CODE_ATTRIBUTION_HEADER": "0",
+    "CLAUDE_CODE_SIMPLE_SYSTEM_PROMPT": "1"
+  },
+  "attribution": {
+    "commit": "- agent commit -",
+    "pr": "",
+    "sessionUrl": false
+  },
+  "disableArtifact": true,
+  "disableClaudeAiConnectors": true,
+  "autoMemoryEnabled": false,
+  "includeGitInstructions": false,
+  "disableBundledSkills": true,
+  "disableWorkflows": true,
   "permissions": {
+    "defaultMode": "auto",
+    "deny": [
+      "EnterPlanMode",
+      "ExitPlanMode",
+      "DesignSync",
+      "NotebookEdit",
+      "ReportFindings",
+      "AskUserQuestion",
+      "RemoteTrigger",
+      "ScheduleWakeup",
+      "CronCreate",
+      "CronDelete",
+      "CronList"
+    ],
     "allow": [
       "Agent",
       "ToolSearch",
       "Skill",
       "WebSearch",
       "Read(//opt/ros/**)",
-      "Read(//root/**)",
+      "Read(//home/dev/**)",
       "Edit(//opt/ros/overlay_ws/**)",
       "Edit(//tmp/**)",
       "Edit(**/.tmp)",
@@ -17,7 +48,8 @@
       "WebFetch(domain:raw.githubusercontent.com)",
       "Bash(git)",
       "Bash(git *)",
-      "Bash(/root/.claude/plugins/cache/agent-devcontainer/agentdev/*)",
+      "Bash(/opt/agentdev/.agents/plugins/*/skills/*/agent-code/*)",
+      "Bash(/home/dev/.claude/plugins/cache/agent-devcontainer/*)",
       "Bash(gh)",
       "Bash(gh *)",
       "Bash(mkdir *)",
@@ -35,7 +67,11 @@
       "Bash(scripts/python-lint-check.sh *)",
       "Bash(scripts/super-linter-local.sh *)",
       "mcp__gateway__*",
-      "mcp__github__*"
+      "mcp__github__*",
+      "Bash(bun run *)",
+      "Bash(bun test*)",
+      "Bash(bun install*)",
+      "Bash(bunx *)"
     ],
     "additionalDirectories": [
       "/tmp",
@@ -56,10 +92,19 @@
     ]
   },
   "enabledPlugins": {
-    "github@claude-plugins-official": true,
-    "superpowers@claude-plugins-official": true,
     "context7@claude-plugins-official": true,
-    "ralph-loop@claude-plugins-official": true
+    "agentdev@agent-devcontainer": true,
+    "agentdev-iwe@agent-devcontainer": true
   },
-  "extraKnownMarketplaces": {}
+  "extraKnownMarketplaces": {
+    "agent-devcontainer": {
+      "source": {
+        "source": "github",
+        "repo": "plume-works/agent-devcontainer"
+      }
+    }
+  },
+  "worktree": {
+    "baseRef": "fresh"
+  }
 }

@@ -14,8 +14,6 @@ sources:
   resource: docker/ros/ansible/playbooks/100_startup_service.yml
 - id: test
   resource: packages/runtime/drqp_brain/test/test_bringup_launch_nodes.py
-- id: map
-  resource: docs/knowledge/data/codebase/docker/ros.md
 ---
 
 # Bug: deployed robot has no joystick translator

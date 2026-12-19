@@ -1,47 +1,35 @@
 ---
 # ROS shell integration for bash and fish.
 #
-# This is the ROS delta over the base image's `bash_setup` and `fish_setup`
-# roles. The base image installs fish, fisher and bass, and drops its own
-# `dev.fish`; this role only adds the ROS pieces alongside them.
-#
-# `bass` matters: ros.fish sources ROS's bash setup scripts through it, so this
-# role depends on the base image's fish_setup having run at image-build time.
-#
-# Ownership is root:root because this workspace's devcontainer runs as root
-# (workspaceFolder /opt/ros/overlay_ws), matching the base image's own roles.
-- name: Add ros2_activate to .bashrc
-  ansible.builtin.lineinfile:
-    path: "{{ user_home }}/.bashrc"
-    line: 'alias ros2_activate="source /opt/ros/{{ ros_distro }}/setup.bash"'
-    state: present
+# Everything is written system-wide, under /etc, never into a home directory.
+# In the development image the account's home is a per-container volume that
+# is populated once, so a file written there at image-build time would never
+# reach a container whose volume already exists. /etc is part of the image.
+- name: Add ROS aliases to the system-wide bashrc
+  ansible.builtin.blockinfile:
+    path: /etc/bash.bashrc
+    block: |
+      alias ros2_activate="source /opt/ros/{{ ros_distro }}/setup.bash"
+      alias ros2_ws="source ./scripts/setup.bash"
+    marker: "# {mark} ROS 2 aliases"
+    insertafter: EOF
     create: true
     owner: root
     group: root
     mode: "0644"
 
-- name: Add ros2_ws to .bashrc
-  ansible.builtin.lineinfile:
-    path: "{{ user_home }}/.bashrc"
-    line: 'alias ros2_ws="source ./scripts/setup.bash"'
-    state: present
-    create: true
-    owner: root
-    group: root
-    mode: "0644"
-
-- name: Ensure fish config directory exists
+- name: Ensure the system-wide fish config directory exists
   ansible.builtin.file:
-    path: "{{ user_home }}/.config/fish/conf.d"
+    path: /etc/fish/conf.d
     state: directory
-    mode: "0755"
     owner: root
     group: root
+    mode: "0755"
 
 - name: Copy ROS fish configuration
   ansible.builtin.template:
     src: ros.fish.j2
-    dest: "{{ user_home }}/.config/fish/conf.d/ros.fish"
-    mode: "0644"
+    dest: /etc/fish/conf.d/ros.fish
     owner: root
     group: root
+    mode: "0644"

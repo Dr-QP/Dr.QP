@@ -9,6 +9,10 @@
 # Renovate manages the digest below through `.github/renovate.json`;
 # .devcontainer/docker-compose.yml carries the image tag-only, and
 # this file overrides it through `dockerComposeFile` in devcontainer.json.
+#
+# The image is published under the ROS distribution's name. lyrical-ros-desktop has no
+# published digest until the first build of the `main` branch promotes `edge`, so the
+# reference below is tag-only until Renovate pins it.
 services:
   devcontainer:
-    image: ghcr.io/dr-qp/jazzy-ros-desktop:edge@sha256:7a9dbf99b11b4e6f3799883973ff08cc55261281692a11a463c883f26276dfe9
+    image: ghcr.io/dr-qp/lyrical-ros-desktop:edge

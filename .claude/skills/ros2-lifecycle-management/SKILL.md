@@ -21,9 +21,8 @@ scripts/with-ros-env.sh ros2 lifecycle list /<node_name> -a
 scripts/with-ros-env.sh ros2 lifecycle set /<node_name> configure
 ```
 
-In Codex, request sandbox escalation for a ROS command that starts a node or
-uses graph sockets. If the wrapper cannot source ROS, follow the Docker then
-Codespaces escalation route in
+If the wrapper cannot source ROS, follow the Docker
+escalation route in
 [ros2-workspace-build](../ros2-workspace-build/SKILL.md), rather than retrying
 on the host. For a system already running, use
 [ros2-diagnostics](../ros2-diagnostics/SKILL.md) to inspect logs, the graph,
@@ -200,8 +199,10 @@ find_package(rclcpp_lifecycle REQUIRED)
 find_package(std_msgs REQUIRED)
 
 add_executable(my_lifecycle_node src/my_lifecycle_node.cpp)
-ament_target_dependencies(my_lifecycle_node
-  rclcpp rclcpp_lifecycle std_msgs)
+target_link_libraries(my_lifecycle_node PUBLIC
+  rclcpp::rclcpp
+  rclcpp_lifecycle::rclcpp_lifecycle
+  ${std_msgs_TARGETS})
 install(TARGETS my_lifecycle_node DESTINATION lib/${PROJECT_NAME})
 ```
 

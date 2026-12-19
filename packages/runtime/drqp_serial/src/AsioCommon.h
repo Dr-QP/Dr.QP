@@ -20,11 +20,13 @@
 
 #pragma once
 
+#include <chrono>
 #include <utility>
 #include <optional>
 
 #include <boost/asio.hpp>
 #include <boost/asio/read.hpp>
+#include <boost/asio/steady_timer.hpp>
 #include <boost/asio/write.hpp>
 
 enum class AsyncOp { Read, Write };
@@ -54,12 +56,12 @@ struct AsyncOperation<AsyncOp::Write>
 
 template <AsyncOp operation, typename MutableBufferSequence, typename Stream>
 size_t doWithTimeout(
-  boost::asio::io_service& ioService, Stream& stream, const MutableBufferSequence& buffers,
-  const boost::posix_time::time_duration& timeout)
+  boost::asio::io_context& ioContext, Stream& stream, const MutableBufferSequence& buffers,
+  const std::chrono::milliseconds& timeout)
 {
   bool timerExpired = false;
-  boost::asio::deadline_timer timer(ioService);
-  timer.expires_from_now(timeout);
+  boost::asio::steady_timer timer(ioContext);
+  timer.expires_after(timeout);
   timer.async_wait([&timerExpired](const auto& ec) { timerExpired = true; });
 
   bool completed = false;
@@ -74,8 +76,8 @@ size_t doWithTimeout(
       completed = true;
     });
 
-  ioService.reset();
-  while (ioService.run_one()) {
+  ioContext.restart();
+  while (ioContext.run_one()) {
     if (completed) {
       timer.cancel();
     } else if (timerExpired) {

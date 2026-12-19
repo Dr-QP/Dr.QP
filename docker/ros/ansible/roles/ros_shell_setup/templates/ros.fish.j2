@@ -1,3 +1,17 @@
+function ros_bash_source --description 'Source a bash script and import the environment it leaves behind'
+  # ROS ships bash setup scripts only. Run one in bash, then copy every variable
+  # it exported into this fish session. fish splits *PATH variables on colons itself.
+  set -l script $argv[1]
+  for entry in (bash -c 'source "$1" >/dev/null && env -0' _ $script | string split0)
+    set -l pair (string split -m 1 -- = $entry)
+    switch $pair[1]
+      case _ PWD OLDPWD SHLVL
+        continue
+    end
+    set -gx $pair[1] $pair[2] 2>/dev/null
+  end
+end
+
 function register_argcomplete
   #Produced by: register-python-argcomplete --shell fish ros2
   function __fish_complete
@@ -45,7 +59,7 @@ end
 function ros2_activate
   if test -f /opt/ros/{{ ros_distro }}/setup.bash
     echo "Found ros-{{ ros_distro }} in /opt/ros"
-    bass source /opt/ros/{{ ros_distro }}/setup.bash
+    ros_bash_source /opt/ros/{{ ros_distro }}/setup.bash
     register_argcomplete
     return 0
   end
@@ -53,7 +67,7 @@ function ros2_activate
   set -l ws (find_up .micromamba)
   if test -f "$ws/.micromamba/envs/ros-{{ ros_distro }}/setup.bash"
     echo "Found ros-{{ ros_distro }} in .micromamba"
-    bass source "$ws/.micromamba/envs/ros-{{ ros_distro }}/setup.bash"
+    ros_bash_source "$ws/.micromamba/envs/ros-{{ ros_distro }}/setup.bash"
     register_argcomplete
     return 0
   end
@@ -70,6 +84,6 @@ function ros2_ws
   else
     echo "Found ROS2 workspace: $ws"
   end
-  bass source $ws/install/setup.bash
+  ros_bash_source $ws/install/setup.bash
   register_argcomplete
 end

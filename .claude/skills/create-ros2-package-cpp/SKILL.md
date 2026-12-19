@@ -71,7 +71,8 @@ target_compile_features(<library_target> PUBLIC cxx_std_17)
 target_include_directories(<library_target> PUBLIC
   "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>"
   "$<INSTALL_INTERFACE:include/${PROJECT_NAME}>")
-ament_target_dependencies(<library_target> ${${PROJECT_NAME}_BUILD_DEPENDS})
+include(../../cmake/TargetDependencies.cmake)
+drqp_target_dependencies(<library_target> PUBLIC ${${PROJECT_NAME}_BUILD_DEPENDS})
 
 install(DIRECTORY include/ DESTINATION include/${PROJECT_NAME})
 install(TARGETS <library_target>
@@ -94,7 +95,7 @@ ament_package()
 ```
 
 For an executable, use `add_executable`, link it to the library, apply
-`ament_target_dependencies`, and install it to `lib/${PROJECT_NAME}`. Add only
+`drqp_target_dependencies`, and install it to `lib/${PROJECT_NAME}`. Add only
 the dependencies the code uses to `package.xml`; use `<depend>` unless the
 dependency is genuinely build- or runtime-only. Include `ament_lint_auto` and
 `drqp_lint_common` as test dependencies. Do not add `ament_cmake_pytest` to a

@@ -20,6 +20,8 @@ jobs:
     name: CodeQL Advanced
     permissions:
       actions: read
+      # The called workflow's jobs check out the repository.
+      contents: read
       packages: read
       security-events: write
     uses: ./.github/workflows/codeql.yml
