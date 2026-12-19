@@ -55,7 +55,6 @@ jobs:
     # Consider using larger runners or machines with greater resources for possible analysis time improvements.
     runs-on: ubuntu-26.04
     container:
-      # Renovate's lyrical-ros-desktop group moves every copy of this pin together.
       image: ghcr.io/dr-qp/lyrical-ros-desktop:edge@sha256:73539024b8e5dd763556618630162a1bbd19a89cbff708e7c2f0ee5ac46124c3
     permissions:
       # required for all workflows
