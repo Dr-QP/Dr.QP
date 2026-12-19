@@ -40,9 +40,10 @@
       "platformAutomerge": true
     },
     {
-      "description": "lyrical-ros-desktop is built by this repository's own pipeline. Its pin lives in devcontainer-compose-pins.yml at the repository root, outside the `ros` path filter in .github/actions/paths-filter/action.yml (which matches .devcontainer/** and docker/**), so merging a bump cannot retrigger the build that produced the digest and bump itself again. That is what makes automerge safe here.",
+      "description": "lyrical-ros-desktop is built by this repository's own pipeline. It is digest-pinned in devcontainer-compose-pins.yml at the repository root and in the container jobs of the codeql, reformat, validate-agent-files and ai-responder workflows; the group moves every copy in one pull request. None of those files is in the `ros` path filter in .github/actions/paths-filter/action.yml (which matches .devcontainer/** and docker/**, not .github/workflows/**), so merging a bump cannot retrigger the build that produced the digest and bump itself again. That is what makes automerge safe here.",
       "matchDatasources": ["docker"],
       "matchPackageNames": ["ghcr.io/dr-qp/lyrical-ros-desktop"],
+      "groupName": "lyrical-ros-desktop",
       "automerge": true,
       "automergeType": "pr",
       "platformAutomerge": true

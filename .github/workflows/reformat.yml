@@ -210,7 +210,8 @@ jobs:
       (needs.paths-filter.outputs.pass == 'true' || inputs.force_run)
     runs-on: ${{ vars.AMD_ONLY == '1' && 'ubuntu-24.04' || 'ubuntu-24.04-arm' }}
     container:
-      image: ghcr.io/dr-qp/lyrical-ros-desktop:edge
+      # Renovate's lyrical-ros-desktop group moves every copy of this pin together.
+      image: ghcr.io/dr-qp/lyrical-ros-desktop:edge@sha256:73539024b8e5dd763556618630162a1bbd19a89cbff708e7c2f0ee5ac46124c3
     outputs:
       changed: ${{ steps.patch.outputs.changed }}
     permissions: {}
