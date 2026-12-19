@@ -70,7 +70,9 @@ COPY --from=builder $OVERLAY_WS/install $OVERLAY_WS/install
 
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     --mount=type=cache,target=/var/lib/apt,sharing=locked \
-    apt-get update \
+    --mount=type=bind,readonly,source=.,target=/deploy-scripts \
+    /deploy-scripts/use-azure-ubuntu-mirror.sh \
+    && apt-get update \
     && apt-get install -y --no-install-recommends \
       liblgpio1 \
       python3-pip \

@@ -26,6 +26,10 @@ ENV COLCON_HOME=/opt/colcon
 # renovate: datasource=pypi depName=ansible-core
 ARG ANSIBLE_CORE_VERSION=2.20.10
 
+# Ubuntu packages come from the Azure mirror instead of the base image's snapshot pin.
+RUN --mount=type=bind,readonly,source=deploy/use-azure-ubuntu-mirror.sh,target=/tmp/use-azure-ubuntu-mirror.sh \
+    /tmp/use-azure-ubuntu-mirror.sh
+
 # Install ROS.
 #
 # The base image already provides the generic development environment, so this

@@ -41,6 +41,7 @@ update.code.visualstudio.com
 *.gallerycdn.vsassets.io
 
 # The rest of dev image: Ubuntu, ROS and tools
+azure.archive.ubuntu.com
 snapshot.ubuntu.com
 security.ubuntu.com
 archive.ubuntu.com
