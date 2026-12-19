@@ -52,7 +52,7 @@ jobs:
     # container rather than on a bare runner.
     runs-on: ${{ vars.AMD_ONLY == '1' && 'ubuntu-24.04' || 'ubuntu-24.04-arm' }}
     container:
-      image: ghcr.io/dr-qp/lyrical-ros-desktop:edge@sha256:73539024b8e5dd763556618630162a1bbd19a89cbff708e7c2f0ee5ac46124c3
+      image: ghcr.io/dr-qp/lyrical-ros-desktop:edge@sha256:51a667a62116f1bf88bc5d129f47e6a9eff53e79f6ddd49b4385d228da4ed729
     needs: paths-filter
     permissions:
       contents: read
