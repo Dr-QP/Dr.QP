@@ -3,7 +3,8 @@
   "cleanupPeriodDays": 14,
   "env": {
     "CLAUDE_CODE_ATTRIBUTION_HEADER": "0",
-    "CLAUDE_CODE_SIMPLE_SYSTEM_PROMPT": "1"
+    "CLAUDE_CODE_SIMPLE_SYSTEM_PROMPT": "1",
+    "CLAUDE_CODE_PLUGIN_PREFER_HTTPS": "1"
   },
   "attribution": {
     "commit": "- agent commit -",
