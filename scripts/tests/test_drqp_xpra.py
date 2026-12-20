@@ -2,10 +2,15 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from importlib.machinery import SourceFileLoader
 from importlib.util import module_from_spec, spec_from_loader
 from pathlib import Path
+import shutil
+import signal
+import subprocess
 from types import ModuleType
+from uuid import uuid4
 
 import pytest
 
@@ -107,3 +112,179 @@ def test_an_unknown_option_prints_usage_and_fails(
 def test_help_prints_usage(launcher: ModuleType, capsys: pytest.CaptureFixture[str]) -> None:
     assert launcher.main(['--help']) == 0
     assert 'Usage: drqp-xpra' in capsys.readouterr().out
+
+
+XPRA_LIST = 'Found the following xpra sessions:\n/home/dev/.xpra:\n\tLIVE session at :100\n'
+
+
+@pytest.fixture
+def scratch() -> Iterator[Path]:
+    """Create a scratch directory under the repository's .tmp."""
+    root = REPO_ROOT / '.tmp' / f'drqp-xpra-{uuid4().hex}'
+    root.mkdir(parents=True)
+    yield root
+    shutil.rmtree(root, ignore_errors=True)
+
+
+@pytest.fixture
+def x_root(launcher: ModuleType, scratch: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Point the launcher's X lock and socket directory at a scratch one."""
+    (scratch / '.X11-unix').mkdir()
+    monkeypatch.setattr(launcher, 'X_ROOT', scratch)
+    return scratch
+
+
+@pytest.fixture
+def proc_root(launcher: ModuleType, scratch: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Point the launcher's /proc at a scratch directory."""
+    root = scratch / 'proc'
+    root.mkdir()
+    monkeypatch.setattr(launcher, 'PROC_ROOT', root)
+    return root
+
+
+def fake_xpra_list(
+    launcher: ModuleType, monkeypatch: pytest.MonkeyPatch, listed: str
+) -> list[list[str]]:
+    """Make `xpra list` print `listed`, and record every command run."""
+    calls: list[list[str]] = []
+
+    def run(command: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
+        calls.append(command)
+        stdout = listed if command == ['xpra', 'list'] else ''
+        return subprocess.CompletedProcess(command, 0, stdout=stdout)
+
+    monkeypatch.setattr(launcher.subprocess, 'run', run)
+    return calls
+
+
+@pytest.mark.parametrize('display', [':1', ':10', ':1000'])
+def test_a_session_on_another_display_does_not_count(
+    launcher: ModuleType, monkeypatch: pytest.MonkeyPatch, display: str
+) -> None:
+    fake_xpra_list(launcher, monkeypatch, XPRA_LIST)
+    assert not launcher.session_running(display)
+
+
+def test_a_session_on_the_display_counts(
+    launcher: ModuleType, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake_xpra_list(launcher, monkeypatch, XPRA_LIST)
+    assert launcher.session_running(':100')
+
+
+def test_a_missing_xpra_lists_no_session(
+    launcher: ModuleType, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def run(*_args: object, **_kwargs: object) -> None:
+        raise FileNotFoundError('xpra')
+
+    monkeypatch.setattr(launcher.subprocess, 'run', run)
+    assert not launcher.session_running(':100')
+
+
+def test_a_stale_lock_and_socket_are_removed(
+    launcher: ModuleType, x_root: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (x_root / '.X7-lock').write_text('      4242\n')
+    socket_path = x_root / '.X11-unix' / 'X7'
+    socket_path.touch()
+    monkeypatch.setattr(launcher, 'alive', lambda _pid: False)
+    monkeypatch.setattr(Path, 'is_socket', lambda self: self == socket_path)
+    launcher.ensure_display_lock_is_clear(':7')
+    assert not (x_root / '.X7-lock').exists()
+    assert not socket_path.exists()
+
+
+def test_a_live_lock_holder_stops_the_start(
+    launcher: ModuleType, x_root: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (x_root / '.X7-lock').write_text('      4242\n')
+    monkeypatch.setattr(launcher, 'alive', lambda pid: pid == 4242)
+    with pytest.raises(SystemExit) as raised:
+        launcher.ensure_display_lock_is_clear(':7')
+    assert raised.value.code == 1
+    assert (x_root / '.X7-lock').exists()
+
+
+def test_a_display_without_a_lock_is_left_alone(launcher: ModuleType, x_root: Path) -> None:
+    launcher.ensure_display_lock_is_clear(':7')
+    assert not (x_root / '.X7-lock').exists()
+
+
+def hold_display(
+    launcher: ModuleType,
+    x_root: Path,
+    proc_root: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    cmdline: list[str],
+) -> list[tuple[int, int]]:
+    """Make PID 4242 hold :100 with `cmdline` until it is signalled."""
+    (x_root / '.X100-lock').write_text('      4242\n')
+    (proc_root / '4242').mkdir()
+    (proc_root / '4242' / 'cmdline').write_bytes(b'\0'.join(a.encode() for a in cmdline) + b'\0')
+    signals: list[tuple[int, int]] = []
+    monkeypatch.setattr(launcher, 'alive', lambda pid: pid == 4242 and not signals)
+    monkeypatch.setattr(launcher.os, 'kill', lambda pid, sig: signals.append((pid, sig)))
+    return signals
+
+
+@pytest.mark.parametrize('name', ['Xvfb-for-Xpra-100', 'Xvfb-for-Xpra-:100'])
+def test_an_orphaned_xpra_x_server_is_stopped(
+    launcher: ModuleType,
+    x_root: Path,
+    proc_root: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    name: str,
+) -> None:
+    signals = hold_display(
+        launcher, x_root, proc_root, monkeypatch, [name, '-screen', '0', ':100']
+    )
+    launcher.reclaim_orphaned_display(':100')
+    assert signals == [(4242, signal.SIGTERM)]
+
+
+@pytest.mark.parametrize(
+    'cmdline',
+    [
+        ['Xvfb', '-screen', '0', ':100'],
+        ['Xvfb-for-Xpra-1000', '-screen', '0', ':1000'],
+    ],
+)
+def test_another_x_server_on_the_display_is_kept(
+    launcher: ModuleType,
+    x_root: Path,
+    proc_root: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    cmdline: list[str],
+) -> None:
+    signals = hold_display(launcher, x_root, proc_root, monkeypatch, cmdline)
+    launcher.reclaim_orphaned_display(':100')
+    assert signals == []
+
+
+def test_stop_stops_the_live_session(
+    launcher: ModuleType, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    calls = fake_xpra_list(launcher, monkeypatch, XPRA_LIST)
+    monkeypatch.setattr(launcher.shutil, 'which', lambda name: f'/usr/bin/{name}')
+    monkeypatch.setattr(launcher.time, 'sleep', lambda _seconds: None)
+    monkeypatch.setattr(launcher, 'port_in_use', lambda _port: False)
+    with pytest.raises(SystemExit) as raised:
+        launcher.main(['--stop'])
+    assert raised.value.code == 0
+    assert ['xpra', 'stop', ':100'] in calls
+
+
+def test_stop_leaves_other_displays_alone(
+    launcher: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    calls = fake_xpra_list(launcher, monkeypatch, XPRA_LIST)
+    monkeypatch.setattr(launcher.shutil, 'which', lambda name: f'/usr/bin/{name}')
+    monkeypatch.setattr(launcher, 'port_in_use', lambda _port: False)
+    with pytest.raises(SystemExit):
+        launcher.main(['--stop', '--display', '1'])
+    assert not any(call[:2] in (['xpra', 'stop'], ['xpra', 'exit']) for call in calls)
+    assert 'not running' in capsys.readouterr().out

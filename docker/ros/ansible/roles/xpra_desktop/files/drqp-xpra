@@ -25,6 +25,9 @@ DEFAULT_DISPLAY = ':100'
 DEFAULT_HOST = '127.0.0.1'
 DEFAULT_VIDEO_ENCODERS = 'x264,vpx'
 TRUE_VALUES = ('1', 'true', 'yes', 'on')
+# Where X keeps its display locks and sockets, and the process table.
+X_ROOT = Path('/tmp')
+PROC_ROOT = Path('/proc')
 USAGE = """\
 Usage: drqp-xpra [--host HOST] [--port PORT] [--display DISPLAY]
                  [--background|--supervised] [--stop]
@@ -63,7 +66,7 @@ def is_true(value: str | None) -> bool:
 def lock_pid(number: str) -> int | None:
     """Return the PID the X lock file of a display names, if any."""
     try:
-        text = Path(f'/tmp/.X{number}-lock').read_text()
+        text = (X_ROOT / f'.X{number}-lock').read_text()
     except OSError:
         return None
     digits = re.sub(r'[^0-9]', '', text)
@@ -89,7 +92,9 @@ def session_running(display: str) -> bool:
         ).stdout
     except OSError:
         return False
-    return f'LIVE session at {display}' in listed
+    # Anchored, so :1 and :10 do not match a live :100.
+    pattern = rf'LIVE session at {re.escape(display)}$'
+    return re.search(pattern, listed, re.MULTILINE) is not None
 
 
 def port_in_use(port: str) -> bool:
@@ -107,7 +112,7 @@ def port_in_use(port: str) -> bool:
 def ensure_display_lock_is_clear(display: str) -> None:
     """Remove a stale X lock, or exit when a live process holds it."""
     number = display[1:]
-    lock_file = Path(f'/tmp/.X{number}-lock')
+    lock_file = X_ROOT / f'.X{number}-lock'
     if not lock_file.is_file():
         return
     pid = lock_pid(number)
@@ -117,7 +122,7 @@ def ensure_display_lock_is_clear(display: str) -> None:
         raise SystemExit(1)
     print(f'Removing stale X lock for display {display}: {lock_file}')
     lock_file.unlink(missing_ok=True)
-    socket_file = Path(f'/tmp/.X11-unix/X{number}')
+    socket_file = X_ROOT / '.X11-unix' / f'X{number}'
     if socket_file.is_socket():
         socket_file.unlink(missing_ok=True)
 
@@ -135,7 +140,7 @@ def reclaim_orphaned_display(display: str) -> None:
     if pid is None or not alive(pid):
         return
     try:
-        raw = Path(f'/proc/{pid}/cmdline').read_bytes()
+        raw = (PROC_ROOT / str(pid) / 'cmdline').read_bytes()
     except OSError:
         return
     cmdline = raw.replace(b'\0', b' ').decode()

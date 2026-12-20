@@ -65,6 +65,7 @@ The `drqp-xpra` command accepts the following options:
 
 It also reads these environment variables:
 
+- `XPRA_HOST`: bind host used when `--host` is not given (default: `127.0.0.1`)
 - `XPRA_PASSWORD`: when set, every TCP/WebSocket session must authenticate with it
 - `XPRA_VIDEO_ENCODERS`: video encoders (default: `x264,vpx`)
 - `XPRA_LOG_FILE`: log of a `--background` server (default: `$PWD/.tmp/xpra.log`)

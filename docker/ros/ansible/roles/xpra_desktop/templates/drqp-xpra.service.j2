@@ -5,7 +5,7 @@ Description=Xpra desktop with the HTML5 client
 # Written by the base image's root bootstrap: the container's environment,
 # XPRA_PASSWORD included when the container sets it.
 EnvironmentFile=-/run/agentdev/container.env
-ExecStart=/usr/local/bin/drqp-xpra --supervised
+ExecStart={{ xpra_desktop_launcher_path }} --supervised
 Restart=on-failure
 RestartSec=5
 
