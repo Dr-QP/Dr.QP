@@ -62,12 +62,6 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
            " \
     && chmod -R a+rX "$COLCON_HOME"
 
-# Lifecycle hooks the base image's runtime runs at the end of each phase, in name order.
-# They are this workspace's additions to the create, start, and attach phases.
-COPY --chmod=0755 desktop/hooks/created.d/ /etc/agentdev/hooks/created.d/
-COPY --chmod=0755 desktop/hooks/started.d/ /etc/agentdev/hooks/started.d/
-COPY --chmod=0755 desktop/hooks/attached.d/ /etc/agentdev/hooks/attached.d/
-
 WORKDIR $OVERLAY_WS
 
 # The display the drqp-xpra user unit serves, and its HTML5 client's port.

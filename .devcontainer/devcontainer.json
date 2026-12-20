@@ -9,11 +9,21 @@
     "../devcontainer-compose-pins.yml"
   ],
   "service": "devcontainer",
-  // The image is built on agentdev-devcontainer, whose image metadata supplies the lifecycle
+  // The image is built on agentdev-devcontainer, whose image metadata supplies its own lifecycle
   // commands, waitFor, the `dev` remote user, privileged mode, and the volumes for /home/dev,
   // /var/lib/docker, and /var/lib/containerd. systemd in the image runs the services, nested
-  // Docker included. A declaration here too runs each command two times; this workspace's
-  // additions to the phases are the hooks in docker/ros/desktop/hooks/, built into the image.
+  // Docker included. Do not repeat the image's lifecycle commands here: a declaration in both
+  // places runs the command two times.
+  //
+  // The lifecycle commands below are this workspace's additions. The Dev Containers CLI runs
+  // the image's command for a phase first, then this file's. A phase given as an object runs
+  // its named commands in parallel. The scripts live in .devcontainer/lifecycle/.
+  "postCreateCommand": ".devcontainer/lifecycle/own-volumes.sh",
+  "postStartCommand": {
+    "vscode-extensions": ".devcontainer/lifecycle/sync-vscode-extensions.sh",
+    "virtualhere": ".devcontainer/lifecycle/attach-virtualhere.sh"
+  },
+  "postAttachCommand": ".devcontainer/lifecycle/install-rosdeps.sh",
   "customizations": {
     "vscode": {
       "extensions": [
@@ -44,8 +54,9 @@
     }
   },
   "mounts": [
-    // The engine creates these owned by root; the image's created.d/10-drqp-volumes hook
-    // re-owns them to the `dev` account. Add a new mount to that hook's list too.
+    // The engine creates these owned by root; postCreateCommand's
+    // .devcontainer/lifecycle/own-volumes.sh re-owns them to the `dev` account. Add a new
+    // mount to that script's list too.
     {
       "source": "drqp-ansible",
       "target": "/opt/ros/overlay_ws/.ansible",
