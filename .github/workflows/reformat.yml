@@ -210,7 +210,7 @@ jobs:
       (needs.paths-filter.outputs.pass == 'true' || inputs.force_run)
     runs-on: ${{ vars.AMD_ONLY == '1' && 'ubuntu-24.04' || 'ubuntu-24.04-arm' }}
     container:
-      image: ghcr.io/dr-qp/lyrical-ros-desktop:edge@sha256:9824b2aa5412dd678284c69588e67c6624c2a5c237a33a64a200edb200dfed38
+      image: ghcr.io/dr-qp/lyrical-ros-desktop:pr-726@sha256:4f7278a16f0a7715bfb6e42faaab75ff76e44bd5c74aeeee86790824dcf56a4b
     outputs:
       changed: ${{ steps.patch.outputs.changed }}
     permissions: {}
