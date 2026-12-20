@@ -24,7 +24,7 @@ ENV COLCON_HOME=/opt/colcon
 # The base image carries no Ansible, so uvx runs the pinned release for this one step and
 # leaves nothing installed. python3-apt is what Ansible's apt modules import.
 # renovate: datasource=pypi depName=ansible-core
-ARG ANSIBLE_CORE_VERSION=2.20.10
+ARG ANSIBLE_CORE_VERSION=2.22.1
 
 # Ubuntu packages come from the Azure mirror instead of the base image's snapshot pin.
 RUN --mount=type=bind,readonly,source=deploy/use-azure-ubuntu-mirror.sh,target=/tmp/use-azure-ubuntu-mirror.sh \
