@@ -42,14 +42,16 @@ runs:
         done
         [[ ${#missing[@]} -eq 0 ]]
 
-    # See agent-devcontainer ADR-0100. The phases end with this workspace's hooks
-    # from docker/ros/desktop/hooks/; the attached one runs rosdep.
+    # See agent-devcontainer ADR-0100. Without the Dev Containers CLI, the
+    # workspace's own lifecycle commands from devcontainer.json do not run, so
+    # the rosdep one is called directly; the others serve an editor session.
     - name: Run devcontainer lifecycle commands
       shell: bash
       env:
         DEV_WORKSPACE_FOLDER: ${{ github.workspace }}
         AGENTDEV_SKIP_PRE_COMMIT: '1'
         AGENTDEV_SKIP_XPRA: '1'
+        DRQP_SKIP_XPRA: '1'
         AGENTDEV_SKIP_CLAUDE_PREAPPROVE: '1'
         UV_PROJECT_ENVIRONMENT: /opt/ci-venv
       run: |
@@ -60,7 +62,7 @@ runs:
         # The attach phase without its catalog install: the review keeps the image's
         # catalog that the create phase installed, see agent-devcontainer ADR-0100.
         uv sync --all-groups --all-extras
-        agentdev-runtime lifecycle hooks attached
+        .devcontainer/lifecycle/install-rosdeps.sh
 
     # claude-code-action merges its settings input into the user settings one
     # level deep, so the hook-written user layer rides underneath here or its
@@ -124,6 +126,11 @@ runs:
     - name: Claude Responder
       id: claude_responder
       uses: anthropics/claude-code-action@v1
+      env:
+        # pr-review's post-review mints the review-app token from 1Password, as
+        # .agentdev.toml configures, unless this is set; CI has no `op`. The
+        # App token above is the same review app, so the review posts as it.
+        AGENTDEV_REVIEW_GH_TOKEN: ${{ steps.app_token.outputs.token }}
       with:
         # The image's managed settings block the action's own installer.
         path_to_claude_code_executable: /usr/local/bin/claude
