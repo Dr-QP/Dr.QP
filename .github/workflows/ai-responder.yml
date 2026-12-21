@@ -216,7 +216,7 @@ jobs:
       needs.preflight.outputs.wants_review == 'true'
     runs-on: ${{ vars.AMD_ONLY == '1' && 'ubuntu-24.04' || 'ubuntu-24.04-arm' }}
     container:
-      image: ghcr.io/dr-qp/lyrical-ros-desktop:edge@sha256:4a9b8d30a87acdb1f5b2f629b810a799fe14b971389307d328e79f278edf2184
+      image: ghcr.io/dr-qp/lyrical-ros-desktop:edge@sha256:c18f2f038164e44176f998b8e371df78ce1afe64620b414a47303b484b881a0e
     permissions:
       contents: read
       pull-requests: write # For PR reviews and inline comments
