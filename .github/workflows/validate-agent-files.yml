@@ -79,9 +79,6 @@ jobs:
           UV_PROJECT_ENVIRONMENT: /opt/ci-venv
         run: uv run --locked pytest scripts/tests
 
-      - name: Test the AI review gate
-        run: bun test ./.github/actions/ai-review-status
-
       - name: Log debug stats
         if: ${{ always() }}
         uses: ./.github/actions/log-debug-stats

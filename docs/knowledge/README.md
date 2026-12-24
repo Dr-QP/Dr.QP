@@ -60,29 +60,30 @@ or the next agent — picks up exactly where this one stopped.
 Ask questions against the graph instead of re-reading the codebase:
 
 ``` bash
-iwe find --filter '{stage: done}' --included-by data/plans -f keys  # what shipped
+iwe find --filter '{type: plan, stage: done}' -f keys                # what shipped
 iwe find --references data/spec/timer -f keys                        # what depends on this spec
 iwe retrieve -k data/plans/mvp --expand-includes 1                   # a milestone and its plans
-iwe tree -k data/features                                            # the feature landscape
+iwe find --filter '{type: feature}' -f keys                          # the feature landscape
 ```
 
 ## What's inside
 
 ```
 data/
-├── index.md          # the graph root — every hub is a child
+├── index.md          # the bundle index — lists only the trackers
 ├── product.md        # what you're building — the doc every session reads first
-├── plans.md    plans/         # implementation plans: Active / Done / Cancelled
-├── features.md features/      # feature docs, proposed → implemented
-├── bugs.md     bugs/          # symptom / repro / root cause / fix
-├── spec.md     spec/          # behavioral specs — the durable truth, synced at ship time
-├── architecture.md architecture/  # design decisions, with the rejected alternatives
-├── concept.md  concept/       # product vision — the tiebreaker for feature debates
-├── codebase.md codebase/      # the code map: a component tree + flows — derived, refreshable
-├── releases.md releases/      # one page per version + the unreleased accumulator
-├── backlog.md  backlog/       # prioritized next work
-├── someday.md  someday/       # ideas that aren't commitments
-└── milestone.md               # milestones: plans whose children are plans
+├── milestone.md      # milestones: plans whose children are plans
+├── template-adoption.md  # which template ref this repository reflects
+├── plans/            # implementation plans: active, done, cancelled
+├── features/         # feature docs, proposed → implemented
+├── bugs/             # symptom / repro / root cause / fix
+├── spec/             # behavioral specs — the durable truth, synced at ship time
+├── architecture/     # design decisions, with the rejected alternatives
+├── concept/          # product vision — the tiebreaker for feature debates
+├── codebase/         # the code map: a component tree + flows — derived, refreshable
+├── releases/         # one page per version + the unreleased accumulator
+├── backlog/          # prioritized next work
+└── someday/          # ideas that aren't commitments
 ```
 
 Every document carries typed, schema-validated frontmatter —
@@ -97,7 +98,7 @@ layout.
 ## Built on IWE
 
 [IWE](https://iwe.md) treats markdown files as a graph: a link on its own line
-makes the target a child document, so hubs, milestones, and release pages are
+makes the target a child document, so milestones and release pages are
 structure, not convention. The CLI queries it (`iwe find`, `iwe tree`),
 refactors it safely (`iwe rename` updates every reference), and validates it
 (`iwe schema validate`). Editor support (VSCode, Neovim, Zed, Helix) via LSP.

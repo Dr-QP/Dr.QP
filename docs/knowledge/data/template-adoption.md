@@ -3,8 +3,8 @@ type: tracker
 stage: living
 description: Which agent-devcontainer template ref this repository reflects, how it was adopted, and the choices that shape every template update.
 generated:
-  by: claude-code/opus-5.5
-  at: 2026-10-21T01:40:00Z
+  by: claude-code/opus-5.6
+  at: 2026-12-24T07:43:13Z
 sources:
 - resource: .agent.metadata.json
 - resource: .agentdev-template-progress.md
@@ -46,6 +46,9 @@ episode live in `.agentdev-template-progress.md`, which is the live record.
   the ROS- and project-specific skills.
 - OpenCode is enabled in the devcontainer. The standalone `agent-opencode`
   runtime is not, because this repository does not build that image.
+- The knowledge graph has no hubs, adopted from upstream pull request 1073. The
+  rest of the upstream graph layout (ADRs, findings, guides, the archive) is not
+  adopted.
 - Agents use the `iwe` CLI; there is no iwe MCP server.
 - Image publication is gated: merge jobs push `sha-<commit>` candidate tags, and
   `promote` moves the moving tags after the tests pass. This repository's

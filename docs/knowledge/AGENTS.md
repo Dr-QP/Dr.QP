@@ -17,9 +17,10 @@ software project's memory and system of record. The division of labor:
    run the setup flow (`/agentdev:iwe-setup`) before anything else — planning
    without product context is guessing. Note `## Constraints` and
    `## Authoring rules`: they bind everything you write.
-2. Check the state of work: active plans under `## Active` in `data/plans.md`,
-   and high-priority tasks —
-   `iwe find --filter '{stage: planned, priority: high}' --included-by data/backlog -f keys`.
+2. Check the state of work: active plans —
+   `iwe find --filter '{type: plan, stage: {$exists: false}}' -f keys` — and
+   high-priority tasks —
+   `iwe find --filter '{type: task, stage: planned, priority: high}' -f keys`.
 
 ## The operating loop
 
@@ -33,27 +34,24 @@ software project's memory and system of record. The division of labor:
    implement skill keeps checkboxes, anchors, and deviations honest while you
    do).
 4. **Record** — write the state back:
-   - Idea (not a commitment) → `data/someday/<slug>.md` + link from
-     `data/someday.md`. An idea that gets real is promoted with
-     `/agentdev:iwe-capture task --from someday/<slug>`.
+   - Idea (not a commitment) → `data/someday/<slug>.md`. An idea that gets real
+     is promoted with `/agentdev:iwe-capture task --from someday/<slug>`.
    - Actionable item → `/agentdev:iwe-capture task`: `data/backlog/<slug>.md`
-     (`stage: planned`, priority), linked under the priority section of
-     `data/backlog.md`.
+     (`stage: planned`, priority).
    - Proposed feature → `/agentdev:iwe-capture feature`:
-     `data/features/<slug>.md` at `stage: proposed`, linked from
-     `data/features.md`.
+     `data/features/<slug>.md` at `stage: proposed`.
    - Work starts → plan skill: `data/plans/YYYYMMDD-<slug>.md` (`created`,
      verified code anchors, and `## Spec changes` in the form the risk calls
-     for), plus a link under `## Active`.
+     for).
    - Work ships → verify skill green (tasks, requirements, and scenarios checked
      against the code), then ship skill: specs synced first, then `stage: done`
-     with `completed`, link moved to `## Done`, feature doc `implemented`,
-     inclusion link in `data/releases/unreleased.md`.
-   - Plan abandoned → `stage: cancelled`, link moved to `## Cancelled` (it stays
-     listed — the record of why is worth keeping).
+     with `completed`, feature doc `implemented`, inclusion link in
+     `data/releases/unreleased.md`.
+   - Plan abandoned → `stage: cancelled` (the document stays — the record of why
+     is worth keeping).
    - Bug found → `/agentdev:iwe-capture bug`: `data/bugs/<slug>.md` (Symptom /
-     Reproduction / Root cause / Fix / Key references, `path:line` anchors) +
-     link from `data/bugs.md`. Fixed → `stage: done`.
+     Reproduction / Root cause / Fix / Key references, `path:line` anchors).
+     Fixed → `stage: done`.
    - Behavior defined or changed → the matching `data/spec/` doc
      (Requirement/Scenario format); this happens *inside* the ship flow, not as
      an afterthought.
@@ -65,8 +63,7 @@ software project's memory and system of record. The division of labor:
      `stale-map-docs.py` finds the stale ones. A workspace with no map yet gets
      one from the same skill's initial mode.
    - Vision insight → `data/concept/<slug>.md`.
-   - Task finished → `stage: done` + `completed` on the task doc, link moved to
-     `## Done` in `data/backlog.md`.
+   - Task finished → `stage: done` + `completed` on the task doc.
    - Release cut → ship skill's release mode (rename unreleased, stamp
      version/date, fresh accumulator).
 5. **Stamp** — every document you create or meaningfully change gets
@@ -81,20 +78,16 @@ software project's memory and system of record. The division of labor:
 ## Conventions
 
 - **Inclusion link** = a markdown link on its own line — it makes the target a
-  child in the graph. Hubs (`data/plans.md`, `data/features.md`, …)
-  inclusion-link their members; that link, not the directory, is what makes a
-  document a plan or a feature. Inline links (inside sentences/list items) are
-  soft references for cross-cutting relationships.
-- **`data/index.md` lists hubs, not documents.** Adding a document to an
-  existing hub never touches it — the hub's own inclusion links are what change.
-  Update `data/index.md` only when you add or remove a *hub* itself, which also
-  means adding a `[schemas.*]` binding in `.iwe/config.toml`; the hub set is
-  enumerated there and closed by design. Never put a plan task on
-  `data/index.md` for ordinary document work.
-- **Dual representation**: a work item's stage lives in frontmatter *and* as its
-  link's position in the hub (`## Active`/`## Done`/`## Cancelled` in plans,
-  `## High`/`## Done` in backlog). Change both together; every item stays listed
-  forever.
+  child in the graph. Inline links (inside sentences/list items) are soft
+  references for cross-cutting relationships.
+- **Queries select documents by `type` and frontmatter fields.** No document
+  lists the documents of a type: the folder and the `type` field are the only
+  record of membership.
+- **`data/index.md` lists the trackers and no other document.** Update it only
+  when you add or remove a tracker. Never put a plan task on `data/index.md` for
+  ordinary document work.
+- **A work item's state lives only in its own frontmatter.** A stage change
+  edits that one file, and a closed item keeps its document.
 - **Stage vocabularies** (schema-enforced, human reference in `SCHEMA.md`):
   plans `done|cancelled` (absent = active, `done` requires `completed`);
   features `proposed|accepted|implemented|deprecated|cancelled`; bugs
@@ -194,13 +187,11 @@ know:
 
 ``` bash
 iwe retrieve -k data/spec/timer                                  # read a doc
-iwe retrieve -k data/plans --expand-includes 1                   # hub + children
 iwe find --fuzzy timer -f keys                                   # fuzzy title+key match
 iwe find --lexical "session log storage" -f keys                 # full-text ranking
-iwe find --included-by data/plans -f keys                        # all docs under a hub
+iwe find --filter '{type: plan}' -f keys                         # every plan
 iwe find --references data/spec/timer -f keys                    # backlinks
-iwe find --filter '{stage: done}' --included-by data/plans -f keys   # frontmatter query
-iwe tree -k data/plans -d 2                                      # subtree overview
+iwe find --filter '{type: plan, stage: done}' -f keys            # frontmatter query
 iwe new --key data/plans/20260801-my-plan                        # create at an explicit key
 iwe update -k data/features/foo --set stage=implemented         # set frontmatter
 iwe rename <old-key> <new-key>                                   # move; references auto-update
@@ -209,6 +200,9 @@ iwe normalize                                                    # run after man
 iwe schema validate                                              # the commit gate (exit 0 = clean)
 iwe stats                                                        # counts, orphans, broken links
 ```
+
+Most documents have no incoming link, so the orphan count of `iwe stats` says
+nothing about the health of the graph.
 
 Filters are YAML (`$eq`, `$ne`, `$in`, `$gte`, `$exists`, …), not jq. Structural
 anchors: `--includes`, `--included-by`, `--references`, `--referenced-by`,
@@ -221,7 +215,7 @@ anchors: `--includes`, `--included-by`, `--references`, `--referenced-by`,
 | `/agentdev:iwe-setup`     | Brownfield onboarding: scans the codebase, drafts product/architecture  |
 | `/agentdev:iwe-map`       | Codebase archaeology: writes and refreshes the `data/codebase/` map     |
 | `/agentdev:iwe-explore`   | Thinking partner from an idea or a GitHub issue; never writes code      |
-| `/agentdev:iwe-plan`      | Files a plan: discovery, verified anchors, spec impact, Active listing  |
+| `/agentdev:iwe-plan`      | Files a plan: discovery, verified anchors, spec impact                  |
 | `/agentdev:iwe-capture`   | Files a complete bug, proposed feature, or backlog task, deduplicated   |
 | `/agentdev:iwe-implement` | Executes a plan task-by-task: tests, checkbox ticks, clean boundaries   |
 | `/agentdev:iwe-verify`    | Pre-ship gate + drift audit: claims in the graph checked against code   |

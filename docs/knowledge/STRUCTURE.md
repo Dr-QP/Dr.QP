@@ -26,19 +26,21 @@ STRUCTURE.md       # this file: design rationale
 .agents/plugins/agentdev/skills/iwe-*/  # state workflows: setup, map, explore, plan,
                    # capture, implement, verify, ship, weekly (invoked as /agentdev:iwe-*)
 data/              # the graph
-  index.md         # the root hub — every hub is its child
+  index.md         # the bundle index — lists only the trackers
   product.md       # ✏️ fill-in tracker: the doc every session reads first
-  <hub>.md + <hub>/  # plans, features, bugs, spec, architecture, concept,
-                     # codebase, releases, backlog, someday (+ milestone.md)
+  milestone.md     # tracker: the aggregator plans
+  <type>/          # plans, features, bugs, spec, architecture, concept,
+                   # codebase, releases, backlog, someday
 ```
 
 ## Design decisions
 
-**Hub + directory; membership is a link.** Each entity type pairs a hub file
-(`data/plans.md`) with a directory (`data/plans/`). What makes a document a plan
-is the inclusion link from the hub, not its path — the directory is storage, the
-graph is truth. This keeps categorization refactorable (move a link, not a file)
-and makes every hub a queryable index.
+**No hubs; a query lists the documents of a type.** The folder and the `type`
+field are the only record of membership. A hub — a hand-kept list of the
+documents of one type — repeats what they already hold, and every document that
+opens or closes must edit it, which costs upkeep and causes conflicts between
+parallel pull requests. Generating the lists from frontmatter was rejected: it
+adds a generator to maintain for a list that `iwe find` already gives.
 
 **Work items vs. reference.** Plans, features, bugs, releases, and backlog tasks
 are *work items*: a lifecycle `stage`, dates, a commit gate
@@ -48,10 +50,9 @@ are *work items*: a lifecycle `stage`, dates, a commit gate
 where it pays. Every document is validated — OKF conformance requires a `type`
 everywhere — but only work items are asked for more than that.
 
-**Dual representation.** A work item's stage lives in frontmatter (for queries)
-and as its link's position in the hub (for reading). The rule that makes this
-survivable: change both together, and no item is ever delisted — `## Done` and
-`## Cancelled` are history, not a trash can.
+**Single representation.** A work item's state lives only in its own
+frontmatter, so a stage change edits one file. Closed items keep their documents
+— they are history, not trash.
 
 **Minimal frontmatter; relationships are links.** Five stage vocabularies and
 three date fields — that's the entire frontmatter surface. Everything relational
@@ -62,7 +63,7 @@ traversable via `iwe find --references`.
 **The funnel.** Ideas harden stepwise: `someday/` (no commitment) → `backlog/`
 (prioritized) → `plans/YYYYMMDD-<slug>` (committed, dated) → feature
 `implemented` → `releases/unreleased` → a cut release. Each promotion is just a
-new doc plus a moved link.
+new or renamed doc.
 
 **Spec sync at ship.** A plan names the specs it will touch (`## Spec changes`)
 and says what they should end up saying; the ship skill updates those specs
@@ -96,15 +97,16 @@ truth next to spec (must), architecture (why), and concept (why at all): *what
 the code is*, written only from reading it. The map mirrors the code's
 containment tree: every component gets a doc at a canonical key matching its
 source path, and parents inclusion-link children (`## Contains`), so
-`iwe tree -k data/codebase` renders the code's structure. Map docs carry the
-most provenance of any type — `source` (the code described), `source_digest`
-(the tracked source contents), and OKF's `verified` (who last confirmed the doc
-against that code) — because provenance is what makes incremental refresh cheap:
-the stale-map script compares current tracked source contents to the recorded
-digest and finds exactly the dirty docs. Each relationship is written in one
-direction only (`## Contains` down, `## Depends on` out); "part of" and "used
-by" are backlink queries, so they can never rot. Map docs are freely rewritable
-from a fresh read of the code; decision records never are.
+`iwe tree -k data/codebase/<component>` renders the code's structure. Map docs
+carry the most provenance of any type — `source` (the code described),
+`source_digest` (the tracked source contents), and OKF's `verified` (who last
+confirmed the doc against that code) — because provenance is what makes
+incremental refresh cheap: the stale-map script compares current tracked source
+contents to the recorded digest and finds exactly the dirty docs. Each
+relationship is written in one direction only (`## Contains` down,
+`## Depends on` out); "part of" and "used by" are backlink queries, so they can
+never rot. Map docs are freely rewritable from a fresh read of the code;
+decision records never are.
 
 **Authoring rules travel with the product doc.** `data/product.md` carries an
 optional `## Authoring rules` section — per-document-type constraints the plan
@@ -157,11 +159,11 @@ Deliberately not adopted:
 Lessons from the knowledge base this template generalizes:
 
 - Its `## Failed` plans section had no frontmatter counterpart — failed plans
-  were indistinguishable from active ones in queries. Here `stage: cancelled` ⇄
-  `## Cancelled` covers abandoned work completely.
+  were indistinguishable from active ones in queries. Here `stage: cancelled`
+  covers abandoned work completely.
 - It accumulated overlapping ad-hoc hubs (dated snapshot indexes duplicating the
-  real ones). This template ships exactly one hub per entity type; point-in-time
-  views should be queries, not files.
+  real ones). This workspace has no hubs; views of the graph are queries, not
+  files.
 - Its examples of convention lived in real (product-specific) docs. Here the
   `*.example.md` set demonstrates every convention on a fictional product,
   schema-validated so it can't rot, and deleted by setup.

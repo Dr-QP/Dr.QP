@@ -2,8 +2,8 @@
 
 The human-readable companion to the machine schemas. Validation lives in
 `.iwe/schemas/*.yaml`, bound to key globs in `.iwe/config.toml` (`[schemas]`
-section) — bindings are by path, and **every** document under `data/` is bound,
-hubs included. Run `iwe schema validate` before committing — exit 0 is the gate.
+section) — bindings are by path, and **every** document under `data/` is bound.
+Run `iwe schema validate` before committing — exit 0 is the gate.
 
 The examples below describe one fictional product (Pomodux, a focus-timer app);
 the `*.example.md` docs demonstrate each shape in place.
@@ -61,7 +61,8 @@ documents — they carry no `type` and are checked by `okf-index.yaml` and
 
 - `data/index.md` — the bundle-root index. Its only frontmatter is
   `okf_version: "0.2"`. The body is `#` sections of link bullets, each bullet a
-  markdown link to a document followed by `-` and that document's `description`.
+  markdown link to a tracker followed by `-` and that document's `description`.
+  It lists no other document.
 - `data/log.md` — the update history. A title section over `## YYYY-MM-DD`
   groups of bullets, newest first. The `ship` skill appends to it.
 
@@ -88,8 +89,7 @@ Ship takes the plan's release entries from it.
 Body: `## Context`, `## Approach`, `## Implementation Steps` (`### Task N`,
 `**Files:**`, checkboxes), `## Spec changes`, `## Depends on` (optional),
 `## Verification`, `## Out of scope`, `## Key references` (dated
-`path:line — symbol` anchors). The link in `data/plans.md` sits under the
-section matching the stage.
+`path:line — symbol` anchors).
 
 ## Features — `data/features/<slug>.md`
 
@@ -181,9 +181,7 @@ applies. Specs use the Requirement/Scenario format (`### Requirement:` + SHALL,
 `#### Scenario:` + WHEN/THEN); architecture notes record decisions with their
 rejected alternatives.
 
-## Hubs and the trackers
+## Trackers
 
-Hub files (`data/plans.md`, `data/features.md`, …) carry `type: hub`;
-`data/product.md` and `data/milestone.md` carry `type: tracker`. Both take
-`stage: living`. A hub's body is inclusion links grouped by `##` sections; a
-document's category is which hub links it, not which directory holds it.
+`data/product.md`, `data/milestone.md`, and `data/template-adoption.md` carry
+`type: tracker` and `stage: living`.

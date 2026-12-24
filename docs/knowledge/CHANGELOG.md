@@ -14,11 +14,11 @@ you cloned an earlier copy, they tell you what to change in your own workspace.
   Format](https://github.com/GoogleCloudPlatform/knowledge-catalog/blob/main/okf/SPEC.md)
   v0.2 bundle — portable knowledge any OKF consumer can read, not just iwe.
 - **Every document carries a `type`.** Work items already had schemas; the
-  reference documents and hubs did not, and typing them makes
+  reference documents did not, and typing them makes
   `iwe find --filter '{type: feature}'` possible for the first time.
-- Six new schemas: `spec`, `architecture`, `concept`, and `someday` for the
-  reference documents, plus `hub` for the directory landing pages and `tracker`
-  for `data/product.md` and `data/milestone.md`.
+- Five new schemas: `spec`, `architecture`, `concept`, and `someday` for the
+  reference documents, plus `tracker` for `data/product.md` and
+  `data/milestone.md`.
 - Three conformance schemas in `.iwe/schemas/` — `okf.yaml` (every document
   carries a non-empty `type`), `okf-index.yaml`, and `okf-log.yaml` (the body
   shapes of the reserved files). They stack on top of the per-type schemas, so a
@@ -54,6 +54,13 @@ you cloned an earlier copy, they tell you what to change in your own workspace.
   `okf_version: "0.2"`, and its body is sections of link bullets carrying each
   target's description.
 
+### Removed
+
+- **The hubs are gone.** `data/plans.md`, `data/bugs.md`, and the other seven
+  hand-kept lists, with the `hub` schema and its binding. The folder and the
+  `type` field are the only record of membership, and `data/index.md` lists only
+  the trackers.
+
 ### Fixed
 
 - A convention note in `data/codebase/timer.example.md` opened an emphasis span
@@ -67,7 +74,7 @@ If you cloned an earlier copy of this template, in your workspace:
 1. Rename `status:` to `stage:` in every document and schema.
 2. Add `type:` to every document under `data/` — the type name matching its
    directory (`plan`, `feature`, `bug`, `release`, `task`, `codebase`, `spec`,
-   `architecture`, `concept`, `someday`, `hub`, `tracker`).
+   `architecture`, `concept`, `someday`, `tracker`).
 3. Convert `verified:` on codebase maps from a date to `{ by, at }`.
 4. Set `refs_extension = ".md"` in `.iwe/config.toml` and run `iwe normalize`
    from inside the workspace directory.
