@@ -56,8 +56,7 @@ reverse = false
 # Document-schema bindings. Each entry names a schema file in .iwe/schemas/<name>.yaml
 # and a key-glob that binds it. Bindings are BY PATH, not by frontmatter fields,
 # and are relative to [workspace].path above (docs/knowledge), not to the repo
-# root or to .iwe/ itself. The extension-less hub keys (docs/knowledge/data/plans, docs/knowledge/data/bugs,
-# ...) match none of these globs, so hub documents stay unvalidated by design.
+# root or to .iwe/ itself.
 # Run: iwe schema validate  (--explain shows the binding trace).
 
 [schemas.plan]
@@ -86,22 +85,6 @@ match = "data/concept/**"
 
 [schemas.someday]
 match = "data/someday/**"
-
-# Directory hubs. OKF conformance requires every non-reserved document under the
-# bundle to carry a type, so the hubs are typed and validated too — the earlier
-# "hubs stay unvalidated by design" exemption is deliberately retired.
-[schemas.hub]
-match = [
-  "data/architecture",
-  "data/backlog",
-  "data/bugs",
-  "data/concept",
-  "data/features",
-  "data/plans",
-  "data/releases",
-  "data/someday",
-  "data/spec",
-]
 
 [schemas.tracker]
 match = ["data/product", "data/milestone", "data/template-adoption"]

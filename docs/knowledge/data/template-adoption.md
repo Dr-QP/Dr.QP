@@ -46,6 +46,9 @@ episode live in `.agentdev-template-progress.md`, which is the live record.
   the ROS- and project-specific skills.
 - OpenCode is enabled in the devcontainer. The standalone `agent-opencode`
   runtime is not, because this repository does not build that image.
+- The knowledge graph has no hubs, adopted from upstream pull request 1073. The
+  rest of the upstream graph layout (ADRs, findings, guides, the archive) is not
+  adopted.
 - Agents use the `iwe` CLI; there is no iwe MCP server.
 - Image publication is gated: merge jobs push `sha-<commit>` candidate tags, and
   `promote` moves the moving tags after the tests pass. This repository's
