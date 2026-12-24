@@ -36,7 +36,9 @@ jobs:
           extra-filter: |
             - .claude/agents/**
             - .claude/skills/**
+            - .github/workflows/primary-checks.yml
             - .github/workflows/validate-agent-files.yml
+            - .pre-commit-config.yaml
             - .github/actions/log-debug-stats/**
 
       - name: Log debug stats

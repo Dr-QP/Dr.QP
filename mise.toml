@@ -1,0 +1,10 @@
+# Tools the `language: system` pre-commit hooks run, for hosts outside the dev image.
+# Install them with `mise install`. The dev image ships its own copies.
+# `validate_agent_files` comes only with the image, so its hook runs only there.
+[tools]
+uv = "0.13.9"
+bun = "1.4.5"
+gitleaks = "8.30.1"
+hadolint = "2.15.1"
+zizmor = "1.32.0"
+"github:iwe-org/iwe" = { version = "0.34.0", version_prefix = "iwe-v" }

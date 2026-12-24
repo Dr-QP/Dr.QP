@@ -20,32 +20,41 @@ env:
 permissions: {}
 
 jobs:
-  reformat:
-    name: Reformat code
+  pre-commit:
+    name: pre-commit
+    runs-on: ${{ vars.AMD_ONLY == '1' && 'ubuntu-24.04' || 'ubuntu-24.04-arm' }}
+    # The `language: system` hooks run the tools this image ships.
+    container:
+      image: ghcr.io/dr-qp/lyrical-ros-desktop:edge@sha256:1d59f1909a17f1e32f615ad0c1d4f6f8bab2368139c98974f20968781b73ca06
     permissions:
-      actions: read
-      contents: write
-      issues: write
-      pull-requests: write
-      statuses: write
-    uses: ./.github/workflows/reformat.yml
-    with:
-      caller_event_name: ${{ github.event_name }}
-      caller_pr_head_ref: ${{ github.event.pull_request.head.ref || '' }}
-      caller_pr_head_repo_full_name: ${{ github.event.pull_request.head.repo.full_name || '' }}
-      caller_pr_head_sha: ${{ github.event.pull_request.head.sha || '' }}
-      caller_pr_body: ${{ github.event.pull_request.body || '' }}
-      caller_pr_is_draft: ${{ github.event.pull_request.draft || false }}
-      caller_pr_author: ${{ github.event.pull_request.user.login || '' }}
-      force_run: ${{ github.event_name == 'workflow_dispatch' }}
-      validate_all_codebase: ${{ github.event_name == 'workflow_dispatch' }}
-    secrets:
-      REPO_PAT: ${{ secrets.REPO_PAT }}
+      contents: read
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0 # gitleaks scans commits
+          persist-credentials: false
+
+      - name: Add workspace to safe directories
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      - name: Setup Python venv
+        uses: ./.github/actions/setup-python-venv
+
+      - name: Run every hook on every file
+        run: pre-commit run --all-files --show-diff-on-failure
+        env:
+          SKIP: no-commit-to-branch
+          # A pull request's commits, or the whole history of any other run's commit.
+          GITLEAKS_LOG_OPTS: >-
+            ${{ github.event_name == 'pull_request'
+            && format('{0}..{1}', github.event.pull_request.base.sha, github.event.pull_request.head.sha)
+            || github.sha }}
 
   ci:
     name: CI/CD
-    needs: [reformat]
-    if: needs.reformat.outputs.run_downstream == 'true'
+    needs: [pre-commit]
     permissions:
       actions: read
       contents: read
@@ -60,8 +69,7 @@ jobs:
 
   docs:
     name: Build docs
-    needs: [reformat]
-    if: needs.reformat.outputs.run_downstream == 'true'
+    needs: [pre-commit]
     permissions:
       contents: read
     uses: ./.github/workflows/docs.yml
@@ -70,8 +78,7 @@ jobs:
 
   codeql:
     name: CodeQL Advanced
-    needs: [reformat]
-    if: needs.reformat.outputs.run_downstream == 'true'
+    needs: [pre-commit]
     permissions:
       actions: read
       contents: read

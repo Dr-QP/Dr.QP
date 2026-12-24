@@ -2,12 +2,12 @@
 
 set -e
 
-test $(git status --porcelain | head -255 | wc -l) -eq 0 || (echo "There are uncommited changes. Commit/stash all and rerun" && exit 1)
+test "$(git status --porcelain | head -255 | wc -l)" -eq 0 || (echo "There are uncommited changes. Commit/stash all and rerun" && exit 1)
 
 script_dir=$(dirname "$0")
 
-cd $script_dir
-cd $(git rev-parse --show-toplevel)
+cd "$script_dir"
+cd "$(git rev-parse --show-toplevel)"
 
 prefix=packages/drqp_rapidjson/include/
 

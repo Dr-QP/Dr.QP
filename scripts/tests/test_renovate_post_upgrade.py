@@ -129,14 +129,13 @@ def pre_commit_skips(root: Path) -> list[str]:
 
 
 def test_pre_commit_skips_the_default_branch_guard_on_every_pass(repo: Path) -> None:
-    """Both passes skip no-commit-to-branch and hadolint-docker."""
+    """Both passes skip only no-commit-to-branch."""
     (repo / 'pins.yml').write_text('bumped\n')
 
     code, _ = run(repo, STUB_PRECOMMIT_REWRITE=str(repo / 'pins.yml'))
 
     assert code == 0
-    skip = 'no-commit-to-branch,hadolint-docker'
-    assert pre_commit_skips(repo) == [skip, skip]
+    assert pre_commit_skips(repo) == ['no-commit-to-branch', 'no-commit-to-branch']
 
 
 def test_pre_commit_skip_keeps_the_callers_value(repo: Path) -> None:
@@ -146,7 +145,7 @@ def test_pre_commit_skip_keeps_the_callers_value(repo: Path) -> None:
     code, _ = run(repo, SKIP='fixture-hook')
 
     assert code == 0
-    assert pre_commit_skips(repo) == ['fixture-hook,no-commit-to-branch,hadolint-docker']
+    assert pre_commit_skips(repo) == ['fixture-hook,no-commit-to-branch']
 
 
 def test_pre_commit_report_goes_to_stderr(repo: Path) -> None:
