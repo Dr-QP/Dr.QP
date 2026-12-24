@@ -29,8 +29,6 @@ jobs:
     permissions:
       contents: read
     timeout-minutes: 30
-    env:
-      PRE_COMMIT_HOME: /opt/pre-commit
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7.0.1
@@ -43,12 +41,6 @@ jobs:
 
       - name: Setup Python venv
         uses: ./.github/actions/setup-python-venv
-
-      - name: Cache hook environments
-        uses: actions/cache@v6
-        with:
-          path: /opt/pre-commit
-          key: pre-commit-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.pre-commit-config.yaml') }}
 
       - name: Run every hook on every file
         run: pre-commit run --all-files --show-diff-on-failure
