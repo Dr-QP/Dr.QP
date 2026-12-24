@@ -6,10 +6,11 @@ The ultimate goal is much bigger: **an autonomous AI home pet** that navigates t
 sees with a front-facing camera, communicates with people, and eventually _learns its own
 locomotion_ with reinforcement learning to exploit its servos and geometry to the fullest.
 
-This section is the map between those two points. It is written for humans; each phase also has a
-matching AI-agent spec in
-[`docs/agents/specs/roadmap/`](https://github.com/Dr-QP/Dr.QP/tree/main/docs/agents/specs/roadmap)
-that turns the same content into precise, testable work items.
+This section is the map between those two points: the reasoning behind each phase. The interfaces and
+acceptance criteria of each phase are in the
+[knowledge base](https://github.com/Dr-QP/Dr.QP/tree/main/docs/knowledge/data), in the document whose
+title starts with its `RM-` number. Two later phases exist only there: obstacle perception (RM-10) and
+docking (RM-11).
 
 ## The destination
 

@@ -7,8 +7,6 @@ sources:
   resource: README.md
 - id: roadmap
   resource: docs/source/Dev/roadmap/index.md
-- id: specs
-  resource: docs/agents/specs/README.md
 - id: interview
   resource: maintainer interview 2026-09-25
 ---
@@ -29,17 +27,15 @@ agents boot, drive and record both the simulation and the robot.
 
 The destination is an autonomous home pet that maps and navigates the home, sees
 through a front-facing camera, talks with people, and eventually learns its own
-locomotion with reinforcement learning. The path there is the nine-phase roadmap
-in `docs/source/Dev/roadmap/`, with agent-ready specs in
-`docs/agents/specs/roadmap/`.
+locomotion with reinforcement learning. The path there is the roadmap in
+`docs/source/Dev/roadmap/`. Each open phase has a document here whose title
+starts with its `RM-` number.
 
-**Stage.** The locomotion foundation program (`docs/agents/specs/locomotion/`,
-specs 01–08) has landed: an analytic IK hot path, twist steering, time-based
-gaits, and a `control_rate_hz` loop parameter that defaults to 25 Hz. None of
-the autonomy phases RM-02…RM-09 is implemented yet; for example, there is no
-`/cmd_vel` subscriber. The work in progress is the balance-mode-safety program
-(`docs/agents/specs/balance-mode-safety/`). It makes balance a bounded,
-stationary posture mode and stabilizes its Gazebo CI tests.
+**Stage.** The locomotion foundation has landed: an analytic IK hot path, twist
+steering, time-based gaits, and a `control_rate_hz` loop parameter that defaults
+to 25 Hz. Balance is a bounded, stationary posture mode. None of the autonomy
+phases RM-02…RM-11 is implemented yet; for example, there is no `/cmd_vel`
+subscriber.
 
 ## Users
 
@@ -101,8 +97,8 @@ stationary posture mode and stabilizes its Gazebo CI tests.
   - `packages/runtime/` and `packages/simulation/` hold the workspace packages.
   - `packages/vendor/` holds the vendored `launch`, which kills the subprocesses
     a launched process leaves behind, and `sdl3_vendor`.
-  - `docs/source/` holds the human docs and notebooks; `docs/agents/specs/`
-    holds the agent specs; `docs/knowledge/` is this workspace.
+  - `docs/source/` holds the human docs and notebooks; `docs/knowledge/` is this
+    workspace.
   - `docker/` and `hardware/` hold images and Pi setup.
 - **Tests:** pytest (never unittest), `launch_pytest` for node and launch
   integration, and Catch2 (GMock when mocks are needed) for C++. Run them with
@@ -139,3 +135,6 @@ stationary posture mode and stabilizes its Gazebo CI tests.
   frames added or consumed.
 - **Plan tasks that touch code:** name the unit, integration, or simulation
   (`launch_pytest`) test that is written first, following TDD.
+- **Plans that touch MoveIt, IK, or trajectory publication:** validate them with
+  the real Gazebo launch tests. Unit-test fakes do not catch crashes in the
+  `moveit_py` C++ bindings.

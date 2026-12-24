@@ -73,4 +73,4 @@ This repository owns only the ROS- and project-specific catalog, in `.claude/ski
 
 ## Spikes
 
-When doing investigation work aka spikes document your findings in specs under `docs/agents/specs/<spike-topic>` in a structured way, create new subfolder `<spike-topic>` for the subject of investigation. Create `README.md` with raw findings, including list of issues with assigned priorities. Create a series of spec files with implementation guidance.
+Record the results of investigation work in the knowledge base under `docs/knowledge/data/`, never in a separate specs folder. File each result as the document type that fits it: a defect in `bugs/`, work to do in `backlog/`, a proposed capability in `features/`, a decision in `architecture/`, and an idea without commitment in `someday/`. [The knowledge base manual](docs/knowledge/AGENTS.md) defines the types and the checks to run.
