@@ -139,10 +139,3 @@ stationary posture mode and stabilizes its Gazebo CI tests.
   frames added or consumed.
 - **Plan tasks that touch code:** name the unit, integration, or simulation
   (`launch_pytest`) test that is written first, following TDD.
-
-## Changelog
-
-- 2026-08-01 — document created.
-- 2026-09-25 — filled all sections from the codebase and a maintainer interview
-  (`/agentdev:iwe-setup`).
-- 2026-09-27 — reduced the code-anchor rule to the rule itself.

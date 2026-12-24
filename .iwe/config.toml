@@ -90,15 +90,12 @@ match = "data/someday/**"
 match = ["data/product", "data/milestone", "data/template-adoption"]
 
 # OKF v0.2 conformance (SPEC §11). okf stacks on top of the per-type schemas and
-# catches any document arriving without a type; okf-index and okf-log check the
-# body shapes of the reserved files, which a frontmatter-only check cannot see.
+# catches any document arriving without a type; okf-index checks the
+# body shape of the reserved index file, which a frontmatter-only check cannot see.
 # The bundle root is data/, so these bind under data/ only. The reserved
-# index/log files are unbound via negated patterns.
+# index files are unbound via negated patterns.
 [schemas.okf]
-match = ["data/**", "!data/index", "!data/**/index", "!data/log", "!data/**/log"]
+match = ["data/**", "!data/index", "!data/**/index"]
 
 [schemas.okf-index]
 match = ["data/index", "data/**/index"]
-
-[schemas.okf-log]
-match = ["data/log", "data/**/log"]

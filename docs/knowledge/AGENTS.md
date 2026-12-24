@@ -97,12 +97,11 @@ software project's memory and system of record. The division of labor:
 - **`data/` is an OKF v0.2 bundle** — the graph is portable knowledge any [Open
   Knowledge
   Format](https://github.com/GoogleCloudPlatform/knowledge-catalog/blob/main/okf/SPEC.md)
-  consumer can read, and CI checks conformance on every commit. Three rules keep
+  consumer can read, and CI checks conformance on every commit. Two rules keep
   it true: every document under `data/` has frontmatter with a non-empty `type`;
   `data/index.md` carries no frontmatter beyond `okf_version` and stays sections
-  of link bullets; `data/log.md` stays date-grouped bullets under
-  `## YYYY-MM-DD`. `okf.yaml`, `okf-index.yaml`, and `okf-log.yaml` enforce all
-  three — never work around them by unbinding a schema.
+  of link bullets. `okf.yaml` and `okf-index.yaml` enforce both — never work
+  around them by unbinding a schema.
 - **Links carry `.md`** — `refs_extension = ".md"`, so a link resolves for
   readers outside iwe. Run `iwe normalize` after bulk edits rather than
   hand-writing link targets.
@@ -140,17 +139,17 @@ software project's memory and system of record. The division of labor:
   the end of onboarding.
 - **Frontmatter shapes are enforced** — `.iwe/schemas/*.yaml` is the validation
   gate, bound to key globs in `.iwe/config.toml`.
-- **No document sets `generated`.** Git history records who changed a document
-  and when.
+- **No changelogs.** No document records its own history: no `## Changelog`
+  section, no changelog or log file, no dated list of edits, and no `generated`
+  stamp. Git history records what changed, when, and by whom.
 
 ## Where narrative is the format
 
 Best Practice 8 in the repository `AGENTS.md` binds every file: record what is
-settled, not the path taken to settle it. Three places in `data/` are the
+settled, not the path taken to settle it. Two places in `data/` are the
 exception, by design, and only these:
 
 - `data/bugs/` requires Reproduction and Root cause.
-- `data/log.md` is retrospective — one entry per shipped change, after the fact.
 - A plan's `## Verification results` holds results of the `## Verification`
   checks and findings that change what the plan claims.
 
