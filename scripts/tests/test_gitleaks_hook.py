@@ -7,7 +7,6 @@ from pathlib import Path
 import shlex
 import subprocess
 
-import pytest
 import yaml
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -50,12 +49,16 @@ def test_the_staged_change_is_scanned_without_a_range(tmp_path: Path) -> None:
     assert not any(argument.startswith('--log-opts') for argument in arguments)
 
 
-@pytest.mark.parametrize(
-    'commit', ['pull_request.base.sha', 'pull_request.head.sha', 'github.sha']
-)
-def test_the_ci_job_sets_the_range(commit: str) -> None:
-    """Without it, the hook would scan an empty staged change in CI and pass."""
+def test_the_ci_job_scans_the_pull_request_or_the_whole_history() -> None:
+    """A single-commit or empty range would let a secret in an earlier commit pass."""
     workflow = yaml.safe_load((REPO_ROOT / '.github/workflows/primary-checks.yml').read_text())
     steps = workflow['jobs']['pre-commit']['steps']
     step = next(step for step in steps if 'pre-commit run' in step.get('run', ''))
-    assert commit in step['env'][RANGE_VARIABLE]
+    checkout = next(step for step in steps if 'actions/checkout' in step.get('uses', ''))
+
+    assert ' '.join(step['env'][RANGE_VARIABLE].split()) == (
+        "${{ github.event_name == 'pull_request' && format('{0}..{1}', "
+        'github.event.pull_request.base.sha, github.event.pull_request.head.sha) '
+        '|| github.sha }}'
+    )
+    assert checkout['with']['fetch-depth'] == 0

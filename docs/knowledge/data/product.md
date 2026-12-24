@@ -109,7 +109,7 @@ stationary posture mode and stabilizes its Gazebo CI tests.
   `scripts/with-ros-env.sh colcon test --packages-select <pkg>`; logs go to
   `log/latest_test/<pkg>/`.
 - **Lint and format:** `.pre-commit-config.yaml` defines the checks, and CI runs
-  them all. ROS packages also run ament lint in their tests. Codecov tracks
+  them all. Most ROS packages also run ament lint in their tests. Codecov tracks
   coverage.
 
 ## Constraints

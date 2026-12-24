@@ -41,7 +41,12 @@ them. Fix the violations this exposes.
 
 ## Key references
 
-- `packages/simulation/drqp_gazebo/CMakeLists.txt` — the `BUILD_TESTING` block
-- `packages/simulation/drqp_robot_mcp/package.xml` — the lint `test_depend`s
-- `packages/runtime/drqp_joy/CMakeLists.txt` — a package that registers its lint
-- `packages/runtime/drqp_brain/test/test_flake8.py` — a Python lint test
+Verified anchor points (line numbers as of 2026-12-24):
+
+- `packages/simulation/drqp_gazebo/CMakeLists.txt:13` — the `BUILD_TESTING`
+  block
+- `packages/simulation/drqp_robot_mcp/package.xml:22` — the lint `test_depend`s
+- `packages/runtime/drqp_joy/CMakeLists.txt:63` —
+  `ament_lint_auto_find_test_dependencies()`
+- `packages/runtime/drqp_brain/test/test_flake8.py:24` — `test_flake8`, a Python
+  lint test
