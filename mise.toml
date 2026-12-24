@@ -2,7 +2,7 @@
 # Install them with `mise install`. The dev image ships its own copies.
 # `validate_agent_files` is not listed: its hook runs it through uv, from uv.lock.
 [tools]
-uv = "0.13.9"
+uv = "0.14.0"
 bun = "1.4.5"
 gitleaks = "8.30.1"
 hadolint = "2.15.1"
