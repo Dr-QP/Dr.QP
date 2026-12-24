@@ -40,7 +40,7 @@
       "platformAutomerge": true
     },
     {
-      "description": "lyrical-ros-desktop is built by this repository's own pipeline. It is digest-pinned in devcontainer-compose-pins.yml at the repository root and in the container jobs of the codeql, reformat and validate-agent-files workflows; the group moves every copy in one pull request. None of those files is in the `ros` path filter in .github/actions/paths-filter/action.yml (which matches .devcontainer/** and docker/**, not .github/workflows/**), so merging a bump cannot retrigger the build that produced the digest and bump itself again. That is what makes automerge safe here.",
+      "description": "lyrical-ros-desktop is built by this repository's own pipeline. It is digest-pinned in devcontainer-compose-pins.yml at the repository root and in the container jobs of the codeql, primary-checks and validate-agent-files workflows; the group moves every copy in one pull request. None of those files is in the `ros` path filter in .github/actions/paths-filter/action.yml (which matches .devcontainer/** and docker/**, not .github/workflows/**), so merging a bump cannot retrigger the build that produced the digest and bump itself again. That is what makes automerge safe here.",
       "matchDatasources": ["docker"],
       "matchPackageNames": ["ghcr.io/dr-qp/lyrical-ros-desktop"],
       "groupName": "lyrical-ros-desktop",
@@ -58,33 +58,17 @@
       "platformAutomerge": true
     },
     {
-      "description": "pre-commit hook revisions. A rev bump edits .pre-commit-config.yaml, which runs the pre-commit checks before it can merge. The Super-Linter-linked hooks are excluded by the rule below.",
+      "description": "pre-commit hook revisions. A rev bump edits .pre-commit-config.yaml, which runs the pre-commit checks before it can merge.",
       "matchManagers": ["pre-commit"],
       "automerge": true,
       "automergeType": "pr",
       "platformAutomerge": true
     },
     {
-      "description": "Super-Linter and the pre-commit/local tools it pins (Prettier, clang-format, Ansible Lint, Hadolint, Ruff, ShellCheck, Gitleaks, Actionlint, Zizmor) must stay in sync with the pinned Super-Linter image. Update them manually with the /agentdev:sync-super-linter-tool-versions skill instead.",
-      "matchManagers": ["github-actions", "pre-commit"],
-      "matchPackageNames": [
-        "super-linter/super-linter",
-        "pre-commit/mirrors-clang-format",
-        "ansible/ansible-lint",
-        "hadolint/hadolint",
-        "astral-sh/ruff-pre-commit",
-        "shellcheck-py/shellcheck-py",
-        "gitleaks/gitleaks",
-        "rhysd/actionlint",
-        "zizmorcore/zizmor"
-      ],
-      "enabled": false
-    },
-    {
-      "description": "The renovate-config-validator hook's `bunx --package renovate@<version>` pin: it is the Renovate version the bot and the validation workflow run. A bump edits .pre-commit-config.yaml, which runs the required validation check at the new version before it can merge.",
+      "description": "The npm packages the local pre-commit hooks pin. The renovate-config-validator hook's pin is also the Renovate version the bot and the validation workflow run. A bump edits .pre-commit-config.yaml, and CI runs the hooks at the new version before it can merge.",
       "matchManagers": ["custom.regex"],
       "matchFileNames": [".pre-commit-config.yaml"],
-      "matchDepNames": ["renovate"],
+      "matchDepNames": ["renovate", "prettier"],
       "automerge": true,
       "automergeType": "pr",
       "platformAutomerge": true
@@ -100,11 +84,11 @@
   ],
   "customManagers": [
     {
-      "description": "npm packages the local pre-commit hooks run through `bunx --package <name>@<version>`. Prettier is excluded: its version follows the Super-Linter image (see the rule above).",
+      "description": "npm packages the local pre-commit hooks run through `bunx <name>@<version>` or `bunx --package <name>@<version>`.",
       "customType": "regex",
       "managerFilePatterns": ["/^\\.pre-commit-config\\.yaml$/"],
       "matchStrings": [
-        "bunx --package (?<depName>renovate)@(?<currentValue>[0-9][^\\s]*)"
+        "bunx (?:--package )?(?<depName>renovate|prettier)@(?<currentValue>[0-9][^\\s]*)"
       ],
       "datasourceTemplate": "npm"
     },

@@ -1,6 +1,4 @@
 ---
-# Mirrors Super-Linter's bundled defaults, which this file replaces wholesale,
-# plus the collection handling below.
 quiet: true
 
 skip_list:
@@ -16,10 +14,9 @@ skip_list:
 use_default_rules: true
 verbosity: 1
 
-# The Super-Linter image ships no Ansible collections, so syntax-check cannot
-# resolve community.docker and fails fatally. Galaxy installs are not possible
-# from inside the linter container, so declare the modules instead; they stay
-# resolvable offline. They are installed for real in the workspace's uv
+# The pre-commit hook's environment has no Ansible collections, so syntax-check
+# cannot resolve community.docker and fails fatally. Declare the modules instead;
+# they stay resolvable offline. They are installed for real in the workspace's uv
 # environment, through the `ansible` package, which is where the playbooks that
 # use them run.
 # Mocked modules carry no argument spec, so they emit non-fatal args[module]

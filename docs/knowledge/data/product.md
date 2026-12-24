@@ -108,9 +108,9 @@ stationary posture mode and stabilizes its Gazebo CI tests.
   integration, and Catch2 (GMock when mocks are needed) for C++. Run them with
   `scripts/with-ros-env.sh colcon test --packages-select <pkg>`; logs go to
   `log/latest_test/<pkg>/`.
-- **Lint and format:** run ruff first, then `ament_flake8`, which is the CI gate
-  (`scripts/python-lint-check.sh`). C++ uses clang-format. Super-Linter runs in
-  CI. Codecov tracks coverage.
+- **Lint and format:** `.pre-commit-config.yaml` defines the checks, and CI runs
+  them all. Most ROS packages also run ament lint in their tests. Codecov tracks
+  coverage.
 
 ## Constraints
 

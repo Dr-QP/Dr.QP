@@ -65,7 +65,6 @@
       "Bash(python3 -m pytest *)",
       "Bash(scripts/with-ros-env.sh *)",
       "Bash(scripts/python-lint-check.sh *)",
-      "Bash(scripts/super-linter-local.sh *)",
       "mcp__gateway__*",
       "mcp__github__*",
       "Bash(bun run *)",
