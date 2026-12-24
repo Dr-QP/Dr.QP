@@ -930,7 +930,7 @@ class HexapodBrain(rclpy.node.Node):
             self.get_logger().info('Stopping')
         try:
             self.loop_timer.cancel()
-        except (InvalidHandle, RCLError, RuntimeError, TimerCancelledError):
+        except InvalidHandle, RCLError, RuntimeError, TimerCancelledError:
             # Timer teardown is best-effort; the node may already be destroying it.
             pass
         self.walker.reset()
@@ -1079,7 +1079,7 @@ def main():
             executor = MultiThreadedExecutor(num_threads=4)
             executor.add_node(node)
             executor.spin()
-    except (KeyboardInterrupt, ExternalShutdownException):
+    except KeyboardInterrupt, ExternalShutdownException:
         clean_process_exit = True
         return 0
     except InstanceAlreadyRunningError as exc:

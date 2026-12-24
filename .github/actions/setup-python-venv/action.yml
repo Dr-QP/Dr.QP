@@ -1,20 +1,38 @@
 name: Setup Python venv
 description: Setup Python virtual environment with caching for uv-managed dependencies
 
-inputs:
-  python-version:
-    description: Python version to use
-    required: false
-    default: '3.12'
-
 runs:
   using: composite
   steps:
-    - name: Setup Python
-      uses: actions/setup-python@v7
-      id: setup-python
-      with:
-        python-version: ${{ inputs.python-version }}
+    # lgpio, numpy 1.x and pygame publish no wheel for this Python, so uv builds them.
+    # Not skipped on a cache hit: the cached builds load these shared libraries.
+    # The dev image, which some callers run in, already has every package.
+    - name: Install libraries for source-built packages
+      run: |
+        packages=(
+          build-essential
+          liblgpio-dev
+          libportmidi-dev
+          libsdl2-image-dev
+          libsdl2-mixer-dev
+          libsdl2-ttf-dev
+          pkg-config
+          python3-dev
+          python3-venv
+          swig
+        )
+        if ! dpkg -s "${packages[@]}" > /dev/null 2>&1; then
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends "${packages[@]}"
+        fi
+      shell: bash
+
+    # Ubuntu's own Python, the one ROS uses. In a job container the pkg-config files of
+    # actions/setup-python name a path that does not exist, which breaks the numpy build.
+    - name: Read the Python version
+      id: python
+      run: echo "version=$(/usr/bin/python3 -c 'import platform; print(platform.python_version())')" >> "$GITHUB_OUTPUT"
+      shell: bash
 
     - name: Install uv
       uses: astral-sh/setup-uv@v10.4.2
@@ -28,11 +46,11 @@ runs:
       id: cache-venv
       with:
         path: .venv
-        key: setup-venv-${{ runner.os }}-${{ runner.arch }}-py-${{ steps.setup-python.outputs.python-version }}-${{ hashFiles('uv.lock') }}-uv-sync-frozen-all
+        key: setup-venv-${{ runner.os }}-${{ runner.arch }}-py-${{ steps.python.outputs.version }}-${{ hashFiles('uv.lock') }}-uv-sync-frozen-all
 
     - name: Create venv
       if: steps.cache-venv.outputs.cache-hit != 'true'
-      run: python -m venv .venv
+      run: /usr/bin/python3 -m venv .venv
       shell: bash
 
     - name: Activate venv

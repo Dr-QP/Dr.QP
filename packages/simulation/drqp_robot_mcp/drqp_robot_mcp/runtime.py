@@ -913,7 +913,7 @@ def _pid_is_running(pid: int) -> bool:
             text=True,
             timeout=1.0,
         )
-    except (FileNotFoundError, subprocess.SubprocessError):
+    except FileNotFoundError, subprocess.SubprocessError:
         return True
 
     if result.returncode != 0:

@@ -128,5 +128,5 @@ class PygameKeyboardControlApp:
             from pygame._sdl2.video import Window
 
             return int(Window.from_display_module().id)
-        except (AttributeError, ImportError, TypeError, ValueError):
+        except AttributeError, ImportError, TypeError, ValueError:
             return None

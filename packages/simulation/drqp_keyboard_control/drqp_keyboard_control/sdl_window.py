@@ -64,7 +64,7 @@ def _set_sdl_window_always_on_top_with_library(
         set_always_on_top.argtypes = [ctypes.c_void_p, ctypes.c_int]
         set_always_on_top.restype = None
         set_always_on_top(window, 1 if enabled else 0)
-    except (AttributeError, OSError, TypeError, ValueError):
+    except AttributeError, OSError, TypeError, ValueError:
         return False
 
     return True
@@ -103,7 +103,7 @@ def sdl_library_candidates() -> list[str]:
                     for path in search_dir.glob(pattern)
                     if _is_core_sdl_library_name(str(path))
                 )
-    except (ImportError, OSError):
+    except ImportError, OSError:
         logger.debug('Unable to inspect pygame-bundled SDL libraries', exc_info=True)
 
     unique_candidates = []

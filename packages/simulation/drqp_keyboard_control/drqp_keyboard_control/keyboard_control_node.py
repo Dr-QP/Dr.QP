@@ -144,7 +144,7 @@ def main():
             frame_rate_hz=args.frame_rate_hz,
         )
         app.run()
-    except (KeyboardInterrupt, ExternalShutdownException):
+    except KeyboardInterrupt, ExternalShutdownException:
         return
     finally:
         if node is not None:
