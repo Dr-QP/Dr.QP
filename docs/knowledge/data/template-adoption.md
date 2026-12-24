@@ -3,8 +3,8 @@ type: tracker
 stage: living
 description: Which agent-devcontainer template ref this repository reflects, how it was adopted, and the choices that shape every template update.
 generated:
-  by: claude-code/opus-5.5
-  at: 2026-10-21T01:40:00Z
+  by: claude-code/opus-5.6
+  at: 2026-12-24T07:43:13Z
 sources:
 - resource: .agent.metadata.json
 - resource: .agentdev-template-progress.md

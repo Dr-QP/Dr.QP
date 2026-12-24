@@ -5,8 +5,8 @@ stage: planned
 priority: high
 created: 2026-08-01
 generated:
-  by: human:author
-  at: 2026-08-01T00:00:00Z
+  by: claude-code/opus-5.6
+  at: 2026-12-24T07:43:13Z
 ---
 
 # Plan the first feature
