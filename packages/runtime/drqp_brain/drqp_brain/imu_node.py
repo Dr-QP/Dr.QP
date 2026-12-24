@@ -234,7 +234,7 @@ def main():
         else:
             print(str(exc), file=sys.stderr)
         raise SystemExit(1)
-    except (KeyboardInterrupt, ExternalShutdownException):
+    except KeyboardInterrupt, ExternalShutdownException:
         return
     finally:
         if node is not None:

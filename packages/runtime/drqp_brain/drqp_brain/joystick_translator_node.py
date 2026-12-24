@@ -275,7 +275,7 @@ def main():
         rclpy.init()
         node = JoystickTranslatorNode(**vars(args))
         rclpy.spin(node)
-    except (KeyboardInterrupt, ExternalShutdownException):
+    except KeyboardInterrupt, ExternalShutdownException:
         return
     finally:
         if node is not None:

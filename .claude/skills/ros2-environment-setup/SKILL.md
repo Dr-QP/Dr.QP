@@ -32,7 +32,7 @@ lint commands run by an agent.
 ## Development tooling environment
 
 The repository's development tools use `.venv`; ROS runtime commands use the
-system interpreter selected by ROS. The project requires Python **3.12 or
+system interpreter selected by ROS. The project requires Python **3.14 or
 newer** for `.venv`:
 
 ```bash

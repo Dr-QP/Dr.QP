@@ -1,8 +1,8 @@
 line-length = 99
 indent-width = 4
 
-# Assume Python 3.12
-target-version = "py312"
+# Python 3.14, the version ROS 2 Lyrical runs on
+target-version = "py314"
 
 # Exclude vendor packages from linting and formatting (third-party code).
 # `packages/vendor` holds upstream sources kept source-faithful against a
@@ -14,6 +14,10 @@ target-version = "py312"
 # `ruff format packages/vendor/launch/...` still rewrites the file.
 extend-exclude = ["packages/vendor"]
 force-exclude = true
+
+# This package declares support for Python 3.10.
+[per-file-target-version]
+"py_packages/sphinxcontrib_spotlight/**" = "py310"
 
 [format]
 # Use single quotes for strings
