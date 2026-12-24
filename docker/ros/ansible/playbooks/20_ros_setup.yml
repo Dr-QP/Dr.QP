@@ -5,9 +5,9 @@
 # ghcr.io/plume-works/agentdev-devcontainer, which already provides the generic
 # environment: Ubuntu 26.04, the `dev` account, locale and timezone, bash/fish,
 # a Kitware CMake, git, gh, bun, uv, pre-commit, the pinned linters, the agent
-# CLIs, Docker under systemd, Xpra, and the egress firewall. Only the ROS delta
-# is built here, the compiler toolchain included. The same playbook provisions
-# a robot host directly.
+# CLIs, and Docker under systemd. Only the ROS delta is built here, the
+# compiler toolchain and, with install_xpra_desktop, the Xpra desktop included.
+# The same playbook provisions a robot host directly.
 #
 # extra_facts sets the architecture, release, and user facts the other roles
 # read. It also asserts ros_distro is defined, which is the fail-fast guard for
@@ -31,4 +31,5 @@
     - { role: ros_patches, tags: ["ros_patches"] }
     - { role: ros_dependencies, tags: ["ros_dependencies"] }
     - { role: clang, tags: ["clang"] }
+    - { role: xpra_desktop, tags: ["xpra_desktop"], when: install_xpra_desktop | default(false) | bool }
     - { role: virtualhere_usb_client, tags: ["virtualhere_usb_client"], when: install_virtualhere_usb_client | default(false) | bool }
