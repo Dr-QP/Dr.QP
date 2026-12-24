@@ -76,7 +76,7 @@ def main():
             rclpy.init()
             node = RobotStateNode()
             rclpy.spin(node)
-    except (KeyboardInterrupt, ExternalShutdownException):
+    except KeyboardInterrupt, ExternalShutdownException:
         return 0
     except InstanceAlreadyRunningError as exc:
         print(f'drqp_robot_state startup refused: {exc}', file=sys.stderr)
