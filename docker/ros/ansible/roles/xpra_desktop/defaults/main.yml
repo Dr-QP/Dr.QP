@@ -1,0 +1,37 @@
+---
+# Default variables for the Xpra desktop role
+
+# Launcher and systemd user unit names.
+xpra_desktop_launcher_path: /usr/local/bin/drqp-xpra
+xpra_desktop_service_name: drqp-xpra
+
+# Xpra and its HTML5 client, from xpra.org: the Ubuntu archive lags behind.
+xpra_desktop_xpra_key_url: https://xpra.org/xpra.asc
+xpra_desktop_xpra_repo_url: https://xpra.org
+
+# VirtualGL, from its official APT repository.
+xpra_desktop_virtualgl_key_url: https://packagecloud.io/dcommander/virtualgl/gpgkey
+xpra_desktop_virtualgl_repo_url: https://packagecloud.io/dcommander/virtualgl/any/
+
+# Mesa's software and DRI OpenGL, and the Xvfb Xpra runs its displays on.
+xpra_desktop_packages:
+  - libgl1
+  - libgl1-mesa-dri
+  - libglvnd0
+  - mesa-utils
+  - python3-opengl
+  - python3-pyinotify
+  - python3-xdg
+  - xvfb
+
+# The xpra package's own system server units, masked so they never hold the
+# port the user unit binds.
+xpra_desktop_masked_units:
+  - xpra.socket
+  - xpra.service
+  - xpra-server.socket
+  - xpra-server.service
+
+# The base image's Xpra unit. While a base image still ships it, it is
+# disabled so that one server, this role's, owns the port.
+xpra_desktop_superseded_user_unit: agentdev-xpra.service

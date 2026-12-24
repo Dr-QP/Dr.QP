@@ -3,9 +3,10 @@
 # that build. Renovate manages it through the agentdev-devcontainer rule in .github/renovate.json.
 #
 # The base supplies Ubuntu 26.04, the `dev` account, systemd as PID 1 with the nested Docker
-# engine, Xpra, the agent CLIs and catalog, and the Dev Container lifecycle commands, which
-# its `devcontainer.metadata` label declares. This image adds only ROS and the C/C++ toolchain.
-ARG FROM_IMAGE=ghcr.io/plume-works/agentdev-devcontainer:edge@sha256:7577f4e451c6e6f6b0537b141e25b7ab6e0234de575066ee2bfd75d32440fe63
+# engine, the agent CLIs, and the Dev Container lifecycle commands, which its
+# `devcontainer.metadata` label declares. This image adds ROS, the C/C++ toolchain, and the
+# Xpra desktop (Xpra, Mesa, Xvfb, VirtualGL) that serves the ROS GUI tools.
+ARG FROM_IMAGE=ghcr.io/plume-works/agentdev-devcontainer:edge@sha256:220790ba02a671742084b49526dacf6aa1cf1e6ce7a908298ea0baf92bb046e1
 
 FROM $FROM_IMAGE
 
@@ -57,16 +58,15 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
             ros_distro=$ROS_DISTRO \
             colcon_setup_home=$COLCON_HOME \
             rosdep_update_user_cache=false \
+            install_xpra_desktop=true \
            " \
     && chmod -R a+rX "$COLCON_HOME"
 
-# Lifecycle hooks the base image's runtime runs at the end of each phase, in name order.
-# They are this workspace's additions to the create, start, and attach phases.
-COPY --chmod=0755 desktop/hooks/created.d/ /etc/agentdev/hooks/created.d/
-COPY --chmod=0755 desktop/hooks/started.d/ /etc/agentdev/hooks/started.d/
-COPY --chmod=0755 desktop/hooks/attached.d/ /etc/agentdev/hooks/attached.d/
-
 WORKDIR $OVERLAY_WS
+
+# The display the drqp-xpra user unit serves, and its HTML5 client's port.
+ENV DISPLAY=:100
+EXPOSE 14500
 
 # Force clang installed in /usr/lib/llvm-${CLANG_VERSION}/bin to be the default in docker
 ENV PATH="/usr/lib/llvm-${CLANG_VERSION}/bin:$PATH"

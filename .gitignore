@@ -316,8 +316,6 @@ compile_commands.json
 ### C++ template
 # Prerequisites
 *.d
-# Lifecycle hook directories of the development image, not compiler dependency files.
-!docker/ros/desktop/hooks/*.d/
 
 # Compiled Object files
 *.slo
