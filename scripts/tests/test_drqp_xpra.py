@@ -288,3 +288,143 @@ def test_stop_leaves_other_displays_alone(
         launcher.main(['--stop', '--display', '1'])
     assert not any(call[:2] in (['xpra', 'stop'], ['xpra', 'exit']) for call in calls)
     assert 'not running' in capsys.readouterr().out
+
+
+def test_an_orphan_that_ignores_sigterm_is_killed(
+    launcher: ModuleType, x_root: Path, proc_root: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    signals = hold_display(launcher, x_root, proc_root, monkeypatch, ['Xvfb-for-Xpra-100', ':100'])
+    monkeypatch.setattr(launcher, 'alive', lambda pid: pid == 4242)
+    monkeypatch.setattr(launcher.time, 'sleep', lambda _seconds: None)
+    launcher.reclaim_orphaned_display(':100')
+    assert signals == [(4242, signal.SIGTERM), (4242, signal.SIGKILL)]
+
+
+@pytest.fixture
+def xpra_installed(launcher: ModuleType, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Pretend xpra is installed, on a host with no GPU and default settings."""
+    monkeypatch.setattr(launcher.shutil, 'which', lambda name: f'/usr/bin/{name}')
+    monkeypatch.setattr(launcher, 'detect_gpu', lambda: False)
+    monkeypatch.setattr(launcher.time, 'sleep', lambda _seconds: None)
+    for name in ('DRQP_SKIP_XPRA', 'XPRA_HOST', 'XPRA_LOG_FILE', 'XPRA_PASSWORD'):
+        monkeypatch.delenv(name, raising=False)
+    # main() sets DISPLAY; register it so monkeypatch restores it.
+    monkeypatch.setenv('DISPLAY', ':0')
+
+
+def fake_xpra_start(
+    launcher: ModuleType, monkeypatch: pytest.MonkeyPatch, returncode: int, goes_live: bool
+) -> list[list[str]]:
+    """Fake xpra beside a live :100; a start may add its display to the list."""
+    starts: list[list[str]] = []
+    live = [':100']
+
+    def run(command: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
+        if command == ['xpra', 'list']:
+            listed = ''.join(f'\tLIVE session at {display}\n' for display in live)
+            return subprocess.CompletedProcess(command, 0, stdout=listed)
+        assert command[:2] == ['xpra', 'start']
+        starts.append(command)
+        if goes_live:
+            live.append(command[2])
+        return subprocess.CompletedProcess(command, returncode, stdout='')
+
+    monkeypatch.setattr(launcher.subprocess, 'run', run)
+    return starts
+
+
+@pytest.mark.usefixtures('xpra_installed', 'x_root')
+def test_a_second_server_starts_beside_a_live_one(
+    launcher: ModuleType, scratch: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(scratch)
+    starts = fake_xpra_start(launcher, monkeypatch, returncode=0, goes_live=True)
+    assert launcher.main(['--display', '1', '--background', '--port', '14501']) == 0
+    assert len(starts) == 1
+    assert starts[0][2] == ':1'
+    assert '--bind-tcp=127.0.0.1:14501' in starts[0]
+    assert '--daemon=yes' in starts[0]
+    assert starts[0][-1] == f'--log-file={scratch / ".tmp" / "xpra.log"}'
+    assert (scratch / '.tmp').is_dir()
+
+
+@pytest.mark.usefixtures('xpra_installed', 'x_root')
+def test_the_background_log_file_follows_the_environment(
+    launcher: ModuleType, scratch: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    log_file = scratch / 'logs' / 'custom.log'
+    monkeypatch.setenv('XPRA_LOG_FILE', str(log_file))
+    starts = fake_xpra_start(launcher, monkeypatch, returncode=0, goes_live=True)
+    assert launcher.main(['--display', '1', '--background']) == 0
+    assert starts[0][-1] == f'--log-file={log_file}'
+    assert log_file.parent.is_dir()
+
+
+@pytest.mark.parametrize(
+    ('returncode', 'message'),
+    [
+        (3, 'failed to start in background mode'),
+        (0, 'did not produce a live session on :1'),
+    ],
+)
+def test_a_background_start_that_never_goes_live_fails(
+    launcher: ModuleType,
+    scratch: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    returncode: int,
+    message: str,
+) -> None:
+    fake_xpra_start(launcher, monkeypatch, returncode=returncode, goes_live=False)
+    monkeypatch.setattr(launcher.time, 'sleep', lambda _seconds: None)
+    assert launcher.background(['xpra', 'start', ':1'], ':1', scratch / 'xpra.log') == 1
+    assert message in capsys.readouterr().out
+
+
+@pytest.mark.usefixtures('xpra_installed')
+def test_a_supervised_start_refuses_a_duplicate(
+    launcher: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    starts = fake_xpra_start(launcher, monkeypatch, returncode=0, goes_live=False)
+    assert launcher.main(['--supervised']) == 1
+    assert starts == []
+    assert 'refusing to start a duplicate' in capsys.readouterr().out
+
+
+@pytest.mark.usefixtures('xpra_installed')
+def test_a_supervised_start_clears_the_display_then_becomes_xpra(
+    launcher: ModuleType, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    class Replaced(Exception):
+        """Stands in for execvp, which never returns."""
+
+    events: list[tuple[object, ...]] = []
+
+    def execvp(file: str, args: list[str]) -> None:
+        events.append(('exec', file, args[:3], '--daemon=no' in args))
+        raise Replaced
+
+    def set_handler(signum: int, handler: object) -> None:
+        if handler == signal.SIG_DFL:
+            events.append(('default', signum))
+
+    fake_xpra_list(launcher, monkeypatch, '')
+    monkeypatch.setattr(
+        launcher, 'reclaim_orphaned_display', lambda display: events.append(('reclaim', display))
+    )
+    monkeypatch.setattr(
+        launcher, 'ensure_display_lock_is_clear', lambda display: events.append(('lock', display))
+    )
+    monkeypatch.setattr(launcher.signal, 'signal', set_handler)
+    monkeypatch.setattr(launcher.os, 'execvp', execvp)
+    with pytest.raises(Replaced):
+        launcher.main(['--supervised'])
+    assert events == [
+        ('reclaim', ':100'),
+        ('lock', ':100'),
+        ('default', signal.SIGTERM),
+        ('default', signal.SIGINT),
+        ('exec', 'xpra', ['xpra', 'start', ':100'], True),
+    ]
