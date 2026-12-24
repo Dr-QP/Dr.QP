@@ -1,6 +1,6 @@
 # Tools the `language: system` pre-commit hooks run, for hosts outside the dev image.
 # Install them with `mise install`. The dev image ships its own copies.
-# `validate_agent_files` comes only with the image, so its hook runs only there.
+# `validate_agent_files` is not listed: its hook runs it through uv, from uv.lock.
 [tools]
 uv = "0.13.9"
 bun = "1.4.5"

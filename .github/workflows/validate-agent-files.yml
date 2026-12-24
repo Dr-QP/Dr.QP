@@ -38,6 +38,8 @@ jobs:
             - .claude/skills/**
             - .github/workflows/primary-checks.yml
             - .github/workflows/validate-agent-files.yml
+            - pyproject.toml
+            - uv.lock
             - .pre-commit-config.yaml
             - .github/actions/log-debug-stats/**
 
@@ -49,9 +51,8 @@ jobs:
 
   validate-agent-files:
     name: Validate Agent Files
-    # The validator is not published to PyPI; it reaches this job as the uv tool
-    # the digest-pinned dev image installs on PATH, which is why this runs in the
-    # container rather than on a bare runner.
+    # The container is for the workspace script tests, which shell out to tools
+    # the dev image ships. The validator itself comes from uv.lock, not the image.
     runs-on: ${{ vars.AMD_ONLY == '1' && 'ubuntu-24.04' || 'ubuntu-24.04-arm' }}
     container:
       image: ghcr.io/dr-qp/lyrical-ros-desktop:edge@sha256:1d59f1909a17f1e32f615ad0c1d4f6f8bab2368139c98974f20968781b73ca06
@@ -72,7 +73,9 @@ jobs:
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
       - name: Validate Agent Files
-        run: validate_agent_files --recommend .claude
+        env:
+          UV_PROJECT_ENVIRONMENT: /opt/ci-venv
+        run: uv run --locked --only-group agent-files validate_agent_files --recommend .claude
 
       # Devcontainer lifecycle and Renovate script tests; they shell out to the
       # tools this image ships, which is why they run here.

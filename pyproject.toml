@@ -8,6 +8,8 @@ description = "Workspace-level development dependencies for the Dr.QP monorepo."
 # Separate so scripts/renovate-post-upgrade.sh can install it without the packages
 # that need a compiler.
 pre-commit = ["pre-commit>=4.2.0"]
+# Separate so the validator runs without installing the rest of the workspace.
+agent-files = ["validate_agent_files"]
 dev = [
   { include-group = "pre-commit" },
   "pygame>=2.5",
@@ -71,6 +73,8 @@ markers = [
 ]
 
 [tool.uv.sources]
+# Not on PyPI. uv.lock pins the commit, and Renovate's lock file maintenance moves it.
+validate_agent_files = { git = "https://github.com/plume-works/agent-devcontainer", subdirectory = "py_packages/validate_agent_files", branch = "main" }
 drqp_robot_mcp = { path = "packages/simulation/drqp_robot_mcp", editable = true }
 sphinxcontrib-spotlight = { path = "py_packages/sphinxcontrib_spotlight", editable = true }
 drqp_brain = { path = "packages/runtime/drqp_brain", editable = true }

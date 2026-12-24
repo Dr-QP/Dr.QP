@@ -41,6 +41,8 @@ episode live in `.agentdev-template-progress.md`, which is the live record.
   tool pin.
 - The `agentdev` catalog comes from the installed plugin. `.claude/` keeps only
   the ROS- and project-specific skills.
+- `validate_agent_files` runs from the `agent-devcontainer` source at the commit
+  `uv.lock` pins, in pre-commit and CI, not from the image's copy on `PATH`.
 - OpenCode is enabled in the devcontainer. The standalone `agent-opencode`
   runtime is not, because this repository does not build that image.
 - The knowledge graph has no hubs, adopted from upstream pull request 1073. The
