@@ -1,0 +1,10 @@
+# Tools this repository's hooks and scripts expect on PATH. Install them with
+# `mise install`. The dev image ships its own copies of all but Node, so keep
+# those versions equal to the image's.
+[tools]
+uv = "0.13.9"
+bun = "1.4.5"
+zizmor = "1.32.0"
+"github:iwe-org/iwe" = { version = "0.34.0", version_prefix = "iwe-v" }
+# The renovate-config-validator hook crashes without Node.
+node = "24.24.0"
