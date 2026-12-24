@@ -31,8 +31,8 @@ do not fail CI.
 
 1. **Format and autofix with ruff.** Run the bundled reformat script from the
    repo root — it runs `ruff format`, `ruff check --fix`, and isort across
-   Python packages, scripts, and notebooks. Ansible is owned by Super-Linter;
-   use the `/agentdev:local-reformat` skill for that workflow:
+   Python packages, scripts, and notebooks. Ansible is
+   linted by its pre-commit hook (`pre-commit run ansible-lint --all-files`):
 
    ```bash
    scripts/python-reformat.sh # py files only

@@ -57,10 +57,11 @@ Two parts.
 ## Fix
 
 `renovate-post-upgrade.sh` sends both `pre-commit run` passes to stderr, so a
-failing hook shows up in Renovate's artifact comment. It also adds
-`hadolint-docker` to `SKIP`; Super-Linter, which pins Hadolint, still lints
-Dockerfiles in CI. The hadolint cause was not confirmed before the skip; if a
-Dockerfile bump still fails post-upgrade, the comment now names the hook.
+failing hook shows up in Renovate's artifact comment. It also added
+`hadolint-docker` to `SKIP`. The hook now runs the `hadolint` binary instead of
+a container, so the skip is gone. The hadolint cause was not confirmed before
+the skip; if a Dockerfile bump still fails post-upgrade, the comment now names
+the hook.
 
 Renovate merged #541 regardless, at 15:07 on 2026-10-12, with two failing
 `renovate/artifacts` statuses on its head commit.
@@ -69,7 +70,6 @@ Renovate merged #541 regardless, at 15:07 on 2026-10-12, with two failing
 
 Verified anchor points (line numbers as of 2026-10-12):
 
-- `scripts/renovate-post-upgrade.sh:34` — `SKIP` includes `hadolint-docker`
 - `scripts/renovate-post-upgrade.sh:36` — first `pre-commit run`, stdout sent to
   stderr
 - `scripts/renovate-post-upgrade.sh:38` — retry `pre-commit run`

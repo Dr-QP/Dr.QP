@@ -1,3 +1,5 @@
+# CI runs every hook on every file: the pre-commit job in primary-checks.yml. The
+# `language: system` hooks use tools the dev image ships; elsewhere, mise.toml has them.
 exclude: '(^packages/vendor/|.*/test_data/.*|^packages/runtime/drqp_rapidjson/include/.*|^hardware/overalays/.*)'
 
 repos:
@@ -29,18 +31,12 @@ repos:
         pass_filenames: true
         always_run: false
 
-  - repo: https://github.com/hadolint/hadolint
-    rev: v2.14.0
-    hooks:
-      - id: hadolint-docker
-        entry: ghcr.io/hadolint/hadolint:v2.14.0 hadolint
-
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: v0.15.0
     hooks:
       - id: ruff-format
       # `I` (isort) is in ruff.toml's select list, so this single pass also
-      # sorts imports. Mirrors what Super-Linter runs in CI.
+      # sorts imports.
       - id: ruff
         args: [--fix]
 
@@ -49,11 +45,6 @@ repos:
     hooks:
       - id: shellcheck
 
-  - repo: https://github.com/gitleaks/gitleaks
-    rev: v8.30.0
-    hooks:
-      - id: gitleaks
-
   - repo: https://github.com/rhysd/actionlint
     rev: v1.7.10
     hooks:
@@ -61,8 +52,26 @@ repos:
 
   - repo: local
     hooks:
+      - id: hadolint
+        name: hadolint
+        entry: hadolint
+        language: system
+        types: [dockerfile]
+
+      # CI sets GITLEAKS_LOG_OPTS to the commits to scan; a local commit scans the
+      # staged change.
+      - id: gitleaks
+        name: gitleaks
+        entry: >-
+          bash -c 'if [ -n "${GITLEAKS_LOG_OPTS:-}" ]; then
+          exec gitleaks git --redact --verbose --log-opts="$GITLEAKS_LOG_OPTS";
+          else exec gitleaks git --pre-commit --redact --staged --verbose; fi'
+        language: system
+        pass_filenames: false
+        always_run: true
+
       # language: system + bunx: pre-commit's language: node installs hook envs with npm.
-      # Prettier's file set matches Super-Linter's; .prettierignore still applies.
+      # .prettierignore still applies.
       - id: prettier
         name: prettier
         entry: bunx prettier@3.8.1 --write --ignore-unknown
@@ -71,9 +80,10 @@ repos:
 
       # This pin is also the Renovate version renovate.yml and validate-renovate-config.yml
       # run. --no-global: global-only options come from renovate.yml's environment.
+      # Bun cannot load Renovate's re2 addon, so Renovate uses native RegExp.
       - id: renovate-config-validator
         name: renovate-config-validator
-        entry: bunx --package renovate@45.51.0 renovate-config-validator --no-global --strict
+        entry: env RENOVATE_X_IGNORE_RE2=true bunx --package renovate@45.51.0 renovate-config-validator --no-global --strict
         language: system
         files: '^\.github/renovate\.json$'
 

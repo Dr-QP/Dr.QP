@@ -109,8 +109,8 @@ stationary posture mode and stabilizes its Gazebo CI tests.
   `scripts/with-ros-env.sh colcon test --packages-select <pkg>`; logs go to
   `log/latest_test/<pkg>/`.
 - **Lint and format:** run ruff first, then `ament_flake8`, which is the CI gate
-  (`scripts/python-lint-check.sh`). C++ uses clang-format. Super-Linter runs in
-  CI. Codecov tracks coverage.
+  (`scripts/python-lint-check.sh`). C++ uses clang-format. CI runs every
+  pre-commit hook on every file. Codecov tracks coverage.
 
 ## Constraints
 

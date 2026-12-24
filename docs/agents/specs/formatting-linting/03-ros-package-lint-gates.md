@@ -1,13 +1,13 @@
 # Spec 03: Consistent ROS package lint gates
 
 - **Status**: proposed
-- **Depends on**: 01
+- **Depends on**: none
 - **Size**: M
 
 ## Objective
 
-Make ament lint registration explicit and consistent across every first-party ROS package, then
-make the full repository lint command reproduce those package gates.
+Make ament lint registration explicit and consistent across every first-party ROS package, so that
+`colcon test` runs every declared lint gate.
 
 ## Current gaps to fix
 
@@ -60,8 +60,8 @@ Python, verify collected lint tests.
 - Run incremental builds with `scripts/with-ros-env.sh ... --packages-up-to` for affected packages.
 - Run package-specific tests with `--packages-select drqp_gazebo drqp_robot_mcp` and inspect
   `log/latest_test/<package>/stdout_stderr.log` or `streams.log`.
-- Deliberately add one flake8 and one clang-format defect and verify both package tests and
-  `scripts/lint.sh --all` catch them.
+- Deliberately add one flake8 and one clang-format defect and verify the package tests
+  catch them.
 - Verify the audit handles pure interface, CMake-only, Python-only, mixed Python/CMake, and vendor
   packages.
 - Verify `BUILD_TESTING=OFF` does not require lint dependencies.
@@ -73,5 +73,4 @@ Python, verify collected lint tests.
 - [ ] The 26 current ament_flake8 findings are resolved or explicitly baselined with rationale.
 - [ ] Ruff-versus-ament differences are documented and reproducible.
 - [ ] Vendor formatting and lint policy is explicit and tested.
-- [ ] `scripts/lint.sh --all` reproduces the required package lint gates.
 - [ ] A fast audit prevents future declaration-without-registration gaps.
