@@ -61,6 +61,7 @@ The `drqp-xpra` command accepts the following options:
 - `--port PORT`: HTTP/TCP port for the HTML5 client (default: `14500`)
 - `--display DISPLAY`: X display number (accepts `:100` or `100`; default: `:100`)
 - `--background`: Start Xpra in the background and exit immediately
+- `--supervised`: Replace the process with a foreground Xpra for systemd, as the `drqp-xpra` user service does; fails if Xpra is missing or a session is already live on the display
 - `--stop`: Stop the Xpra session for the selected display and clean up
 
 It also reads these environment variables:
@@ -69,7 +70,7 @@ It also reads these environment variables:
 - `XPRA_PASSWORD`: when set, every TCP/WebSocket session must authenticate with it
 - `XPRA_VIDEO_ENCODERS`: video encoders (default: `x264,vpx`)
 - `XPRA_LOG_FILE`: log of a `--background` server (default: `$PWD/.tmp/xpra.log`)
-- `DRQP_SKIP_XPRA`: a true value (`1`, `true`, `yes`, `on`) keeps the `drqp-xpra` user service from starting Xpra
+- `DRQP_SKIP_XPRA`: a true value (`1`, `true`, `yes`, `on`) keeps `--supervised`, and so the `drqp-xpra` user service, from starting Xpra; other modes ignore it
 
 Example:
 

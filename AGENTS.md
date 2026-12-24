@@ -65,7 +65,7 @@ Consult the **`agentdev:Principal Engineer`** agent for architecture, design dec
 
 ## Catalog Locations
 
-General-purpose skills and agents — PR workflow, git, code review, skill and agent authoring, sandbox escalation — come from the installed **`agentdev`** catalog and are invoked under the `agentdev:` prefix (`/agentdev:pr-review`, the `agentdev:Principal Engineer` agent). They are not vendored into this repository: the devcontainer's create phase installs the plugins `.claude/settings.json` enables from the `plume-works/agent-devcontainer` marketplace, and the CI review installs that repository's default-branch catalog. Do not re-add a local copy of a skill the catalog already provides — a same-named local skill shadows it and the two drift.
+General-purpose skills and agents — PR workflow, git, code review, skill and agent authoring, sandbox escalation — come from the installed **`agentdev`** catalog and are invoked under the `agentdev:` prefix (`/agentdev:pr-review`, the `agentdev:Principal Engineer` agent). They are not vendored into this repository: the devcontainer's create phase installs the plugins `.claude/settings.json` enables from the `plume-works/agent-devcontainer` marketplace. The CI review runs from the `plume-works/quill-gha` reusable workflow, which brings its own environment. Do not re-add a local copy of a skill the catalog already provides — a same-named local skill shadows it and the two drift.
 
 This repository owns only the ROS- and project-specific catalog, in `.claude/skills/` (`ros2-*`, `launch-testing`, `create-ros2-package-*`, `python-format-lint`, …). Use `/agentdev:create-skill` to add one, and `validate_agent_files` to check it.
 

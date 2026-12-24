@@ -3,7 +3,7 @@
 # that build. Renovate manages it through the agentdev-devcontainer rule in .github/renovate.json.
 #
 # The base supplies Ubuntu 26.04, the `dev` account, systemd as PID 1 with the nested Docker
-# engine, the agent CLIs and catalog, and the Dev Container lifecycle commands, which its
+# engine, the agent CLIs, and the Dev Container lifecycle commands, which its
 # `devcontainer.metadata` label declares. This image adds ROS, the C/C++ toolchain, and the
 # Xpra desktop (Xpra, Mesa, Xvfb, VirtualGL) that serves the ROS GUI tools.
 ARG FROM_IMAGE=ghcr.io/plume-works/agentdev-devcontainer:edge@sha256:220790ba02a671742084b49526dacf6aa1cf1e6ce7a908298ea0baf92bb046e1

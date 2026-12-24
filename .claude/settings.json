@@ -49,7 +49,6 @@
       "WebFetch(domain:raw.githubusercontent.com)",
       "Bash(git)",
       "Bash(git *)",
-      "Bash(/__w/_temp/agentdev-catalog/.agents/plugins/*/skills/*/agent-code/*)",
       "Bash(/home/dev/.claude/plugins/cache/agent-devcontainer/*)",
       "Bash(gh)",
       "Bash(gh *)",
