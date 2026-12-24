@@ -7,4 +7,4 @@ bun = "1.4.5"
 gitleaks = "8.30.1"
 hadolint = "2.15.1"
 zizmor = "1.33.1"
-"github:iwe-org/iwe" = { version = "0.34.0", version_prefix = "iwe-v" }
+"github:iwe-org/iwe" = { version = "0.41.0", version_prefix = "iwe-v" }
