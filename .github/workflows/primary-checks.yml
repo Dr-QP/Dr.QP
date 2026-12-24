@@ -33,7 +33,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7.0.1
         with:
-          fetch-depth: 0 # gitleaks scans the pull request's commits
+          fetch-depth: 0 # gitleaks scans commits
           persist-credentials: false
 
       - name: Add workspace to safe directories
@@ -46,10 +46,11 @@ jobs:
         run: pre-commit run --all-files --show-diff-on-failure
         env:
           SKIP: no-commit-to-branch
+          # A pull request's commits, or the whole history of any other run's commit.
           GITLEAKS_LOG_OPTS: >-
             ${{ github.event_name == 'pull_request'
             && format('{0}..{1}', github.event.pull_request.base.sha, github.event.pull_request.head.sha)
-            || format('-1 {0}', github.sha) }}
+            || github.sha }}
 
   ci:
     name: CI/CD
