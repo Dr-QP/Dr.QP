@@ -4,8 +4,6 @@ description: Balance mode as a stationary, reachability-bounded IMU posture hold
 sources:
 - id: brain
   resource: packages/runtime/drqp_brain/drqp_brain/brain_node.py
-- id: program
-  resource: docs/agents/specs/balance-mode-safety/README.md
 ---
 
 # Balance mode
@@ -14,9 +12,7 @@ Balance mode is a stationary, reachability-bounded body-posture hold driven by
 the IMU. It does not support walking at the same time; that needs contact-aware
 locomotion, which does not exist yet. The implementation is in
 `drqp_brain/brain_node.py` (`process_balance_mode`, `_run_loop`,
-`_constrain_balance_correction`) and `balance_controller.py`. The contract comes
-from the balance-mode-safety program (`docs/agents/specs/balance-mode-safety/`),
-which is in progress. Update this stub as that program lands.
+`_constrain_balance_correction`) and `balance_controller.py`.
 
 ## Requirements
 

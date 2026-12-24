@@ -6,8 +6,6 @@ sources:
   resource: packages/runtime/drqp_brain/drqp_brain/walk_controller.py
 - id: brain
   resource: packages/runtime/drqp_brain/drqp_brain/brain_node.py
-- id: specs
-  resource: docs/agents/specs/locomotion/README.md
 - id: commit
   resource: git 60dfda1 "Make gait targets pure and phase advancement time-based (locomotion spec 02) (#434)", 2026-07-11
 ---
@@ -28,13 +26,12 @@ sources:
 
 ## Why
 
-Locomotion spec 02 (#434) decoupled behavior from the tick rate, so that
-`control_rate_hz` (spec 08, default 25 Hz, range 5–100) can change without
-changing how fast the robot walks. Pure targets let the brain fill a 2-point
-trajectory window without mutating state. On an IK failure or an unchanged tick,
-the loop can then simply not publish. The cycle times and τ were chosen to
-preserve the observed speed and feel of the old 8 Hz "double-advance" loop, and
-tests assert them.
+PR #434 decoupled behavior from the tick rate, so that `control_rate_hz`
+(default 25 Hz, range 5–100) can change without changing how fast the robot
+walks. Pure targets let the brain fill a 2-point trajectory window without
+mutating state. On an IK failure or an unchanged tick, the loop can then simply
+not publish. The cycle times and τ were chosen to preserve the observed speed
+and feel of the old 8 Hz "double-advance" loop, and tests assert them.
 
 ## Rejected alternatives
 
