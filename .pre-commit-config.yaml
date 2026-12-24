@@ -70,14 +70,6 @@ repos:
         pass_filenames: false
         always_run: true
 
-      # language: system + bunx: pre-commit's language: node installs hook envs with npm.
-      # .prettierignore still applies.
-      - id: prettier
-        name: prettier
-        entry: bunx prettier@3.8.1 --write --ignore-unknown
-        language: system
-        files: '\.(md|markdown|ya?ml|json|jsonc)$'
-
       # This pin is also the Renovate version renovate.yml and validate-renovate-config.yml
       # run. --no-global: global-only options come from renovate.yml's environment.
       # Bun cannot load Renovate's re2 addon, so Renovate uses native RegExp.
@@ -99,6 +91,14 @@ repos:
         language: script
         pass_filenames: true
         files: '(docs/source/notebooks/.*\.md)$'
+
+      # language: system + bunx: pre-commit's language: node installs hook envs with npm.
+      # .prettierignore still applies. After notebooks-format, so Prettier sees its output.
+      - id: prettier
+        name: prettier
+        entry: bunx prettier@3.8.1 --write --ignore-unknown
+        language: system
+        files: '\.(md|markdown|ya?ml|json|jsonc)$'
 
       # The validator comes from the digest-pinned dev image, which installs it
       # as a uv tool on PATH. This repository consumes the agent-devcontainer

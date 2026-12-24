@@ -20,9 +20,9 @@ on every file. That job reports defects and commits nothing; fix them locally wi
 | Commits                             | `gitleaks`                          | none                                                         |
 | CMake, XML, package manifests       | none                                | `ament_lint_cmake` and `xmllint`                             |
 
-Tool versions come from the hook revisions in `.pre-commit-config.yaml` or, for the
-`language: system` hooks, from the dev image. `mise.toml` repeats the image's versions for other
-hosts.
+Tool versions come from the hook revisions or `bunx` pins in `.pre-commit-config.yaml`; the other
+`language: system` tools come from the dev image. `mise.toml` repeats the image's versions for
+other hosts, and `scripts/tests/test_mise_versions.py` fails when they differ.
 
 `python-reformat.sh`, `notebooks-format.sh`, and `notebooks-sync.sh` stay as focused scripts for
 fast iteration. `python-reformat.sh` does not format or synchronize notebooks.
