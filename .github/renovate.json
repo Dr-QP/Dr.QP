@@ -65,11 +65,6 @@
       "platformAutomerge": true
     },
     {
-      "description": "mise.toml repeats the versions the dev image ships, for hosts outside it. They move when the image moves, not on upstream releases.",
-      "matchManagers": ["mise"],
-      "enabled": false
-    },
-    {
       "description": "The npm packages the local pre-commit hooks pin. The renovate-config-validator hook's pin is also the Renovate version the bot and the validation workflow run. A bump edits .pre-commit-config.yaml, and CI runs the hooks at the new version before it can merge.",
       "matchManagers": ["custom.regex"],
       "matchFileNames": [".pre-commit-config.yaml"],

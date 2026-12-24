@@ -8,9 +8,8 @@ description: 'Format and lint Python in this ROS 2 workspace with ruff first, th
 This workspace uses two Python style tools with distinct roles. Use them in
 order: **ruff formats and autofixes, `ament_flake8` is the gate CI enforces.**
 
-- **ruff** — fast formatter + autofixer, configured by [ruff.toml](../../../ruff.toml)
-  (line-length 99, single quotes, isort with `force-sort-within-sections`,
-  `known-third-party` list). Fixes most issues mechanically.
+- **ruff** — fast formatter + autofixer, configured by
+  [ruff.toml](../../../ruff.toml). Fixes most issues mechanically.
 - **`ament_flake8`** — the linter the per-package `test_flake8.py` runs and the
   one **CI actually gates on**. It uses its own defaults that differ from ruff
   and from stock `flake8`, so it can flag things ruff leaves alone.
@@ -31,8 +30,7 @@ do not fail CI.
 
 1. **Format and autofix with ruff.** Run the bundled reformat script from the
    repo root — it runs `ruff format`, `ruff check --fix`, and isort across
-   Python packages, scripts, and notebooks. Ansible is
-   linted by its pre-commit hook (`pre-commit run ansible-lint --all-files`):
+   Python packages, scripts, and notebooks:
 
    ```bash
    scripts/python-reformat.sh # py files only
