@@ -22,21 +22,6 @@ frontmatter:
       type: string
       format: date
       description: the day this content goes stale (SPEC §5.5); set it on anything that rots
-    generated:
-      type: object
-      required: [by]
-      description: how the current content was produced (SPEC §5.2) — write it on every edit
-      properties:
-        by:
-          {
-            type: string,
-            description: 'actor (SPEC §7) — <producer>/<version>, human:<id>, or process:<id>',
-          }
-        at:
-          {
-            type: string,
-            description: ISO 8601 datetime of the last meaningful change,
-          }
     verified:
       description: who confirmed the content against its sources (SPEC §5.2); one mapping or a list
       anyOf:

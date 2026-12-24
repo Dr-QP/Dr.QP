@@ -2,9 +2,6 @@
 type: bug
 stage: done
 description: The docs workflow path filter ignores pyproject.toml, uv.lock, and the setup-python-venv action, so docs-toolchain bumps merge without a docs build.
-generated:
-  by: claude-code/opus-5.5
-  at: 2026-10-12T12:09:00Z
 sources:
 - id: docs-workflow
   resource: .github/workflows/docs.yml

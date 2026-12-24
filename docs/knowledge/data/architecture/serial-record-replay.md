@@ -1,9 +1,6 @@
 ---
 type: architecture
 description: Why servo-protocol tests replay byte-exact serial recordings captured from real hardware, and how TCP and mock transports fit alongside.
-generated:
-  by: claude-code/opus-5.5
-  at: 2026-09-26T12:00:00Z
 sources:
 - id: factory
   resource: packages/runtime/drqp_serial/src/SerialFactory.cpp

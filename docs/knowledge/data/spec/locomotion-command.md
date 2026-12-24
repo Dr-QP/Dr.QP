@@ -1,9 +1,6 @@
 ---
 type: spec
 description: How semantic MovementCommand input becomes gait motion and joint trajectories in the brain's control loop.
-generated:
-  by: claude-code/opus-5
-  at: 2026-09-25T00:00:00Z
 sources:
 - id: brain
   resource: packages/runtime/drqp_brain/drqp_brain/brain_node.py

@@ -6,6 +6,8 @@ to the current day's group.
 
 ## 2026-12-24
 
+- **Deletion**: Removed the `generated` stamp from every document and schema.
+  Git history records who changed a document and when.
 - **Deletion**: Removed the nine hub documents and the `hub` schema. The folder
   and the `type` field are the only record of membership, and
   [`index.md`](index.md) lists only the trackers.

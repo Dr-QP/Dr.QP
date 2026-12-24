@@ -1,9 +1,6 @@
 ---
 type: spec
 description: Balance mode as a stationary, reachability-bounded IMU posture hold — entry conditions, exits, and saturation reporting.
-generated:
-  by: claude-code/opus-5
-  at: 2026-09-25T00:00:00Z
 sources:
 - id: brain
   resource: packages/runtime/drqp_brain/drqp_brain/brain_node.py

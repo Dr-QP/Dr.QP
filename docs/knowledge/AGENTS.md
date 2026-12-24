@@ -66,12 +66,11 @@ software project's memory and system of record. The division of labor:
    - Task finished → `stage: done` + `completed` on the task doc.
    - Release cut → ship skill's release mode (rename unreleased, stamp
      version/date, fresh accumulator).
-5. **Stamp** — every document you create or meaningfully change gets
-   `generated: { by: claude-code/opus-5, at: <ISO 8601 now> }`, a one-sentence
-   `description` if it has none, and — when you derived it from code or an
-   external page — a `sources` entry naming that path or URL. Whenever you set
-   `stage`, derive OKF `status` from the table in `SCHEMA.md` and set or clear
-   it in the same edit.
+5. **Describe** — every document you create or meaningfully change gets a
+   one-sentence `description` if it has none, and — when you derived it from
+   code or an external page — a `sources` entry naming that path or URL.
+   Whenever you set `stage`, derive OKF `status` from the table in `SCHEMA.md`
+   and set or clear it in the same edit.
 6. **Validate & commit** — `iwe normalize`, then `iwe schema validate` must
    pass; commit with a short message describing the state change.
 
@@ -141,6 +140,8 @@ software project's memory and system of record. The division of labor:
   the end of onboarding.
 - **Frontmatter shapes are enforced** — `.iwe/schemas/*.yaml` is the validation
   gate, bound to key globs in `.iwe/config.toml`.
+- **No document sets `generated`.** Git history records who changed a document
+  and when.
 
 ## Where narrative is the format
 

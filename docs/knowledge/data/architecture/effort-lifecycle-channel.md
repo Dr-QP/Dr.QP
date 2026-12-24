@@ -1,9 +1,6 @@
 ---
 type: architecture
 description: Why servo torque, torque-off and reboot travel through the ros2_control effort command interface instead of a dedicated service or node.
-generated:
-  by: claude-code/opus-5.5
-  at: 2026-09-26T12:00:00Z
 sources:
 - id: hw
   resource: packages/runtime/drqp_control/src/a1_16_hardware_interface.cpp

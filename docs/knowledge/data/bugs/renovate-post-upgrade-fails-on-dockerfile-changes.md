@@ -2,9 +2,6 @@
 type: bug
 stage: done
 description: Renovate's post-upgrade pre-commit run fails on the agent-desktop bump and hides which hook failed, most likely because hadolint-docker cannot see Renovate's clone through the host Docker socket.
-generated:
-  by: claude-code/opus-5.5
-  at: 2026-10-12T12:09:00Z
 sources:
 - id: post-upgrade
   resource: scripts/renovate-post-upgrade.sh

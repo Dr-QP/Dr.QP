@@ -24,10 +24,9 @@ you cloned an earlier copy, they tell you what to change in your own workspace.
   shapes of the reserved files). They stack on top of the per-type schemas, so a
   document is checked by both.
 - OKF's optional families on every type: `description` (one sentence, on all 32
-  documents), `generated` (who wrote it and when), `sources` (what it was
-  derived from — a codebase map cites the code path it describes), `resource`,
-  `stale_after` (set on codebase maps, which go stale when the code moves), and
-  `tags`.
+  documents), `sources` (what it was derived from — a codebase map cites the
+  code path it describes), `resource`, `stale_after` (set on codebase maps,
+  which go stale when the code moves), and `tags`.
 - `data/log.md` — a date-grouped history of the workspace. The `ship` skill
   appends to it on every release.
 - A GitHub Actions workflow that runs `iwe schema validate` and checks that
@@ -56,6 +55,8 @@ you cloned an earlier copy, they tell you what to change in your own workspace.
 
 ### Removed
 
+- **No document sets `generated`.** The stamp is gone from every document and
+  schema. Git history records who changed a document and when.
 - **The hubs are gone.** `data/plans.md`, `data/bugs.md`, and the other seven
   hand-kept lists, with the `hub` schema and its binding. The folder and the
   `type` field are the only record of membership, and `data/index.md` lists only
@@ -80,7 +81,6 @@ If you cloned an earlier copy of this template, in your workspace:
    from inside the workspace directory.
 5. Copy the new schemas and their `[schemas.*]` bindings from this template into
    your `.iwe/`.
-6. Add `description` and `generated` to your documents — the agent can backfill
-   these in one pass.
+6. Add `description` to your documents — the agent can backfill it in one pass.
 
 Requires an `iwe` build with the `exclude` schema-binding key.

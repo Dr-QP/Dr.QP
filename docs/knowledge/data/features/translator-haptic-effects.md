@@ -3,9 +3,6 @@ type: feature
 stage: proposed
 status: draft
 description: Have the joystick translator drive rich SDL haptic effects through joy/set_haptic, which drqp_joy already serves but nothing publishes to.
-generated:
-  by: claude-code/opus-5.5
-  at: 2026-09-26T12:00:00Z
 sources:
 - id: joy
   resource: packages/runtime/drqp_joy/src/game_controller.cpp

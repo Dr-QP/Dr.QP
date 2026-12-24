@@ -21,19 +21,20 @@ OKF's optional families (SPEC §4.1, §5), declared on every schema and checked 
 
 - `description` — one sentence. Every document has one; it is what an OKF
   consumer and `data/index.md` show before opening the file.
-- `generated` — `{ by, at }`. Write it on **every** edit. `by` is an actor (SPEC
-  §7): `claude-code/opus-5` for agent writes, `human:<handle>` for hand-authored
-  or human-confirmed content, `process:<id>` for automation.
 - `sources` — the materials a document derives from, each
   `{ id, resource, title, author, usage_count, last_modified }` with `resource`
   required. A `resource` may be a URL or a repo path, so a codebase map cites
   the code it describes. Attribute individual claims with a markdown footnote
   keyed to an entry's `id` (SPEC §5.1).
 - `verified` — `{ by, at }` or a list, recording who confirmed the content
-  against its sources. Codebase maps use it for "this doc still matches the
-  code", which is what the old date-valued `verified` field meant.
+  against its sources. `by` is an actor (SPEC §7): `claude-code/<model>`,
+  `human:<handle>`, or `process:<id>`. Codebase maps use it for "this doc still
+  matches the code", which is what the old date-valued `verified` field meant.
 - `resource`, `tags`, `stale_after`, `usage_window` — optional. Set
   `stale_after` on codebase maps, which go stale the moment the code moves.
+
+OKF's optional `generated` field is not used: Git history records who changed a
+document and when.
 
 ### `stage` versus `status`
 

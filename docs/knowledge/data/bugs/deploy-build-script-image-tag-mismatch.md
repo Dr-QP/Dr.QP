@@ -1,9 +1,6 @@
 ---
 type: bug
 description: docker/ros/deploy/build.sh tags local builds ghcr.io/dr-qp/ros-deploy, not the jazzy-ros-deploy name that CI publishes and Ansible pulls.
-generated:
-  by: claude-code/opus-5.5
-  at: 2026-09-26T12:00:00Z
 sources:
 - id: build
   resource: docker/ros/deploy/build.sh

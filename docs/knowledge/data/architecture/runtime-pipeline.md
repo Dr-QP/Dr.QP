@@ -1,9 +1,6 @@
 ---
 type: architecture
 description: The layered teleop runtime — input, semantic command, brain loop, ros2_control, servo bus — and the design decisions visible in the code.
-generated:
-  by: claude-code/opus-5
-  at: 2026-09-25T00:00:00Z
 sources:
 - id: brain
   resource: packages/runtime/drqp_brain/drqp_brain/brain_node.py

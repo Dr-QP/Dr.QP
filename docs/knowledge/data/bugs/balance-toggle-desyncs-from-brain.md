@@ -1,9 +1,6 @@
 ---
 type: bug
 description: The joystick translator and keyboard GUI flip a local balance flag on each press, but the brain can refuse or drop balance mode without telling them, so the next press sends the wrong value.
-generated:
-  by: claude-code/opus-5.5
-  at: 2026-09-26T20:42:30Z
 sources:
 - id: translator
   resource: packages/runtime/drqp_brain/drqp_brain/joystick_translator_node.py

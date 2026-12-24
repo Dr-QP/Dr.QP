@@ -1,9 +1,6 @@
 ---
 type: spec
 description: How the robot moves between torque-off, initialization, walking, finalization, and servo reboot, and what the brain does in each state.
-generated:
-  by: claude-code/opus-5
-  at: 2026-09-25T12:00:00Z
 sources:
 - id: state
   resource: packages/runtime/drqp_brain/drqp_brain/robot_state/robot_state_machine.py

@@ -1,9 +1,6 @@
 ---
 type: bug
 description: py_packages/drqp_robot_mcp is an older, manifest-less copy of the MCP server that nothing installs and that ruff still formats.
-generated:
-  by: claude-code/opus-5.5
-  at: 2026-09-26T12:00:00Z
 sources:
 - id: copy
   resource: py_packages/drqp_robot_mcp

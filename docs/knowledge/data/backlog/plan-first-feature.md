@@ -4,9 +4,6 @@ description: 'Pick the next thing you intend to build and run the plan skill (/a
 stage: planned
 priority: high
 created: 2026-08-01
-generated:
-  by: claude-code/opus-5.6
-  at: 2026-12-24T07:43:13Z
 ---
 
 # Plan the first feature
