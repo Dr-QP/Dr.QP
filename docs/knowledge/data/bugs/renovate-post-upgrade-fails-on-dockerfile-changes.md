@@ -73,7 +73,6 @@ Verified anchor points (line numbers as of 2026-10-12):
 - `scripts/renovate-post-upgrade.sh:36` — first `pre-commit run`, stdout sent to
   stderr
 - `scripts/renovate-post-upgrade.sh:38` — retry `pre-commit run`
-- `.pre-commit-config.yaml:35` — `hadolint-docker` hook
 - `.github/workflows/renovate.yml:53` — job `container:` (agent-desktop image,
   host Docker socket)
 - `.github/renovate.json:11` — `docker/**` in post-upgrade `fileFilters`

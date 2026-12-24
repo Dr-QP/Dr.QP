@@ -1,17 +1,17 @@
 ---
 name: python-format-lint
-description: 'Format and lint Python in this ROS 2 workspace with ruff first, then verify compliance against ament_flake8 (the CI gate). Use when formatting Python, fixing style/lint violations, organizing imports, or checking why flake8 fails in CI. Keywords: ruff, ament_flake8, flake8, format, lint, isort, style, E501, I201, noqa, python-reformat.'
+description: 'Format and lint Python in this ROS 2 workspace with ruff first, then verify compliance against ament_flake8 (a CI gate). Use when formatting Python, fixing style/lint violations, organizing imports, or checking why flake8 fails in CI. Keywords: ruff, ament_flake8, flake8, format, lint, isort, style, E501, I201, noqa, python-reformat.'
 ---
 
 # Python Format & Lint (ruff → ament_flake8)
 
 This workspace uses two Python style tools with distinct roles. Use them in
-order: **ruff formats and autofixes, `ament_flake8` is the gate CI enforces.**
+order: **ruff formats and autofixes; CI enforces both ruff (the `pre-commit` job)
+and `ament_flake8` (package tests).**
 
 - **ruff** — fast formatter + autofixer, configured by
   [ruff.toml](../../../ruff.toml). Fixes most issues mechanically.
-- **`ament_flake8`** — the linter the per-package `test_flake8.py` runs and the
-  one **CI actually gates on**. It uses its own defaults that differ from ruff
+- **`ament_flake8`** — the linter the per-package `test_flake8.py` runs. It uses its own defaults that differ from ruff
   and from stock `flake8`, so it can flag things ruff leaves alone.
 
 Never judge compliance with pure `flake8` — its stock defaults (79-char limit,
@@ -76,7 +76,7 @@ do not fail CI.
 | Script                                                        | Purpose                                                                                 |
 | ------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
 | [python-reformat.sh](../../../scripts/python-reformat.sh)     | ruff format + `ruff check --fix` + isort across Python packages, scripts, and notebooks |
-| [python-lint-check.sh](../../../scripts/python-lint-check.sh) | Run `ament_flake8` (the CI gate) over given paths, or all of `./packages` by default    |
+| [python-lint-check.sh](../../../scripts/python-lint-check.sh) | Run `ament_flake8` (a CI gate) over given paths, or all of `./packages` by default      |
 
 ## Troubleshooting
 
