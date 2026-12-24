@@ -428,3 +428,28 @@ def test_a_supervised_start_clears_the_display_then_becomes_xpra(
         ('default', signal.SIGINT),
         ('exec', 'xpra', ['xpra', 'start', ':100'], True),
     ]
+
+
+@pytest.mark.usefixtures('xpra_installed', 'x_root')
+@pytest.mark.parametrize(('returncode', 'expected'), [(0, 0), (3, 1)])
+def test_a_foreground_start_reports_how_xpra_ended(
+    launcher: ModuleType, monkeypatch: pytest.MonkeyPatch, returncode: int, expected: int
+) -> None:
+    starts = fake_xpra_start(launcher, monkeypatch, returncode=returncode, goes_live=False)
+    assert launcher.main(['--display', '1', '--port', '14501']) == expected
+    assert len(starts) == 1
+    assert starts[0][2] == ':1'
+    assert '--bind-tcp=127.0.0.1:14501' in starts[0]
+    assert '--daemon=no' in starts[0]
+
+
+@pytest.mark.usefixtures('xpra_installed')
+def test_a_foreground_start_beside_its_own_live_session_is_skipped(
+    launcher: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    starts = fake_xpra_start(launcher, monkeypatch, returncode=0, goes_live=False)
+    assert launcher.main([]) == 0
+    assert starts == []
+    assert 'Xpra already running on :100' in capsys.readouterr().out
