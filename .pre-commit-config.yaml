@@ -90,12 +90,11 @@ repos:
         pass_filenames: true
         files: '(docs/source/notebooks/.*\.md)$'
 
-      # The validator comes from the digest-pinned dev image, which installs it
-      # as a uv tool on PATH. This repository consumes the agent-devcontainer
-      # template and so carries no working-tree copy to run through `uv run`.
+      # The validator is built from the agent-devcontainer source at the commit
+      # uv.lock pins, not taken from the copy the dev image installs on PATH.
       - id: validate-agent-files
         name: validate-agent-files
-        entry: validate_agent_files
+        entry: uv run --locked --only-group agent-files validate_agent_files
         language: system
         files: '\.claude/skills/.*/SKILL\.md$'
         pass_filenames: true

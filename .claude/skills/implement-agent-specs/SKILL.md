@@ -161,4 +161,4 @@ implementation or required validation is incomplete.
 - [ ] Dependent branches preserve required predecessor commits without using a predecessor PR base.
 - [ ] The root PR is ready; dependent PRs are drafts that list included predecessor PRs.
 - [ ] The program README marks only actually resolved findings and the completed spec file is deleted.
-- [ ] `validate_agent_files --ci .claude` passes.
+- [ ] `uv run --locked --only-group agent-files validate_agent_files --ci .claude` passes.

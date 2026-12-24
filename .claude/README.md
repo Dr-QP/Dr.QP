@@ -24,5 +24,5 @@ General-purpose tooling — PR workflow, git, code review, skill and agent autho
 
 ## Editing guidance
 
-- To add or change a **skill**: edit `.claude/skills/<name>/SKILL.md`. Use the `/agentdev:create-skill` skill, and check the result with `validate_agent_files`.
+- To add or change a **skill**: edit `.claude/skills/<name>/SKILL.md`. Use the `/agentdev:create-skill` skill, and check the result with `uv run --locked --only-group agent-files validate_agent_files .claude`.
 - Keep new skills ROS- or project-specific. If the need is general, contribute it upstream to the `agentdev` catalog instead.
