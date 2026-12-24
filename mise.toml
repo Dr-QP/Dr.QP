@@ -1,5 +1,5 @@
-# Tools the `language: system` pre-commit hooks run, for hosts outside the dev image.
-# Install them with `mise install`. The dev image ships its own copies.
+# Tools the `language: system` pre-commit hooks run. `mise install` installs them; CI does
+# that through .github/actions/setup-mise-tools. The dev image also ships its own copies.
 # `validate_agent_files` is not listed: its hook runs it through uv, from uv.lock.
 [tools]
 uv = "0.14.0"

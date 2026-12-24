@@ -1,5 +1,6 @@
 # CI runs every hook on every file: the pre-commit job in primary-checks.yml. The
-# `language: system` hooks use tools the dev image ships; elsewhere, mise.toml has them.
+# `language: system` hooks use the tools in mise.toml, which CI installs; the dev image
+# ships its own copies.
 exclude: '(^packages/vendor/|.*/test_data/.*|^packages/runtime/drqp_rapidjson/include/.*|^hardware/overalays/.*)'
 
 repos:
@@ -123,7 +124,7 @@ repos:
       # from the repo root, so they take no filenames and trigger on any
       # graph-affecting change under docs/knowledge/ or .iwe/.
       #
-      # Both need `iwe` on PATH. The dev image ships it; CI installs iwe itself.
+      # Both need `iwe` on PATH, from mise.toml or the dev image.
       - id: iwe-schema-validate
         name: iwe-schema-validate
         entry: iwe schema validate
