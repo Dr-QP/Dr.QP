@@ -87,7 +87,9 @@ def test_changed_files_reach_pre_commit(repo: Path) -> None:
     code, calls = run(repo)
 
     assert code == 0
-    assert calls == ['uv run --frozen pre-commit run --files pins.yml new.yml']
+    assert calls == [
+        'uv run --frozen --only-group pre-commit pre-commit run --files pins.yml new.yml'
+    ]
 
 
 def test_a_hook_rewrite_passes_on_the_second_pass(repo: Path) -> None:
@@ -98,8 +100,8 @@ def test_a_hook_rewrite_passes_on_the_second_pass(repo: Path) -> None:
 
     assert code == 0
     assert [call for call in calls if 'pre-commit' in call] == [
-        'uv run --frozen pre-commit run --files pins.yml',
-        'uv run --frozen pre-commit run --files pins.yml',
+        'uv run --frozen --only-group pre-commit pre-commit run --files pins.yml',
+        'uv run --frozen --only-group pre-commit pre-commit run --files pins.yml',
     ]
     assert (repo / 'pins.yml').read_text() == 'formatted\n'
 

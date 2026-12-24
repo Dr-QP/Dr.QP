@@ -5,11 +5,32 @@ inputs:
   python-version:
     description: Python version to use
     required: false
-    default: '3.12'
+    default: '3.14'
 
 runs:
   using: composite
   steps:
+    # lgpio and pygame publish no wheel for this Python, so uv builds them from source.
+    # Not skipped on a cache hit: the cached builds load these shared libraries.
+    # The dev image, which some callers run in, already has every package.
+    - name: Install libraries for source-built packages
+      run: |
+        packages=(
+          build-essential
+          liblgpio-dev
+          libportmidi-dev
+          libsdl2-image-dev
+          libsdl2-mixer-dev
+          libsdl2-ttf-dev
+          pkg-config
+          swig
+        )
+        if ! dpkg -s "${packages[@]}" > /dev/null 2>&1; then
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends "${packages[@]}"
+        fi
+      shell: bash
+
     - name: Setup Python
       uses: actions/setup-python@v7
       id: setup-python

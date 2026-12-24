@@ -45,7 +45,7 @@ scripts/with-ros-env.sh rosdep install --from-paths <package_directory> \
 
 ## Python dependencies
 
-For development tools, sync the project environment (Python **>=3.12**):
+For development tools, sync the project environment (Python **>=3.14**):
 
 ```bash
 uv sync

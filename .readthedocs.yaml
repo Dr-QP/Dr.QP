@@ -6,12 +6,21 @@ version: 2
 
 # Set the OS, Python version, and other tools you might need
 build:
-  os: ubuntu-24.04
+  os: ubuntu-26.04
   tools:
     nodejs: '20'
-    python: '3.12'
+    python: '3.14'
   apt_packages:
     - ffmpeg
+    # lgpio and pygame publish no wheel for this Python, so uv builds them.
+    - build-essential
+    - liblgpio-dev
+    - libportmidi-dev
+    - libsdl2-image-dev
+    - libsdl2-mixer-dev
+    - libsdl2-ttf-dev
+    - pkg-config
+    - swig
 
   # Use structured build jobs: unlike build.commands, they retain the
   # system-dependency step above so the docs build can invoke ffmpeg.
