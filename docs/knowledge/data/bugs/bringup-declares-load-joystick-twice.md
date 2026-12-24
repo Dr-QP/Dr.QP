@@ -2,9 +2,6 @@
 type: bug
 stage: done
 description: bringup.launch.py declares the load_joystick launch argument twice with different descriptions.
-generated:
-  by: claude-code/opus-5.5
-  at: 2026-09-26T12:00:00Z
 sources:
 - id: bringup
   resource: packages/runtime/drqp_brain/launch/bringup.launch.py

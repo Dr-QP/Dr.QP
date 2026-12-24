@@ -66,12 +66,11 @@ software project's memory and system of record. The division of labor:
    - Task finished → `stage: done` + `completed` on the task doc.
    - Release cut → ship skill's release mode (rename unreleased, stamp
      version/date, fresh accumulator).
-5. **Stamp** — every document you create or meaningfully change gets
-   `generated: { by: claude-code/opus-5, at: <ISO 8601 now> }`, a one-sentence
-   `description` if it has none, and — when you derived it from code or an
-   external page — a `sources` entry naming that path or URL. Whenever you set
-   `stage`, derive OKF `status` from the table in `SCHEMA.md` and set or clear
-   it in the same edit.
+5. **Describe** — every document you create or meaningfully change gets a
+   one-sentence `description` if it has none, and — when you derived it from
+   code or an external page — a `sources` entry naming that path or URL.
+   Whenever you set `stage`, derive OKF `status` from the table in `SCHEMA.md`
+   and set or clear it in the same edit.
 6. **Validate & commit** — `iwe normalize`, then `iwe schema validate` must
    pass; commit with a short message describing the state change.
 
@@ -98,12 +97,11 @@ software project's memory and system of record. The division of labor:
 - **`data/` is an OKF v0.2 bundle** — the graph is portable knowledge any [Open
   Knowledge
   Format](https://github.com/GoogleCloudPlatform/knowledge-catalog/blob/main/okf/SPEC.md)
-  consumer can read, and CI checks conformance on every commit. Three rules keep
+  consumer can read, and CI checks conformance on every commit. Two rules keep
   it true: every document under `data/` has frontmatter with a non-empty `type`;
   `data/index.md` carries no frontmatter beyond `okf_version` and stays sections
-  of link bullets; `data/log.md` stays date-grouped bullets under
-  `## YYYY-MM-DD`. `okf.yaml`, `okf-index.yaml`, and `okf-log.yaml` enforce all
-  three — never work around them by unbinding a schema.
+  of link bullets. `okf.yaml` and `okf-index.yaml` enforce both — never work
+  around them by unbinding a schema.
 - **Links carry `.md`** — `refs_extension = ".md"`, so a link resolves for
   readers outside iwe. Run `iwe normalize` after bulk edits rather than
   hand-writing link targets.
@@ -141,15 +139,17 @@ software project's memory and system of record. The division of labor:
   the end of onboarding.
 - **Frontmatter shapes are enforced** — `.iwe/schemas/*.yaml` is the validation
   gate, bound to key globs in `.iwe/config.toml`.
+- **No changelogs.** No document records its own history: no `## Changelog`
+  section, no changelog or log file, no dated list of edits, and no `generated`
+  stamp. Git history records what changed, when, and by whom.
 
 ## Where narrative is the format
 
 Best Practice 8 in the repository `AGENTS.md` binds every file: record what is
-settled, not the path taken to settle it. Three places in `data/` are the
+settled, not the path taken to settle it. Two places in `data/` are the
 exception, by design, and only these:
 
 - `data/bugs/` requires Reproduction and Root cause.
-- `data/log.md` is retrospective — one entry per shipped change, after the fact.
 - A plan's `## Verification results` holds results of the `## Verification`
   checks and findings that change what the plan claims.
 

@@ -1,9 +1,6 @@
 ---
 type: bug
 description: The brain publishes its locomotion_clamping_persistent diagnostic on /robot_event, where drqp_robot_state rejects it as an invalid transition and logs an error.
-generated:
-  by: claude-code/opus-5.5
-  at: 2026-09-26T12:00:00Z
 sources:
 - id: brain
   resource: packages/runtime/drqp_brain/drqp_brain/brain_node.py

@@ -2,9 +2,6 @@
 type: bug
 stage: done
 description: The deploy image's default bringup leaves load_joystick false, so no node on the robot turns /joy into /robot/movement_command or kill-switch events.
-generated:
-  by: claude-code/opus-5.5
-  at: 2026-09-26T12:00:00Z
 sources:
 - id: deploy
   resource: docker/ros/deploy/ros-deploy.Dockerfile

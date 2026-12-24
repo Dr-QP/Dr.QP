@@ -2,9 +2,6 @@
 type: tracker
 description: What the product is, who it is for, and the decisions every plan and spec derives from.
 stage: living
-generated:
-  by: claude-code/opus-5
-  at: 2026-09-25T12:00:00Z
 sources:
 - id: readme
   resource: README.md
@@ -142,10 +139,3 @@ stationary posture mode and stabilizes its Gazebo CI tests.
   frames added or consumed.
 - **Plan tasks that touch code:** name the unit, integration, or simulation
   (`launch_pytest`) test that is written first, following TDD.
-
-## Changelog
-
-- 2026-08-01 — document created.
-- 2026-09-25 — filled all sections from the codebase and a maintainer interview
-  (`/agentdev:iwe-setup`).
-- 2026-09-27 — reduced the code-anchor rule to the rule itself.

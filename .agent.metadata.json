@@ -29,7 +29,6 @@
       "docs/knowledge/README.md",
       "docs/knowledge/SCHEMA.md",
       "docs/knowledge/STRUCTURE.md",
-      "docs/knowledge/CHANGELOG.md",
       "docs/knowledge/tests/test_plan_checkboxes.py"
     ],
     "last_synced_at": "2026-10-21T01:22:54Z"

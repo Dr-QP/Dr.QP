@@ -1,9 +1,6 @@
 ---
 type: bug
 description: drqp_joystick_translator sometimes dies from SIGINT (exit code -2) when a launch test tears down, failing the move_group smoke test's clean-exit check.
-generated:
-  by: claude-code/opus-5.5
-  at: 2026-10-13T07:12:10Z
 sources:
 - id: test
   resource: packages/runtime/drqp_moveit/test/test_move_group_launch_smoke.py

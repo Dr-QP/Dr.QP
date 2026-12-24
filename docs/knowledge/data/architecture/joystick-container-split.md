@@ -1,9 +1,6 @@
 ---
 type: architecture
 description: Why the robot runs the gamepad node in its own auto-restarting container, separate from the control stack container.
-generated:
-  by: claude-code/opus-5.5
-  at: 2026-09-26T12:00:00Z
 sources:
 - id: ansible
   resource: docker/ros/ansible/playbooks/100_startup_service.yml

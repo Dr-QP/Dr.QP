@@ -1,9 +1,6 @@
 ---
 type: bug
 description: drqp_imu sets covariance[0] = -1 on gyro and accelerometer, which sensor_msgs/Imu defines as "no estimate for this field", not "covariance unknown".
-generated:
-  by: claude-code/opus-5.5
-  at: 2026-09-26T12:30:00Z
 sources:
 - id: imu
   resource: packages/runtime/drqp_brain/drqp_brain/imu_node.py

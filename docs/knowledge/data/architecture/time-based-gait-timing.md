@@ -1,9 +1,6 @@
 ---
 type: architecture
 description: Why gait phase advances by measured wall time with per-gait cycle times in seconds, decoupled from the control loop rate.
-generated:
-  by: claude-code/opus-5.5
-  at: 2026-09-26T12:00:00Z
 sources:
 - id: walk
   resource: packages/runtime/drqp_brain/drqp_brain/walk_controller.py

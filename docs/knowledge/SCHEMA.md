@@ -11,8 +11,8 @@ the `*.example.md` docs demonstrate each shape in place.
 `data/` is a conformant [Open Knowledge
 Format](https://github.com/GoogleCloudPlatform/knowledge-catalog/blob/main/okf/SPEC.md)
 v0.2 bundle. That is why every document carries a `type` and why the reserved
-`data/index.md` and `data/log.md` have shapes of their own. The per-type blocks
-below show only the fields specific to that type; the shared families come next.
+`data/index.md` has a shape of its own. The per-type blocks below show only the
+fields specific to that type; the shared families come next.
 
 ## Fields every type carries
 
@@ -21,19 +21,20 @@ OKF's optional families (SPEC §4.1, §5), declared on every schema and checked 
 
 - `description` — one sentence. Every document has one; it is what an OKF
   consumer and `data/index.md` show before opening the file.
-- `generated` — `{ by, at }`. Write it on **every** edit. `by` is an actor (SPEC
-  §7): `claude-code/opus-5` for agent writes, `human:<handle>` for hand-authored
-  or human-confirmed content, `process:<id>` for automation.
 - `sources` — the materials a document derives from, each
   `{ id, resource, title, author, usage_count, last_modified }` with `resource`
   required. A `resource` may be a URL or a repo path, so a codebase map cites
   the code it describes. Attribute individual claims with a markdown footnote
   keyed to an entry's `id` (SPEC §5.1).
 - `verified` — `{ by, at }` or a list, recording who confirmed the content
-  against its sources. Codebase maps use it for "this doc still matches the
-  code", which is what the old date-valued `verified` field meant.
+  against its sources. `by` is an actor (SPEC §7): `claude-code/<model>`,
+  `human:<handle>`, or `process:<id>`. Codebase maps use it for "this doc still
+  matches the code", which is what the old date-valued `verified` field meant.
 - `resource`, `tags`, `stale_after`, `usage_window` — optional. Set
   `stale_after` on codebase maps, which go stale the moment the code moves.
+
+OKF's optional `generated` field and `data/log.md` file are not used: Git
+history records what changed, when, and by whom.
 
 ### `stage` versus `status`
 
@@ -53,18 +54,13 @@ whenever you set `stage`, derive `status` from this table and set or clear it.
 Every other `stage` value means the document is current — omit `status`. `task`
 and the reference types never set it.
 
-## Reserved files
+## The index file
 
-`data/index.md` and `data/log.md` are OKF reserved filenames and are not concept
-documents — they carry no `type` and are checked by `okf-index.yaml` and
-`okf-log.yaml` instead.
-
-- `data/index.md` — the bundle-root index. Its only frontmatter is
-  `okf_version: "0.2"`. The body is `#` sections of link bullets, each bullet a
-  markdown link to a tracker followed by `-` and that document's `description`.
-  It lists no other document.
-- `data/log.md` — the update history. A title section over `## YYYY-MM-DD`
-  groups of bullets, newest first. The `ship` skill appends to it.
+`data/index.md` is an OKF reserved filename and not a concept document — it
+carries no `type` and is checked by `okf-index.yaml` instead. It is the
+bundle-root index. Its only frontmatter is `okf_version: "0.2"`. The body is `#`
+sections of link bullets, each bullet a markdown link to a tracker followed by
+`-` and that document's `description`. It lists no other document.
 
 ## Plans — `data/plans/YYYYMMDD-<slug>.md`
 
