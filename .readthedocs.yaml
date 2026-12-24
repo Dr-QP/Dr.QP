@@ -12,7 +12,7 @@ build:
     python: '3.14'
   apt_packages:
     - ffmpeg
-    # lgpio and pygame publish no wheel for this Python, so uv builds them.
+    # lgpio, numpy 1.x and pygame publish no wheel for this Python, so uv builds them.
     - build-essential
     - liblgpio-dev
     - libportmidi-dev
