@@ -46,6 +46,7 @@ Consumers use only this message, never a raw sensor topic:
   without tipping when touchdown adaptation is on. The result with it off is
   recorded for comparison.
 - Induced tilt on the balance board triggers the supervisor.
+- A test checks the fallback when contact data goes stale.
 - On hardware, a one-leg prototype is validated before all six legs. A rug drift
   test is recorded.
 

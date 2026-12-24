@@ -54,6 +54,8 @@ available. Consumers never hardcode a source.
 - A launch test walks 2 m out and back and spins 360°. Translation drift is
   below 10 % of the distance, and heading error is below 15°.
 - `odom → drqp/base_link` is published at 8 Hz or more.
+- A test checks that body-pose commands without stepping produce almost no
+  displacement.
 - Existing balance and movement tests stay green with the EKF running.
 
 ## Edge cases

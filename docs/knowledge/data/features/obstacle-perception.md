@@ -4,8 +4,8 @@ stage: proposed
 status: draft
 description: A live obstacle source for the Nav2 costmap, plus an on-robot stop reflex that does not need Nav2 (RM-10).
 sources:
-- id: roadmap
-  resource: docs/source/Dev/roadmap/index.md
+- id: spec
+  resource: https://github.com/Dr-QP/Dr.QP/blob/a96c13a/docs/agents/specs/roadmap/10-obstacle-perception.md
 ---
 
 # RM-10: Obstacle perception
@@ -46,6 +46,8 @@ map. This unblocks hardware navigation in [RM-06](autonomous-navigation.md).
 - A unit test on recorded frames finds a known obstacle, and an empty floor
   stays within a bounded false-positive rate.
 - The reflex stops the robot within one control cycle with Nav2 absent.
+- CPU and memory cost of detection and the stop reflex on the Pi is recorded
+  against the RM-01 baseline. Downscale or limit the rate to fit.
 - On hardware, range and latency are recorded, and the RM-06 hardware navigation
   criterion passes.
 

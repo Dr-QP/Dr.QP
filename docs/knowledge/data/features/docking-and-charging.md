@@ -4,8 +4,8 @@ stage: proposed
 status: draft
 description: The robot returns to its dock, aligns by AprilTag, confirms charging, and manages its own energy (RM-11).
 sources:
-- id: roadmap
-  resource: docs/source/Dev/roadmap/index.md
+- id: spec
+  resource: https://github.com/Dr-QP/Dr.QP/blob/a96c13a/docs/agents/specs/roadmap/11-docking-charging.md
 ---
 
 # RM-11: Docking and self-charging
@@ -42,6 +42,8 @@ engaged pose.
   `engaged`.
 - Holding the pose reports `charging`. Leaving it stops the report.
 - An injected low battery makes the robot dock without a command.
+- Launch tests cover failed approaches and a battery level that hovers at the
+  threshold.
 - Undocking returns the robot to normal `torque_on` operation.
 - On hardware, the docking success rate and charge current are recorded, and the
   contact and thermal checks are documented.

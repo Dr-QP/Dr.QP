@@ -55,6 +55,10 @@ independently.
   gait flourish, then returns to neutral.
 - A pick-up reflex reacts to the IMU lift signature and de-energizes the robot.
   It works without tracks A and B.
+- Simulation launch tests check that idle behaviors emit only body-pose
+  commands, that the pick-up reflex fires on an injected IMU profile and does
+  nothing when the robot is already de-energized, and that an emote returns to
+  neutral.
 
 ### Latency
 
@@ -81,4 +85,5 @@ reply within 4 s.
 - Track A: nothing.
 - Track B: [RM-04](camera.md), [RM-05](home-localization.md), and
   [RM-06](autonomous-navigation.md).
-- Track C: [RM-01](../backlog/baseline-and-hardening.md) for battery state.
+- Track C: [RM-01](../backlog/baseline-and-hardening.md) for battery state, and
+  [RM-06](autonomous-navigation.md) only for seeking the dock.

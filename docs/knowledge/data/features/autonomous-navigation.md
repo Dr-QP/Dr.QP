@@ -37,6 +37,7 @@ never a Nav2 fork.
   final pose within 0.20 m and 15°.
 - A goal directly beside the robot is reached with lateral velocity.
 - `robot.go_to("kitchen")` succeeds in simulation.
+- Launch tests cover the joystick, goal rejection, and kill switch cases below.
 - On hardware, a series of 20 or more runs is recorded, with a target of 80 %
   first-pass success.
 

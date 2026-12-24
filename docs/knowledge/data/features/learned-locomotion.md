@@ -58,6 +58,7 @@ is a runtime mode (`parametric` or `learned`) behind `/cmd_vel`.
 - Existing movement and balance-board launch tests pass in `learned` mode.
 - Switching modes in `torque_on` does not cause a fall.
 - Each supervisor trip condition is tested, including a killed policy process.
+- CI covers the model conversion and the runtime.
 - A hardware comparison table is committed.
 
 ## Edge cases
