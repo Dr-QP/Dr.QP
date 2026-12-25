@@ -34,9 +34,8 @@ These updates skip the wait:
 
 ## Why
 
-The checks cannot tell a bad release from a good one. Passing checks on a
-`mise.toml` bump do not show that the new tool works, because CI uses the
-development image's own copies.
+The checks cannot catch every bad release. On a `mise.toml` bump, CI runs the
+new tools only through what the hooks and workflows call.
 
 The 10-day rule uses `matchJsonata` on `version` and `newVersion`. Renovate does
 not know `newValue` when it filters releases by age, so a `matchNewValue` rule
