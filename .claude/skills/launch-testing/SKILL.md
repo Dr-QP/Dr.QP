@@ -26,6 +26,7 @@ the `drqp_launch_testing` helpers to recover per-process checking:
 ```python
 from drqp_launch_testing import assert_processes_exited_cleanly, track_process_exit_codes
 
+
 @launch_pytest.fixture(...)
 def launch_test_description():
     launch_description = build_my_launch_description()
@@ -52,15 +53,16 @@ The two correct patterns (and the traps to avoid) come straight from the matrix:
   SAME simulation. No separate shutdown function.
 
   ```python
-  @launch_pytest.fixture                      # function scope (default)
+  @launch_pytest.fixture  # function scope (default)
   def launch_test_description():
       ld = build_my_launch_description()
       return ld, track_process_exit_codes(ld)
 
+
   @pytest.mark.launch(fixture=launch_test_description)
   def test_node_behaviour(consumer, launch_test_description):
       consumer.do_checks()
-      yield                                   # simulation tears down here
+      yield  # simulation tears down here
       assert_processes_exited_cleanly(launch_test_description[1])
   ```
 
@@ -74,11 +76,16 @@ The two correct patterns (and the traps to avoid) come straight from the matrix:
       ld = build_my_launch_description()
       return ld, track_process_exit_codes(ld)
 
-  @pytest.mark.launch(fixture=launch_test_description)
-  def test_one(robot): robot.assert_a()
 
   @pytest.mark.launch(fixture=launch_test_description)
-  def test_two(robot): robot.assert_b()
+  def test_one(robot):
+      robot.assert_a()
+
+
+  @pytest.mark.launch(fixture=launch_test_description)
+  def test_two(robot):
+      robot.assert_b()
+
 
   @pytest.mark.launch(fixture=launch_test_description, shutdown=True)
   def test_processes_exit_cleanly(launch_test_description):

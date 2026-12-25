@@ -53,7 +53,7 @@ def main() -> int:
         rclpy.init()
         node = ExampleNode()
         rclpy.spin(node)
-    except (KeyboardInterrupt, ExternalShutdownException):
+    except KeyboardInterrupt, ExternalShutdownException:
         return 0
     finally:
         if node is not None:

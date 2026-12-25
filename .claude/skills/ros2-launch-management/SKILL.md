@@ -40,15 +40,17 @@ from launch_ros.actions import Node
 
 
 def generate_launch_description() -> LaunchDescription:
-    return LaunchDescription([
-        Node(
-            package='<package_name>',
-            executable='<node_executable>',
-            name='<node_name>',
-            output='screen',
-            parameters=[{'update_rate': 50.0}],
-        ),
-    ])
+    return LaunchDescription(
+        [
+            Node(
+                package='<package_name>',
+                executable='<node_executable>',
+                name='<node_name>',
+                output='screen',
+                parameters=[{'update_rate': 50.0}],
+            ),
+        ]
+    )
 ```
 
 Use a parameter YAML file when values vary by deployment. Resolve an installed
@@ -65,13 +67,15 @@ from launch_ros.actions import Node
 
 def generate_launch_description() -> LaunchDescription:
     params_file = Path(get_package_share_directory('<package_name>')) / 'config' / 'params.yaml'
-    return LaunchDescription([
-        Node(
-            package='<package_name>',
-            executable='<node_executable>',
-            parameters=[str(params_file)],
-        ),
-    ])
+    return LaunchDescription(
+        [
+            Node(
+                package='<package_name>',
+                executable='<node_executable>',
+                parameters=[str(params_file)],
+            ),
+        ]
+    )
 ```
 
 Install the files. For `ament_cmake`, install both directories:
@@ -86,7 +90,7 @@ For `ament_python`, include launch files in `setup.py` (and import `glob` and
 `os`):
 
 ```python
-data_files=[
+data_files = [
     ('share/ament_index/resource_index/packages', ['resource/' + package_name]),
     ('share/' + package_name, ['package.xml']),
     (os.path.join('share', package_name, 'launch'), glob('launch/*.launch.py')),
@@ -143,10 +147,14 @@ from launch.launch_description_sources import PythonLaunchDescriptionSource
 
 
 def generate_launch_description() -> LaunchDescription:
-    included_file = Path(get_package_share_directory('drqp_serial')) / 'launch' / 'driver.launch.py'
-    return LaunchDescription([
-        IncludeLaunchDescription(PythonLaunchDescriptionSource(str(included_file))),
-    ])
+    included_file = (
+        Path(get_package_share_directory('drqp_serial')) / 'launch' / 'driver.launch.py'
+    )
+    return LaunchDescription(
+        [
+            IncludeLaunchDescription(PythonLaunchDescriptionSource(str(included_file))),
+        ]
+    )
 ```
 
 Use event handlers only for local launch-process ordering or cleanup. For a
