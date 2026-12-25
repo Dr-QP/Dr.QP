@@ -45,6 +45,7 @@ jobs:
             - .pre-commit-config.yaml
             - devcontainer-compose-pins.yml
             - mise.toml
+            - mise.lock
             - .github/actions/setup-mise-tools/**
             - .github/workflows/validate-renovate-config.yml
 

@@ -1,5 +1,5 @@
 name: Setup mise tools
-description: Install the tools mise.toml declares and put them first on PATH
+description: Install the tools mise.toml and mise.lock declare and put them first on PATH
 
 runs:
   using: composite
@@ -20,12 +20,12 @@ runs:
         install: false
 
     # The binaries' own directories, not mise's shims: a shim finds no version outside
-    # the checkout. They come before the copies an image ships.
+    # the checkout.
     - name: Install the tools
       run:
         | # zizmor: ignore[github-env] the paths come from mise, not from an attacker
         export MISE_TRUSTED_CONFIG_PATHS="$PWD"
-        mise install --yes
+        mise install --locked --yes
         mise bin-paths >> "$GITHUB_PATH"
       env:
         GITHUB_TOKEN: ${{ github.token }}

@@ -1,5 +1,6 @@
-# Tools the `language: system` pre-commit hooks run. `mise install` installs them; CI does
-# that through .github/actions/setup-mise-tools. The dev image also ships its own copies.
+# Tools the `language: system` pre-commit hooks and the scripts run. The dev image carries
+# mise but none of these: scripts/install-toolchain installs them in the Dev Container, and
+# .github/actions/setup-mise-tools in CI. After an edit, run `mise lock` to refresh mise.lock.
 # `validate_agent_files` is not listed: its hook runs it through uv, from uv.lock.
 [tools]
 uv = "0.14.0"
@@ -7,4 +8,7 @@ bun = "1.5.0"
 gitleaks = "8.30.1"
 hadolint = "2.17.0"
 zizmor = "1.33.1"
+# Registers the Git hooks in the Dev Container. uv.lock pins the copy Renovate runs.
+pre-commit = "4.7.0"
+shellcheck = "0.11.0"
 "github:iwe-org/iwe" = { version = "0.41.0", version_prefix = "iwe-v" }

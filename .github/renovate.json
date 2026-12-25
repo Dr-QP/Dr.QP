@@ -53,6 +53,13 @@
       "matchManagers": ["mise"],
       "groupName": "mise tools",
       "separateMajorMinor": false
+    },
+    {
+      "description": "The uv image that ros-desktop.Dockerfile mounts for its Ansible step moves with the uv in mise.toml. It comes from Docker Hub because the release-age wait needs its push dates.",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["docker.io/astral/uv"],
+      "groupName": "mise tools",
+      "separateMajorMinor": false
     }
   ],
   "customManagers": [

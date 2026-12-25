@@ -4,8 +4,7 @@
 # In the development image this runs on top of
 # ghcr.io/plume-works/agentdev-devcontainer, which already provides the generic
 # environment: Ubuntu 26.04, the `dev` account, locale and timezone, bash/fish,
-# git, gh, bun, uv, pre-commit, the pinned linters, the agent CLIs, and Docker
-# under systemd. Only the ROS delta is built here, the C/C++ build toolchain
+# git, gh, mise, the agent CLIs, and Docker under systemd. Only the ROS delta is built here, the C/C++ build toolchain
 # and, with install_xpra_desktop, the Xpra desktop included.
 # The same playbook provisions a robot host directly.
 #
