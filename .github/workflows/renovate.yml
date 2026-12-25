@@ -47,6 +47,9 @@ jobs:
     concurrency:
       group: ${{ github.workflow }}
       cancel-in-progress: false
+      # By default a newer run replaces a waiting one. Only the daily run ignores the
+      # `schedule` window, so a push must not take its place.
+      queue: max
     runs-on: ${{ vars.AMD_ONLY == '1' && 'ubuntu-24.04' || 'ubuntu-24.04-arm' }}
     # The same digest as FROM_IMAGE in docker/ros/desktop/ros-desktop.Dockerfile;
     # Renovate's agentdev-devcontainer group moves every copy together.

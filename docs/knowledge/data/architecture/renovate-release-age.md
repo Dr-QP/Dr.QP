@@ -45,10 +45,11 @@ uv applies its own 3-day wait to `uv.lock`, through `exclude-newer` in
 `pyproject.toml`. It covers every package from PyPI, for Renovate and for a
 person who runs `uv lock`. Git and path sources are not affected.
 
-Renovate proposes new updates once a day, in its daily scheduled run, not on
-every push to `main`. The `lyrical-ros-desktop` and `agentdev-devcontainer`
-digests and security fixes come in any run. A person can take another update
-sooner through its checkbox on the Dependency Dashboard.
+Renovate proposes new updates once a day, in its daily scheduled run, and in any
+other run between 03:00 and 04:59 UTC. A push to `main` outside those hours does
+not propose them. The `lyrical-ros-desktop` and `agentdev-devcontainer` digests
+and security fixes come in any run. A person can take another update sooner
+through its checkbox on the Dependency Dashboard.
 
 ## Why
 
@@ -62,7 +63,8 @@ lets an `x.y.0` release through after the global 3 days.
 The bot also runs on every push to `main`, so without a window each merge can
 open and start CI for more pull requests. GitHub starts scheduled runs hours
 late, so the daily run ignores the window: `renovate.yml` sets `RENOVATE_FORCE`
-for it.
+for it. Waiting runs queue instead of replacing each other, so a push cannot
+take the place of the daily run.
 
 Renovate's default limit of two new pull requests an hour is off. With one run a
 day, it would be a limit of two a day.
