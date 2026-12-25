@@ -8,17 +8,7 @@
   "rebaseWhen": "auto",
   "postUpgradeTasks": {
     "commands": ["scripts/renovate-post-upgrade.sh"],
-    "executionMode": "branch",
-    "fileFilters": [
-      ".devcontainer/**",
-      "devcontainer-compose-pins.yml",
-      "docker/**",
-      ".github/actions/**",
-      ".github/workflows/**",
-      ".pre-commit-config.yaml",
-      "pyproject.toml",
-      "uv.lock"
-    ]
+    "executionMode": "branch"
   },
   "lockFileMaintenance": {
     "enabled": true

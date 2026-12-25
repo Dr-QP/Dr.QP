@@ -28,8 +28,34 @@ if [[ $count -eq 1 && -n "${STUB_PRECOMMIT_REWRITE:-}" ]]; then
   echo formatted > "$STUB_PRECOMMIT_REWRITE"
   exit 1
 fi
+if [[ "$*" == *" ${STUB_FORMATTER_REWRITES:-none} --all-files" && ! -e "$STUB_LOG.rewrote" ]]; then
+  touch "$STUB_LOG.rewrote"
+  exit 1
+fi
+if [[ "$*" == *--all-files ]]; then
+  exit "${STUB_FORMATTER_EXIT:-0}"
+fi
 exit "${STUB_PRECOMMIT_EXIT:-0}"
 """
+
+# `mise bin-paths` points at a directory whose `iwe` differs from the one on PATH.
+MISE_STUB = """#!/usr/bin/env bash
+set -euo pipefail
+printf 'mise %s trusted=%s\\n' "$*" "${MISE_TRUSTED_CONFIG_PATHS-<unset>}" >> "$STUB_LOG"
+if [[ $1 == bin-paths ]]; then
+  echo "$PWD/bin/bumped"
+  echo "$PWD/bin/other"
+fi
+"""
+IWE_STUB = """#!/usr/bin/env bash
+printf '%s iwe %s\\n' "$(basename "$(dirname "$0")")" "$*" >> "$STUB_LOG"
+"""
+
+PRE_COMMIT = 'uv run --frozen --only-group pre-commit pre-commit run'
+FORMATTER_CALLS = [
+    f'{PRE_COMMIT} {hook} --all-files'
+    for hook in ('clang-format', 'ruff-format', 'ruff', 'prettier')
+]
 
 
 @pytest.fixture
@@ -40,10 +66,17 @@ def repo() -> Iterator[Path]:
     (root / 'scripts').mkdir(parents=True)
     (root / 'bin').mkdir()
     shutil.copy(REPO_ROOT / SCRIPT, root / SCRIPT)
-    (root / 'bin' / 'uv').write_text(UV_STUB)
-    (root / 'bin' / 'uv').chmod(0o755)
+    (root / 'bin' / 'bumped').mkdir()
+    for name, stub in {
+        'uv': UV_STUB,
+        'mise': MISE_STUB,
+        'iwe': IWE_STUB,
+        'bumped/iwe': IWE_STUB,
+    }.items():
+        (root / 'bin' / name).write_text(stub)
+        (root / 'bin' / name).chmod(0o755)
     (root / '.gitignore').write_text('bin/\nstub.log*\n')
-    for path in ('pins.yml', 'gone.yml'):
+    for path in ('pins.yml', 'gone.yml', 'mise.toml', '.pre-commit-config.yaml'):
         (root / path).write_text('original\n')
     try:
         git(root, 'init', '--quiet', '--initial-branch=main')
@@ -157,3 +190,49 @@ def test_pre_commit_report_goes_to_stderr(repo: Path) -> None:
     assert result.returncode != 0
     assert 'pre-commit hook report' in result.stderr
     assert 'pre-commit hook report' not in result.stdout
+
+
+def test_a_hook_bump_reformats_the_whole_repository(repo: Path) -> None:
+    """A new hook version runs every formatter on every file, after the bumped files."""
+    (repo / '.pre-commit-config.yaml').write_text('bumped\n')
+
+    code, calls = run(repo)
+
+    assert code == 0
+    assert calls == [f'{PRE_COMMIT} --files .pre-commit-config.yaml', *FORMATTER_CALLS]
+
+
+def test_a_tool_bump_formats_with_the_bumped_tools(repo: Path) -> None:
+    """A mise.toml bump installs its tools first, and iwe runs from their directory."""
+    (repo / 'mise.toml').write_text('bumped\n')
+
+    code, calls = run(repo)
+
+    assert code == 0
+    assert calls == [
+        f'mise install --yes trusted={repo}',
+        f'mise bin-paths trusted={repo}',
+        f'{PRE_COMMIT} --files mise.toml',
+        *FORMATTER_CALLS,
+        'bumped iwe normalize',
+    ]
+
+
+def test_a_formatter_still_failing_on_the_second_pass_fails(repo: Path) -> None:
+    """A repository-wide formatter that fails twice fails the task."""
+    (repo / '.pre-commit-config.yaml').write_text('bumped\n')
+
+    code, _ = run(repo, STUB_FORMATTER_EXIT='1')
+
+    assert code != 0
+
+
+def test_a_formatter_rewrite_passes_on_the_second_pass(repo: Path) -> None:
+    """A formatter that rewrites files runs again, and the later formatters still run."""
+    (repo / '.pre-commit-config.yaml').write_text('bumped\n')
+
+    code, calls = run(repo, STUB_FORMATTER_REWRITES='ruff-format')
+
+    clang_format, ruff_format, *later = FORMATTER_CALLS
+    assert code == 0
+    assert calls[1:] == [clang_format, ruff_format, ruff_format, *later]
