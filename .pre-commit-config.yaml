@@ -76,7 +76,7 @@ repos:
       # Bun cannot load Renovate's re2 addon, so Renovate uses native RegExp.
       - id: renovate-config-validator
         name: renovate-config-validator
-        entry: env RENOVATE_X_IGNORE_RE2=true bunx --package renovate@45.51.3 renovate-config-validator --no-global --strict
+        entry: env RENOVATE_X_IGNORE_RE2=true bunx --package renovate@45.51.4 renovate-config-validator --no-global --strict
         language: system
         files: '^\.github/renovate\.json$'
 
