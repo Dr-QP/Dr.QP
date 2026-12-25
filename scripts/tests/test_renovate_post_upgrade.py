@@ -28,6 +28,10 @@ if [[ $count -eq 1 && -n "${STUB_PRECOMMIT_REWRITE:-}" ]]; then
   echo formatted > "$STUB_PRECOMMIT_REWRITE"
   exit 1
 fi
+if [[ "$*" == *" ${STUB_FORMATTER_REWRITES:-none} --all-files" && ! -e "$STUB_LOG.rewrote" ]]; then
+  touch "$STUB_LOG.rewrote"
+  exit 1
+fi
 if [[ "$*" == *--all-files ]]; then
   exit "${STUB_FORMATTER_EXIT:-0}"
 fi
@@ -221,3 +225,14 @@ def test_a_formatter_still_failing_on_the_second_pass_fails(repo: Path) -> None:
     code, _ = run(repo, STUB_FORMATTER_EXIT='1')
 
     assert code != 0
+
+
+def test_a_formatter_rewrite_passes_on_the_second_pass(repo: Path) -> None:
+    """A formatter that rewrites files runs again, and the later formatters still run."""
+    (repo / '.pre-commit-config.yaml').write_text('bumped\n')
+
+    code, calls = run(repo, STUB_FORMATTER_REWRITES='ruff-format')
+
+    clang_format, ruff_format, *later = FORMATTER_CALLS
+    assert code == 0
+    assert calls[1:] == [clang_format, ruff_format, ruff_format, *later]
