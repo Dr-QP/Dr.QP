@@ -55,7 +55,7 @@ jobs:
     # the dev image ships. The validator itself comes from uv.lock, not the image.
     runs-on: ${{ vars.AMD_ONLY == '1' && 'ubuntu-24.04' || 'ubuntu-24.04-arm' }}
     container:
-      image: ghcr.io/dr-qp/lyrical-ros-desktop:edge@sha256:87a8b9dab154817533c850a0efada13ecdb79ee2fdfa20b328211b904011df7f
+      image: ghcr.io/dr-qp/lyrical-ros-desktop:edge@sha256:6e844e349de331609dc6199746f3b8813307020b4f80e2da1d67c91b3d31943e
     needs: paths-filter
     permissions:
       contents: read
