@@ -66,8 +66,8 @@ a1_16_hardware_interface::ServoPtr a1_16_hardware_interface::makeServo(uint8_t i
 hardware_interface::CallbackReturn a1_16_hardware_interface::on_init(
   const hardware_interface::HardwareComponentInterfaceParams& params)
 {
-  if (auto status = hardware_interface::SystemInterface::on_init(params);
-      status != hardware_interface::CallbackReturn::SUCCESS) {
+  const auto status = hardware_interface::SystemInterface::on_init(params);
+  if (status != hardware_interface::CallbackReturn::SUCCESS) {
     RCLCPP_FATAL(get_logger(), "Failed to initialize hardware interface.");
     return status;
   }
