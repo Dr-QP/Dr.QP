@@ -1,13 +1,12 @@
 ---
 type: bug
+stage: done
 description: CI checks C++ formatting with two clang-format versions, so code that one version reformats can fail the other.
 sources:
 - id: pre-commit-config
   resource: .pre-commit-config.yaml
 - id: lint-common
   resource: packages/runtime/drqp_lint_common/package.xml
-- id: dockerfile
-  resource: docker/ros/desktop/ros-desktop.Dockerfile
 - id: pr-761
   resource: https://github.com/Dr-QP/Dr.QP/pull/761
 ---
@@ -33,15 +32,14 @@ The pre-commit hook pins its own clang-format, which Renovate moves. The
 
 ## Fix
 
-Unfixed. `a1_16_hardware_interface.cpp` declares the variable before the `if`, a
-form both versions format the same way. A lasting fix is to keep only one check:
-drop `ament_cmake_clang_format` from `drqp_lint_common`, because the pre-commit
-job already checks the same files.
+`drqp_lint_common` no longer depends on `ament_cmake_clang_format`, so the
+pre-commit hook is the only C++ format check. CI runs it on every C++ file
+outside the `exclude` pattern of `.pre-commit-config.yaml`.
 
 ## Key references
 
 Verified anchor points (line numbers as of 2026-12-25):
 
 - `.pre-commit-config.yaml:19` — clang-format hook
-- `packages/runtime/drqp_lint_common/package.xml:16` — second check
-- `docker/ros/desktop/ros-desktop.Dockerfile:18` — dev image version
+- `.github/workflows/primary-checks.yml:49` — runs every hook on every file
+- `packages/runtime/drqp_lint_common/package.xml:16` — removed dependency
