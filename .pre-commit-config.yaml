@@ -97,7 +97,7 @@ repos:
       # .prettierignore still applies. After notebooks-format, so Prettier sees its output.
       - id: prettier
         name: prettier
-        entry: bunx prettier@3.8.1 --write --ignore-unknown
+        entry: bunx prettier@3.10.3 --write --ignore-unknown
         language: system
         files: '\.(md|markdown|ya?ml|json|jsonc)$'
 
