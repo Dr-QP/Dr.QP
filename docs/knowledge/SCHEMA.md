@@ -66,7 +66,7 @@ sections of link bullets, each bullet a markdown link to a tracker followed by
 
 Implementation plans, migrations, and design proposals.
 
-``` yaml
+```yaml
 ---
 type: plan # required
 stage: done # done | cancelled — omit while active/pending
@@ -91,7 +91,7 @@ Body: `## Context`, `## Approach`, `## Implementation Steps` (`### Task N`,
 
 Feature design documents; the stage carries the whole lifecycle.
 
-``` yaml
+```yaml
 ---
 type: feature # required
 stage: implemented # proposed | accepted | implemented | deprecated | cancelled — required
@@ -104,7 +104,7 @@ Body: `## Purpose`, `## Behaviour`, `## Edge cases`, `## Open questions`.
 
 Bug reports and investigations. H1 starts with `Bug:`.
 
-``` yaml
+```yaml
 ---
 type: bug # required
 stage: done # done | cancelled — omit while open
@@ -118,7 +118,7 @@ Body: `## Symptom`, `## Reproduction`, `## Root cause`, `## Fix`,
 
 One page per version; `unreleased.md` accumulates until a release is cut.
 
-``` yaml
+```yaml
 ---
 type: release # required
 version: 0.1.0 # required; the accumulator page uses "unreleased"
@@ -135,7 +135,7 @@ behavior in this one, belongs under `## Changed` rather than `## Added`.
 
 Atomic prioritized work items waiting to become plans.
 
-``` yaml
+```yaml
 ---
 type: task # required
 stage: planned # planned | done — required
@@ -153,7 +153,7 @@ component's key mirrors its source path with wrapper segments elided
 (`crates/liwe/src/graph` → `data/codebase/crates/liwe/graph`). Their extra
 fields are provenance, not lifecycle.
 
-``` yaml
+```yaml
 ---
 type: codebase # required
 source: src/timer # required; one path, or a list of paths (first is primary)

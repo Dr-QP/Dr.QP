@@ -61,7 +61,7 @@ Unfixed. The options, in order of preference:
 - **Harden `main()`.** Catch `KeyboardInterrupt` and `ExternalShutdownException`
   in the teardown path as well, so a late SIGINT ends the process with code 0.
   To test it first, send SIGINT to the node during teardown and assert exit code
-  0\.
+  0.
 - **Ignore it in the check.** Add `drqp_joystick_translator` to
   `DEFAULT_SHUTDOWN_KILLED_PROCESSES`. This is cheap, but it hides a real
   teardown defect.

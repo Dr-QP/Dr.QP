@@ -185,7 +185,7 @@ know:
 
 ## iwe CLI cheatsheet
 
-``` bash
+```bash
 iwe retrieve -k data/spec/timer                                  # read a doc
 iwe find --fuzzy timer -f keys                                   # fuzzy title+key match
 iwe find --lexical "session log storage" -f keys                 # full-text ranking
