@@ -4,6 +4,8 @@ description: Why Renovate waits 3 days before it merges a release, 10 days for a
 sources:
 - id: config
   resource: .github/renovate.json
+- id: origin
+  resource: https://github.com/plume-works/images/blob/main/docs/adr/0019-renovate-release-wait.md
 - id: upstream
   resource: https://github.com/plume-works/agent-devcontainer/pull/1108
 ---
@@ -16,7 +18,8 @@ Renovate merges an update on its own once the required checks pass, but only
 when the release is old enough:
 
 - **3 days** for a release, bug fix releases included.
-- **10 days** for an `x.y.0` release, since those usually have the most bugs.
+- **10 days** for an `x.y.0` release, since those usually have the most bugs. A
+  version of another shape, such as `v2.7` or `v0.12.0.1`, waits 3 days.
 
 While an `x.y.0` release waits, Renovate proposes the newest older release that
 has passed its own wait, if there is one.
