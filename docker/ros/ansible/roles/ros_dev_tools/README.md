@@ -7,7 +7,7 @@ packages link against.
 
 This role is deliberately only the **delta** over the base image
 (`ghcr.io/plume-works/agentdev-devcontainer`). That image ships git, uv, bun,
-pre-commit, the pinned linters and a Kitware CMake, but no compiler. Before
+pre-commit and the pinned linters, but no compiler, CMake or Ninja. Before
 adding a package here, check that the base image does not already provide it: a
 duplicate installs fine but hides drift between the two.
 
