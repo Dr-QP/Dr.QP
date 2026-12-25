@@ -18,7 +18,7 @@ sources:
 Dr.QP's runtime is a layered teleop pipeline. Each layer is a separate ROS 2
 package, and the layers talk only through topics and actions.
 
-``` text
+```text
 DualSense ─/joy─▶ joystick_translator ─/robot/movement_command─▶ drqp_brain
    (drqp_joy)          │                                         │ WalkController
                        └─/robot_event─▶ drqp_robot_state         │ + ParametricGaitGenerator

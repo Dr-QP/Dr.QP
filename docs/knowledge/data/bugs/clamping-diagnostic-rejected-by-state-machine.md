@@ -22,7 +22,7 @@ ERROR level. The lifecycle state is unaffected.
 
 Confirmed with `python-statemachine` 3.2.1 on 2026-09-26:
 
-``` python
+```python
 RobotStateMachine().send('locomotion_clamping_persistent:left_front')
 # statemachine.exceptions.TransitionNotAllowed
 ```

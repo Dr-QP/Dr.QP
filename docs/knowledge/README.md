@@ -28,7 +28,7 @@ live in frontmatter, and conformance is checked in CI on every commit.
 2. **Install [IWE](https://iwe.md)** — the CLI that gives the graph its queries,
    renames, and validation:
 
-   ``` bash
+   ```bash
    brew install iwe-org/iwe/iwe
    ```
 
@@ -58,7 +58,7 @@ or the next agent — picks up exactly where this one stopped.
 
 Ask questions against the graph instead of re-reading the codebase:
 
-``` bash
+```bash
 iwe find --filter '{type: plan, stage: done}' -f keys                # what shipped
 iwe find --references data/spec/timer -f keys                        # what depends on this spec
 iwe retrieve -k data/plans/mvp --expand-includes 1                   # a milestone and its plans
