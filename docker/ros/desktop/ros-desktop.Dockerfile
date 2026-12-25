@@ -6,7 +6,7 @@
 # engine, the agent CLIs, and the Dev Container lifecycle commands, which its
 # `devcontainer.metadata` label declares. This image adds ROS, the C/C++ toolchain, and the
 # Xpra desktop (Xpra, Mesa, Xvfb, VirtualGL) that serves the ROS GUI tools.
-ARG FROM_IMAGE=ghcr.io/plume-works/agentdev-devcontainer:edge@sha256:f4132c405f6b53da93ff79fd20777e6d0224e5be2fc06b6ed361c37fd172b8dc
+ARG FROM_IMAGE=ghcr.io/plume-works/agentdev-devcontainer:edge@sha256:c51c3d61dac19286cc11a7e754b9e75b3a0c20467a3b14ea1c299d5208b92d85
 
 FROM $FROM_IMAGE
 
