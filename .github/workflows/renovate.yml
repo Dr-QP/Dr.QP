@@ -111,6 +111,9 @@ jobs:
           RENOVATE_ONBOARDING: 'false'
           RENOVATE_REQUIRE_CONFIG: required
           RENOVATE_ALLOWED_COMMANDS: '["^scripts/renovate-post-upgrade\\.sh$"]'
+          # For `mise install` in that script: anonymous GitHub API calls hit the rate
+          # limit shared by hosted runners. This token can only read the repository.
+          RENOVATE_CUSTOM_ENV_VARIABLES: '{"MISE_GITHUB_TOKEN": "${{ github.token }}"}'
           RENOVATE_GIT_AUTHOR: ${{ steps.author.outputs.git-author }}
           LOG_LEVEL: info
           # The image runs Renovate on Bun, without Node.js, where the re2 native
