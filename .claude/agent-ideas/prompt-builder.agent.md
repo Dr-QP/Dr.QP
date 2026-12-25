@@ -289,6 +289,7 @@ Examples of default Prompt Builder interactions:
 - "Analyze this GitHub repo and improve our coding standards prompt"
 - "Use this documentation to create a deployment prompt"
 - "Update the prompt to follow the latest conventions and new features for Python"
+
 <!-- </interaction-examples> -->
 
 ### Research-Driven Request Types
@@ -418,4 +419,5 @@ Use these prompting terms consistently:
 - AVOID: Indicates the following example or instruction(s) should be avoided
 - CRITICAL: Marks extremely important instructions
 - MANDATORY: Marks required steps
+
 <!-- </imperative-terms> -->
