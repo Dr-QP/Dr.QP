@@ -1,11 +1,10 @@
 ---
 type: bug
+stage: done
 description: Every Renovate workflow run ends in failure after finishing its work, because Bun reports a Node.js version below the range Renovate supports.
 sources:
 - id: renovate-workflow
   resource: .github/workflows/renovate.yml
-- id: mise
-  resource: mise.toml
 - id: renovate-run
   resource: https://github.com/Dr-QP/Dr.QP/actions/runs/51673399663
 ---
@@ -31,12 +30,13 @@ error, and any logged error makes it exit non-zero.
 
 ## Fix
 
-Unfixed. Run Renovate on a supported Node.js, or move to a Bun release that
-reports at least v26.13.1.
+The workflow installs a supported Node.js with `actions/setup-node`, and `bunx`
+runs Renovate on it. Node.js is not in `mise.toml`: Node.js 26 needs
+`libatomic`, so `mise install` would fail on hosts without that library.
 
 ## Key references
 
 Verified anchor points (line numbers as of 2026-12-25):
 
-- `.github/workflows/renovate.yml:122` — `Run Renovate` command
-- `mise.toml:6` — Bun version
+- `.github/workflows/renovate.yml:67` — `Setup Node.js` step
+- `.github/workflows/renovate.yml:129` — `Run Renovate` command
