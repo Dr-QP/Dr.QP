@@ -1,7 +1,8 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:recommended", ":enablePreCommit"],
-  "description": "Every update automerges once the required checks on main pass, major versions and security fixes included. packageRules only group updates.",
+  "description": "Every update automerges once the required checks on main pass, major versions and security fixes included. A release first waits 3 days, or 10 days when it is an x.y.0 release; security fixes do not wait, except Python packages, which uv holds for 3 days (docs/knowledge/data/architecture/renovate-release-age.md).",
+  "minimumReleaseAge": "3 days",
   "automerge": true,
   "automergeType": "pr",
   "platformAutomerge": true,
@@ -11,23 +12,41 @@
     "executionMode": "branch"
   },
   "lockFileMaintenance": {
-    "enabled": true
+    "description": "A lock file refresh has no release timestamp, so a release-age wait would keep its stability check pending forever.",
+    "enabled": true,
+    "minimumReleaseAge": null
   },
   "docker-compose": {
     "managerFilePatterns": ["/(^|/)devcontainer-compose-pins\\.ya?ml$/"]
   },
   "packageRules": [
     {
+      "description": "An x.y.0 release waits 10 days instead of 3. Renovate knows only `version` when it picks a release, and only `newVersion` when it sets the branch's stability check, so `matchNewValue` would let the release through. The pattern also matches a `v` prefix.",
+      "matchJsonata": [
+        "$contains(version, /(^|[^0-9.])\\d+\\.\\d+\\.0($|[^0-9.])/)",
+        "$contains(newVersion, /(^|[^0-9.])\\d+\\.\\d+\\.0($|[^0-9.])/)"
+      ],
+      "minimumReleaseAge": "10 days"
+    },
+    {
       "description": "lyrical-ros-desktop is built by this repository's own pipeline. It is digest-pinned in devcontainer-compose-pins.yml at the repository root and in the container jobs of the codeql, primary-checks and validate-agent-files workflows; the group moves every copy in one pull request. None of those files is in the `ros` path filter in .github/actions/paths-filter/action.yml (which matches .devcontainer/** and docker/**, not .github/workflows/**), so merging a bump cannot retrigger the build that produced the digest and bump itself again. That is what makes automerge safe here.",
       "matchDatasources": ["docker"],
       "matchPackageNames": ["ghcr.io/dr-qp/lyrical-ros-desktop"],
-      "groupName": "lyrical-ros-desktop"
+      "groupName": "lyrical-ros-desktop",
+      "minimumReleaseAge": null
     },
     {
       "description": "The dev image is built FROM this one, digest-pinned in docker/ros/desktop/ros-desktop.Dockerfile, so a bump here is what rebuilds lyrical-ros-desktop against a newer upstream base. The pin sits inside the `ros` path filter on purpose, so merging the bump runs that build; no loop is possible because this repository does not build agentdev-devcontainer. Automerge after green CI: the rebuilt lyrical-ros-desktop image itself is what verifies the new base. Workflow jobs that run in agentdev-devcontainer (renovate.yml, validate-renovate-config.yml) pin the same digest, and the group moves every reference in one pull request.",
       "matchDatasources": ["docker"],
       "matchPackageNames": ["ghcr.io/plume-works/agentdev-devcontainer"],
-      "groupName": "agentdev-devcontainer"
+      "groupName": "agentdev-devcontainer",
+      "minimumReleaseAge": null
+    },
+    {
+      "description": "ai-responder.yml pins a commit on the main branch of plume-works/quill-gha. Renovate gets no timestamp for that commit, so a release-age wait would keep the update pending forever.",
+      "matchDatasources": ["github-digest"],
+      "matchPackageNames": ["plume-works/quill-gha"],
+      "minimumReleaseAge": null
     },
     {
       "description": "Every mise.toml tool moves in one pull request, major versions included.",

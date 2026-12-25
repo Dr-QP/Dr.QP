@@ -59,6 +59,11 @@ notebooks = [
 [tool.uv]
 package = false
 default-groups = ["dev", "docs"]
+# The same wait as minimumReleaseAge in .github/renovate.json, which does not reach the
+# packages lock file maintenance picks. It also holds security fixes. To take one sooner, add
+#   exclude-newer-package = { <name> = false }
+# and remove it once the release is 3 days old: removed earlier, uv moves the package back.
+exclude-newer = "3 days"
 
 [tool.pytest.ini_options]
 # Workspace-level suites only. ROS package tests run through colcon, not a bare
