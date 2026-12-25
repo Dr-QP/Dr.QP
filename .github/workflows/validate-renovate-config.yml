@@ -56,7 +56,7 @@ jobs:
     # The same digest as FROM_IMAGE in docker/ros/desktop/ros-desktop.Dockerfile, so
     # a digest bump runs this check inside the new image.
     container:
-      image: ghcr.io/plume-works/agentdev-devcontainer:edge@sha256:f4132c405f6b53da93ff79fd20777e6d0224e5be2fc06b6ed361c37fd172b8dc
+      image: ghcr.io/plume-works/agentdev-devcontainer:edge@sha256:c51c3d61dac19286cc11a7e754b9e75b3a0c20467a3b14ea1c299d5208b92d85
     timeout-minutes: 15
     steps:
       - name: Checkout repository
