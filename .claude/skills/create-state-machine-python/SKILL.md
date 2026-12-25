@@ -36,7 +36,7 @@ domain states activate or deactivate a ROS lifecycle node.
 Use the library name declared by the package:
 
 ```python
-install_requires=['python-statemachine>=2.5.0']
+install_requires = ['python-statemachine>=2.5.0']
 ```
 
 Add it only when the package does not already declare the dependency. Do not

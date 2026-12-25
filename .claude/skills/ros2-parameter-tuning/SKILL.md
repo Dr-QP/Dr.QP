@@ -48,7 +48,7 @@ For `ament_python`, include the files in `setup.py`:
 ```python
 from glob import glob
 
-data_files=[
+data_files = [
     ('share/ament_index/resource_index/packages', ['resource/<package_name>']),
     ('share/<package_name>', ['package.xml']),
     ('share/<package_name>/config', glob('config/*.yaml')),
@@ -70,11 +70,7 @@ from pathlib import Path
 
 from ament_index_python.packages import get_package_share_directory
 
-params_file = (
-    Path(get_package_share_directory('<package_name>'))
-    / 'config'
-    / 'params.yaml'
-)
+params_file = Path(get_package_share_directory('<package_name>')) / 'config' / 'params.yaml'
 node = Node(
     package='<package_name>',
     executable='<node_name>',
@@ -180,15 +176,12 @@ class Controller(Node):
         self.max_velocity = self.get_parameter('max_velocity').value
         self.add_on_set_parameters_callback(self._validate_and_apply)
 
-    def _validate_and_apply(
-        self, parameters: list[Parameter]
-    ) -> SetParametersResult:
+    def _validate_and_apply(self, parameters: list[Parameter]) -> SetParametersResult:
         candidate = self.max_velocity
         for parameter in parameters:
             if parameter.name == 'max_velocity':
                 is_valid = (
-                    parameter.type_ == Parameter.Type.DOUBLE
-                    and 0.0 < parameter.value <= 3.0
+                    parameter.type_ == Parameter.Type.DOUBLE and 0.0 < parameter.value <= 3.0
                 )
                 if not is_valid:
                     return SetParametersResult(
