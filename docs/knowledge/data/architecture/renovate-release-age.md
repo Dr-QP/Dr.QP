@@ -51,6 +51,9 @@ not propose them. The `lyrical-ros-desktop` and `agentdev-devcontainer` digests
 and security fixes come in any run. A person can take another update sooner
 through its checkbox on the Dependency Dashboard.
 
+Lock file maintenance is the exception: outside the daily run it keeps
+Renovate's own schedule, before 04:00 UTC on Monday.
+
 ## Why
 
 The checks cannot catch every bad release. On a `mise.toml` bump, CI runs the
