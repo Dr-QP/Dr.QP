@@ -1,7 +1,7 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:recommended", ":enablePreCommit"],
-  "description": "Every update automerges once the required checks on main pass, major versions and security fixes included. A release first waits 3 days, or 10 days when it is an x.y.0 release; security fixes do not wait (docs/knowledge/data/architecture/renovate-release-age.md).",
+  "description": "Every update automerges once the required checks on main pass, major versions and security fixes included. A release first waits 3 days, or 10 days when it is an x.y.0 release; security fixes do not wait, except Python packages, which uv holds for 3 days (docs/knowledge/data/architecture/renovate-release-age.md).",
   "minimumReleaseAge": "3 days",
   "automerge": true,
   "automergeType": "pr",
