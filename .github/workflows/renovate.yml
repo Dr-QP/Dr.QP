@@ -62,6 +62,13 @@ jobs:
       - name: Setup mise tools
         uses: ./.github/actions/setup-mise-tools
 
+      # bunx runs Renovate on the Node.js on PATH, and on Bun when there is none. Bun reports
+      # a Node.js version Renovate does not support, which makes every run exit 1.
+      - name: Setup Node.js
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 26.15.1
+
       # The renovate-config-validator hook's bunx pin is the Renovate release, so hook,
       # validation workflow, and bot share one pin.
       - name: Read the Renovate version
@@ -116,7 +123,7 @@ jobs:
           RENOVATE_CUSTOM_ENV_VARIABLES: '{"MISE_GITHUB_TOKEN": "${{ github.token }}"}'
           RENOVATE_GIT_AUTHOR: ${{ steps.author.outputs.git-author }}
           LOG_LEVEL: info
-          # The image runs Renovate on Bun, without Node.js, where the re2 native
-          # module does not load; Renovate then uses the JavaScript RegExp engine.
+          # bunx does not install the optional re2 native module; Renovate then uses the
+          # JavaScript RegExp engine.
           RENOVATE_X_IGNORE_RE2: 'true'
         run: bunx --package "renovate@${RENOVATE_VERSION}" renovate
