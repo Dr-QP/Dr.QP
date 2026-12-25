@@ -3,10 +3,10 @@
 #
 # This is the delta over the base image, ghcr.io/plume-works/agentdev-devcontainer,
 # which already provides git, git-lfs, gh, jq, uv, bun, pre-commit, shellcheck,
-# zizmor, iwe, ninja, a Kitware CMake in /usr/local/bin, ffmpeg, btop, tmux, and
-# the python3-argcomplete/pip/setuptools/venv set. It ships no compiler, so the
-# C/C++ build toolchain is installed here. Keep this list to packages the base
-# image does not provide: a duplicate installs fine but hides drift.
+# zizmor, iwe, ffmpeg, btop, tmux, and the python3-argcomplete/pip/setuptools/venv
+# set. It ships no compiler, CMake, or Ninja, so the C/C++ build toolchain is
+# installed here. Keep this list to packages the base image does not provide: a
+# duplicate installs fine but hides drift.
 #
 # liblgpio-dev, swig, and the SDL2 extension libraries are there for Python
 # packages that publish no wheel for the image's Python: `uv sync` and
@@ -27,6 +27,7 @@
   ansible.builtin.apt:
     name:
       - build-essential
+      - cmake
       - lcov
       - libasio-dev
       - libbullet-dev
@@ -37,6 +38,7 @@
       - libsdl2-mixer-dev
       - libsdl2-ttf-dev
       - libtinyxml2-dev
+      - ninja-build
       - pkg-config
       - python3-colcon-cmake
       - python3-colcon-common-extensions
