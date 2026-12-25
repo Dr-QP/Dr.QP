@@ -1,7 +1,9 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:recommended", ":enablePreCommit"],
-  "description": "Every update automerges once the required checks on main pass, major versions and security fixes included. A release first waits 3 days, or 10 days when it is an x.y.0 release; security fixes do not wait, except Python packages, which uv holds for 3 days (docs/knowledge/data/architecture/renovate-release-age.md).",
+  "description": "Every update automerges once the required checks on main pass, major versions and security fixes included. A release first waits 3 days, or 10 days when it is an x.y.0 release; security fixes do not wait, except Python packages, which uv holds for 3 days. New updates come once a day: renovate.yml opens the schedule for its daily run, and the hourly limit is off because it would allow that run only two new pull requests (docs/knowledge/data/architecture/renovate-release-age.md).",
+  "schedule": ["* 3-4 * * *"],
+  "prHourlyLimit": 0,
   "minimumReleaseAge": "3 days",
   "automerge": true,
   "automergeType": "pr",
@@ -33,6 +35,7 @@
       "matchDatasources": ["docker"],
       "matchPackageNames": ["ghcr.io/dr-qp/lyrical-ros-desktop"],
       "groupName": "lyrical-ros-desktop",
+      "schedule": ["at any time"],
       "minimumReleaseAge": null
     },
     {
@@ -40,6 +43,7 @@
       "matchDatasources": ["docker"],
       "matchPackageNames": ["ghcr.io/plume-works/agentdev-devcontainer"],
       "groupName": "agentdev-devcontainer",
+      "schedule": ["at any time"],
       "minimumReleaseAge": null
     },
     {

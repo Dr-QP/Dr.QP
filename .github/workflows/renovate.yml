@@ -126,4 +126,8 @@ jobs:
           # bunx does not install the optional re2 native module; Renovate then uses the
           # JavaScript RegExp engine.
           RENOVATE_X_IGNORE_RE2: 'true'
+          # GitHub starts scheduled runs hours late, so the daily run ignores the
+          # `schedule` window. The window still limits every other run.
+          RENOVATE_FORCE: >-
+            ${{ github.event_name == 'schedule' && '{"schedule":["at any time"]}' || '{}' }}
         run: bunx --package "renovate@${RENOVATE_VERSION}" renovate
