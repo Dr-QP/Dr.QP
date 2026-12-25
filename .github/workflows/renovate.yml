@@ -59,6 +59,9 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Setup mise tools
+        uses: ./.github/actions/setup-mise-tools
+
       # The renovate-config-validator hook's bunx pin is the Renovate release, so hook,
       # validation workflow, and bot share one pin.
       - name: Read the Renovate version

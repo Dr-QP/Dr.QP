@@ -44,6 +44,8 @@ jobs:
             - .github/renovate.json
             - .pre-commit-config.yaml
             - devcontainer-compose-pins.yml
+            - mise.toml
+            - .github/actions/setup-mise-tools/**
             - .github/workflows/validate-renovate-config.yml
 
   validate:
@@ -61,6 +63,9 @@ jobs:
         uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
+
+      - name: Setup mise tools
+        uses: ./.github/actions/setup-mise-tools
 
       # The hook's bunx pin is the Renovate release the bot runs. --no-global rejects
       # global-only options, which renovate.yml passes through the environment instead.

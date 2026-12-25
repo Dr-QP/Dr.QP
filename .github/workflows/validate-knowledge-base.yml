@@ -12,9 +12,6 @@ concurrency:
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
-  # Pinned to the iwe the dev image ships, so CI and the devcontainer read
-  # .iwe/config.toml with one schema. Move this pin when the base image moves.
-  IWE_VERSION: 0.34.0
 
 jobs:
   paths-filter:
@@ -40,6 +37,8 @@ jobs:
           extra-filter: |
             - docs/knowledge/**
             - .iwe/**
+            - mise.toml
+            - .github/actions/setup-mise-tools/**
             - .github/workflows/validate-knowledge-base.yml
             - .github/actions/log-debug-stats/**
 
@@ -64,16 +63,8 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Cache the iwe binary
-        id: cache-iwe
-        uses: actions/cache@v6
-        with:
-          path: ~/.cargo/bin/iwe
-          key: iwe-${{ runner.os }}-${{ env.IWE_VERSION }}
-
-      - name: Install iwe
-        if: steps.cache-iwe.outputs.cache-hit != 'true'
-        run: cargo install iwe --locked --version "$IWE_VERSION"
+      - name: Setup mise tools
+        uses: ./.github/actions/setup-mise-tools
 
       - name: Validate every document against its schemas
         run: iwe schema validate

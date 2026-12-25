@@ -23,7 +23,6 @@ jobs:
   pre-commit:
     name: pre-commit
     runs-on: ${{ vars.AMD_ONLY == '1' && 'ubuntu-24.04' || 'ubuntu-24.04-arm' }}
-    # The `language: system` hooks run the tools this image ships.
     container:
       image: ghcr.io/dr-qp/lyrical-ros-desktop:edge@sha256:87a8b9dab154817533c850a0efada13ecdb79ee2fdfa20b328211b904011df7f
     permissions:
@@ -41,6 +40,10 @@ jobs:
 
       - name: Setup Python venv
         uses: ./.github/actions/setup-python-venv
+
+      # After the venv, so the hooks run mise.toml's uv: this job is what tests a bump.
+      - name: Setup mise tools
+        uses: ./.github/actions/setup-mise-tools
 
       - name: Run every hook on every file
         run: pre-commit run --all-files --show-diff-on-failure
