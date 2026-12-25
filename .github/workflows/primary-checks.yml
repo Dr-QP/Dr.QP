@@ -24,7 +24,7 @@ jobs:
     name: pre-commit
     runs-on: ${{ vars.AMD_ONLY == '1' && 'ubuntu-24.04' || 'ubuntu-24.04-arm' }}
     container:
-      image: ghcr.io/dr-qp/lyrical-ros-desktop:edge@sha256:51a88b24d09b78e6a3efb71ab8601aaee6f9d88dcbdd890dce6021efc8282ca4
+      image: ghcr.io/dr-qp/lyrical-ros-desktop:edge@sha256:e8f1505bc7d19846806d17913d01be7e58d1a7017e4e0690e842a49d0cf873d2
     permissions:
       contents: read
     timeout-minutes: 30
