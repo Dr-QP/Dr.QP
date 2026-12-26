@@ -1,6 +1,5 @@
 # CI runs every hook on every file: the pre-commit job in primary-checks.yml. The
-# `language: system` hooks use the tools in mise.toml, which CI installs; the dev image
-# ships its own copies.
+# `language: system` hooks use the tools in mise.toml, which CI and the Dev Container install.
 exclude: '(^packages/vendor/|.*/test_data/.*|^packages/runtime/drqp_rapidjson/include/.*|^hardware/overalays/.*)'
 
 repos:
@@ -102,7 +101,7 @@ repos:
         files: '\.(md|markdown|ya?ml|json|jsonc)$'
 
       # The validator is built from the agent-devcontainer source at the commit
-      # uv.lock pins, not taken from the copy the dev image installs on PATH.
+      # uv.lock pins.
       - id: validate-agent-files
         name: validate-agent-files
         entry: uv run --locked --only-group agent-files validate_agent_files
@@ -124,7 +123,7 @@ repos:
       # from the repo root, so they take no filenames and trigger on any
       # graph-affecting change under docs/knowledge/ or .iwe/.
       #
-      # Both need `iwe` on PATH, from mise.toml or the dev image.
+      # Both need `iwe` on PATH, from mise.toml.
       - id: iwe-schema-validate
         name: iwe-schema-validate
         entry: iwe schema validate

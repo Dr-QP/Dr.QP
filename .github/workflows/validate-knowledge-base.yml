@@ -38,6 +38,7 @@ jobs:
             - docs/knowledge/**
             - .iwe/**
             - mise.toml
+            - mise.lock
             - .github/actions/setup-mise-tools/**
             - .github/workflows/validate-knowledge-base.yml
             - .github/actions/log-debug-stats/**

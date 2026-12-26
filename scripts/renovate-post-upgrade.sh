@@ -34,7 +34,7 @@ if bumps mise.toml; then
   export PATH="${tool_paths//$'\n'/:}:$PATH"
 fi
 
-# pre-commit through uv (uv.lock pins it), not whatever the image ships. Only its own
+# pre-commit through uv (uv.lock pins it), not the copy in mise.toml. Only its own
 # group: the Renovate image cannot build the lgpio and pygame source distributions.
 # Post-upgrade runs on the base branch, so the default-branch commit guard must not fire.
 # Renovate's artifact comment shows only stderr, so send pre-commit's report there.

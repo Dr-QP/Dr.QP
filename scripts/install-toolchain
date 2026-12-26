@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Install the tools mise.toml declares, at the versions and checksums in mise.lock, and link
+# their executables into BIN_DIR. The base image carries mise but none of these tools, so its
+# `agentdev-runtime project sync` runs this script when a Dev Container is created or attached.
+
+set -euo pipefail
+
+if [[ $# -ne 1 ]]; then
+  echo "usage: install-toolchain BIN_DIR" >&2
+  exit 2
+fi
+
+mkdir -p "$1"
+bin_dir=$(cd "$1" && pwd)
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+export MISE_TRUSTED_CONFIG_PATHS="$PWD"
+
+mise install --locked --yes
+tool_dirs=$(mise bin-paths)
+
+while IFS= read -r dir; do
+  for tool in "$dir"/*; do
+    [[ -f "$tool" && -x "$tool" ]] || continue
+    link="$bin_dir/${tool##*/}"
+    # The tools can be in use during an attach, so a correct link stays.
+    [[ "$(readlink "$link" || true)" == "$tool" ]] || ln -sfn "$tool" "$link"
+  done
+done <<<"$tool_dirs"

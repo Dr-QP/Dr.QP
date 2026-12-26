@@ -40,6 +40,8 @@ jobs:
             - .github/workflows/validate-agent-files.yml
             - pyproject.toml
             - uv.lock
+            - mise.toml
+            - mise.lock
             - .pre-commit-config.yaml
             - .github/actions/log-debug-stats/**
 
@@ -52,7 +54,7 @@ jobs:
   validate-agent-files:
     name: Validate Agent Files
     # The container is for the workspace script tests, which shell out to tools
-    # the dev image ships. The validator itself comes from uv.lock, not the image.
+    # the dev image ships. uv comes from mise.toml, and the validator from uv.lock.
     runs-on: ${{ vars.AMD_ONLY == '1' && 'ubuntu-24.04' || 'ubuntu-24.04-arm' }}
     container:
       image: ghcr.io/dr-qp/lyrical-ros-desktop:edge@sha256:f818597f2b33308a8c2a425fe9a1811f320c06f9b61ef946b2c0470c2b82b724
@@ -71,6 +73,9 @@ jobs:
       - name: Add workspace to safe directories
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      - name: Setup mise tools
+        uses: ./.github/actions/setup-mise-tools
 
       - name: Validate Agent Files
         env:

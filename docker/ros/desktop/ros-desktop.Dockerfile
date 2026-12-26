@@ -3,10 +3,15 @@
 # that build. Renovate manages it through the agentdev-devcontainer rule in .github/renovate.json.
 #
 # The base supplies Ubuntu 26.04, the `dev` account, systemd as PID 1 with the nested Docker
-# engine, the agent CLIs, and the Dev Container lifecycle commands, which its
+# engine, the agent CLIs, mise, and the Dev Container lifecycle commands, which its
 # `devcontainer.metadata` label declares. This image adds ROS, the C/C++ toolchain, and the
-# Xpra desktop (Xpra, Mesa, Xvfb, VirtualGL) that serves the ROS GUI tools.
+# Xpra desktop (Xpra, Mesa, Xvfb, VirtualGL) that serves the ROS GUI tools. The tools in
+# mise.toml are in neither image: scripts/install-toolchain installs them in the checkout's
+# Dev Container.
 ARG FROM_IMAGE=ghcr.io/plume-works/agentdev-devcontainer:edge@sha256:0e1f31b1bf7dec83964cdc337a082a8d6de117b1973aa7342961cba82c6dabfd
+
+# Only the Ansible step mounts this uv; the image carries none.
+FROM docker.io/astral/uv:0.14.0@sha256:63f073253f2826c7776cfd6072c08003422c4ada0ed87c7edc734ad2358f2c7f AS uv
 
 FROM $FROM_IMAGE
 
@@ -22,7 +27,7 @@ ARG OVERLAY_WS=/opt/ros/overlay_ws
 # per-container volume, and a GitHub Actions `container:` job runs with another HOME.
 ENV COLCON_HOME=/opt/colcon
 
-# The base image carries no Ansible, so uvx runs the pinned release for this one step and
+# The base image carries no Ansible, so uv runs the pinned release for this one step and
 # leaves nothing installed. python3-apt is what Ansible's apt modules import.
 # renovate: datasource=pypi depName=ansible-core
 ARG ANSIBLE_CORE_VERSION=2.22.1
@@ -44,11 +49,12 @@ RUN --mount=type=bind,readonly,source=deploy/use-azure-ubuntu-mirror.sh,target=/
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     --mount=type=cache,target=/var/lib/apt,sharing=locked \
     --mount=type=bind,readonly,source=.,target=/ros-scripts \
+    --mount=type=bind,readonly,from=uv,source=/uv,target=/tmp/uv \
     apt-get update \
     && apt-get install -y --no-install-recommends python3-apt \
     && cd /ros-scripts/ansible \
     && UV_NO_CACHE=1 UV_PYTHON_DOWNLOADS=never \
-      uvx --python /usr/bin/python3 --from "ansible-core==${ANSIBLE_CORE_VERSION}" \
+      /tmp/uv tool run --python /usr/bin/python3 --from "ansible-core==${ANSIBLE_CORE_VERSION}" \
       ansible-playbook playbooks/20_ros_setup.yml \
         -i inventories/localhost.yml \
         -vvv \
