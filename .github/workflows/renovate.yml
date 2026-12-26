@@ -47,6 +47,9 @@ jobs:
     concurrency:
       group: ${{ github.workflow }}
       cancel-in-progress: false
+      # By default a newer run replaces a waiting one. Only the daily run ignores the
+      # `schedule` window, so a push must not take its place.
+      queue: max
     runs-on: ${{ vars.AMD_ONLY == '1' && 'ubuntu-24.04' || 'ubuntu-24.04-arm' }}
     # The same digest as FROM_IMAGE in docker/ros/desktop/ros-desktop.Dockerfile;
     # Renovate's agentdev-devcontainer group moves every copy together.
@@ -126,4 +129,8 @@ jobs:
           # bunx does not install the optional re2 native module; Renovate then uses the
           # JavaScript RegExp engine.
           RENOVATE_X_IGNORE_RE2: 'true'
+          # GitHub starts scheduled runs hours late, so the daily run ignores the
+          # `schedule` window. The window still limits every other run.
+          RENOVATE_FORCE: >-
+            ${{ github.event_name == 'schedule' && '{"schedule":["at any time"]}' || '{}' }}
         run: bunx --package "renovate@${RENOVATE_VERSION}" renovate
