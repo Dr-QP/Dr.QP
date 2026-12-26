@@ -63,6 +63,13 @@ Consult the **`agentdev:Principal Engineer`** agent for architecture, design dec
 - Document package dependencies in `package.xml`, and parameter defaults and constraints
 - Include launch files for complex multi-node systems and integration tests for node interactions
 
+## Shared decisions
+
+Before a design, tooling, or configuration decision, run
+`/agentdev-iwe:shared-knowledge-base`. It reads the decisions that several repositories share. An
+accepted shared decision takes precedence over a decision of this repository, unless this
+repository records an explicit exception.
+
 ## Catalog Locations
 
 General-purpose skills and agents — PR workflow, git, code review, skill and agent authoring, sandbox escalation — come from the installed **`agentdev`** catalog and are invoked under the `agentdev:` prefix (`/agentdev:pr-review`, the `agentdev:Principal Engineer` agent). They are not vendored into this repository: the devcontainer's create phase installs the plugins `.claude/settings.json` enables from the `plume-works/agent-devcontainer` marketplace. The CI review runs from the `plume-works/quill-gha` reusable workflow, which brings its own environment. Do not re-add a local copy of a skill the catalog already provides — a same-named local skill shadows it and the two drift.

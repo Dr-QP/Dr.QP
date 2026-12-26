@@ -2,3 +2,6 @@
 op-vault-id = "Agents"
 op-item-id = "lhesyzm7sfaw5ijunewviuivzq"
 op-client-id-field = "Client ID"
+
+[shared-knowledge-base]
+repo = "plume-works/agent-main"
