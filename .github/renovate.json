@@ -1,18 +1,14 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:recommended", ":enablePreCommit"],
-  "description": "Every update automerges once the required checks on main pass, major versions and security fixes included. A release first waits 3 days, or 10 days when it is an x.y.0 release; security fixes do not wait, except Python packages, which uv holds for 3 days. New updates come once a day: renovate.yml opens the schedule for its daily run, and the hourly limit is off because it would allow that run only two new pull requests (docs/knowledge/data/architecture/renovate-release-age.md).",
-  "schedule": ["* 3-4 * * *"],
+  "description": "Every update automerges once the required checks on main pass, major versions and security fixes included. A release first waits 3 days, or 10 days when it is an x.y.0 release; security fixes do not wait, except Python packages, which uv holds for 3 days. New updates come once a day, in a window as long as the hosted app's usual gap between runs. The hourly limit is off because it would allow such a run only two new pull requests (docs/knowledge/data/architecture/renovate-release-age.md).",
+  "schedule": ["* 0-3 * * *"],
   "prHourlyLimit": 0,
   "minimumReleaseAge": "3 days",
   "automerge": true,
   "automergeType": "pr",
   "platformAutomerge": true,
   "rebaseWhen": "auto",
-  "postUpgradeTasks": {
-    "commands": ["scripts/renovate-post-upgrade.sh"],
-    "executionMode": "branch"
-  },
   "lockFileMaintenance": {
     "description": "A lock file refresh has no release timestamp, so a release-age wait would keep its stability check pending forever.",
     "enabled": true,
@@ -39,7 +35,7 @@
       "minimumReleaseAge": null
     },
     {
-      "description": "The dev image is built FROM this one, digest-pinned in docker/ros/desktop/ros-desktop.Dockerfile, so a bump here is what rebuilds lyrical-ros-desktop against a newer upstream base. The pin sits inside the `ros` path filter on purpose, so merging the bump runs that build; no loop is possible because this repository does not build agentdev-devcontainer. Automerge after green CI: the rebuilt lyrical-ros-desktop image itself is what verifies the new base. Workflow jobs that run in agentdev-devcontainer (renovate.yml, validate-renovate-config.yml) pin the same digest, and the group moves every reference in one pull request.",
+      "description": "The dev image is built FROM this one, digest-pinned in docker/ros/desktop/ros-desktop.Dockerfile, so a bump here is what rebuilds lyrical-ros-desktop against a newer upstream base. The pin sits inside the `ros` path filter on purpose, so merging the bump runs that build; no loop is possible because this repository does not build agentdev-devcontainer. Automerge after green CI: the rebuilt lyrical-ros-desktop image itself is what verifies the new base. The job in validate-renovate-config.yml that runs in agentdev-devcontainer pins the same digest, and the group moves every reference in one pull request.",
       "matchDatasources": ["docker"],
       "matchPackageNames": ["ghcr.io/plume-works/agentdev-devcontainer"],
       "groupName": "agentdev-devcontainer",
@@ -53,8 +49,9 @@
       "minimumReleaseAge": null
     },
     {
-      "description": "Every mise.toml tool moves in one pull request, major versions included.",
+      "description": "Every mise.toml tool moves in one pull request, major versions included. iwe stays out: its bump can need a commit from a person, which would hold the other tools back (docs/knowledge/data/architecture/hosted-renovate-app.md).",
       "matchManagers": ["mise"],
+      "matchDepNames": ["!github:iwe-org/iwe"],
       "groupName": "mise tools",
       "separateMajorMinor": false
     },
