@@ -70,8 +70,8 @@ repos:
         pass_filenames: false
         always_run: true
 
-      # This pin is also the Renovate version renovate.yml and validate-renovate-config.yml
-      # run. --no-global: global-only options come from renovate.yml's environment.
+      # validate-renovate-config.yml runs this pin too; the hosted app picks its own
+      # release. --no-global rejects options that Renovate ignores in a repository.
       # Bun cannot load Renovate's re2 addon, so Renovate uses native RegExp.
       - id: renovate-config-validator
         name: renovate-config-validator

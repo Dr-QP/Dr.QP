@@ -82,7 +82,7 @@ jobs:
           UV_PROJECT_ENVIRONMENT: /opt/ci-venv
         run: uv run --locked --only-group agent-files validate_agent_files --recommend .claude
 
-      # Devcontainer lifecycle and Renovate script tests; they shell out to the
+      # Workspace script tests; they shell out to the
       # tools this image ships, which is why they run here.
       - name: Test workspace scripts
         env:

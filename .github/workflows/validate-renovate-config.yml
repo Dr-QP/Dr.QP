@@ -68,8 +68,8 @@ jobs:
       - name: Setup mise tools
         uses: ./.github/actions/setup-mise-tools
 
-      # The hook's bunx pin is the Renovate release the bot runs. --no-global rejects
-      # global-only options, which renovate.yml passes through the environment instead.
+      # At the release the hook pins; the hosted app picks its own. --no-global rejects
+      # global-only options, which Renovate ignores in a repository's configuration.
       - name: Validate .github/renovate.json
         run: |
           rev=$(sed -nE 's/.*bunx --package renovate@([0-9][^ ]*) .*/\1/p' \

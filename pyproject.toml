@@ -5,13 +5,10 @@ requires-python = ">=3.14"
 description = "Workspace-level development dependencies for the Dr.QP monorepo."
 
 [dependency-groups]
-# Separate so scripts/renovate-post-upgrade.sh can install it without the packages
-# that need a compiler.
-pre-commit = ["pre-commit>=4.2.0"]
 # Separate so the validator runs without installing the rest of the workspace.
 agent-files = ["validate_agent_files"]
 dev = [
-  { include-group = "pre-commit" },
+  "pre-commit>=4.2.0",
   "pygame>=2.5",
   "esbonio>=0.16",
   "ansible>=11.4",
