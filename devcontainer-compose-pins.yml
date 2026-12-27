@@ -11,4 +11,4 @@
 # this file overrides it through `dockerComposeFile` in devcontainer.json.
 services:
   devcontainer:
-    image: ghcr.io/dr-qp/lyrical-ros-desktop:edge@sha256:43fd1308780d0e6942ac90ba30f4018b5e0830db2b00b127a2bbd588d4b59c49
+    image: ghcr.io/dr-qp/lyrical-ros-desktop:edge@sha256:d4864945331f7f197e9f1f7a6f5672e3ce7a2c5b28e9c63cc16302bf11d0c6c0
