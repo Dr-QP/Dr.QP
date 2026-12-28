@@ -4,7 +4,7 @@ description: Setup Python virtual environment with caching for uv-managed depend
 runs:
   using: composite
   steps:
-    # lgpio, numpy 1.x and pygame publish no wheel for this Python, so uv builds them.
+    # lgpio and pygame publish no wheel for this Python, so uv builds them.
     # Not skipped on a cache hit: the cached builds load these shared libraries.
     # The dev image, which some callers run in, already has every package.
     - name: Install libraries for source-built packages
@@ -28,7 +28,7 @@ runs:
       shell: bash
 
     # Ubuntu's own Python, the one ROS uses. In a job container the pkg-config files of
-    # actions/setup-python name a path that does not exist, which breaks the numpy build.
+    # actions/setup-python name a path that does not exist, which breaks source builds that use them.
     - name: Read the Python version
       id: python
       run: echo "version=$(/usr/bin/python3 -c 'import platform; print(platform.python_version())')" >> "$GITHUB_OUTPUT"
