@@ -1,6 +1,9 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:recommended", ":enablePreCommit"],
+  "extends": [
+    "github>plume-works/agent-main//renovate/default",
+    ":enablePreCommit"
+  ],
   "description": "Every update automerges once the required checks on main pass, major versions and security fixes included. A release first waits 3 days, or 10 days when it is an x.y.0 release; security fixes do not wait, except Python packages, which uv holds for 3 days. New updates come once a day, in a window as long as the hosted app's usual gap between runs. The hourly limit is off because it would allow such a run only two new pull requests (docs/knowledge/data/architecture/renovate-release-age.md).",
   "schedule": ["* 0-3 * * *"],
   "prHourlyLimit": 0,
