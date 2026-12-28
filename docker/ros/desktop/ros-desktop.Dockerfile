@@ -8,7 +8,7 @@
 # Xpra desktop (Xpra, Mesa, Xvfb, VirtualGL) that serves the ROS GUI tools. The tools in
 # mise.toml are in neither image: scripts/install-toolchain installs them in the checkout's
 # Dev Container.
-ARG FROM_IMAGE=ghcr.io/plume-works/agentdev-devcontainer:edge@sha256:d83de5e0559ef92c7531ad14107670518184d7bcb2a1015c42b158cb73876c40
+ARG FROM_IMAGE=ghcr.io/plume-works/agentdev-devcontainer:edge@sha256:06ab10e65e9e0b1af952e602f2148135f9eecafc3560c891a1e48806c5244cbd
 
 # Only the Ansible step mounts this uv; the image carries none.
 FROM docker.io/astral/uv:0.14.0@sha256:63f073253f2826c7776cfd6072c08003422c4ada0ed87c7edc734ad2358f2c7f AS uv
