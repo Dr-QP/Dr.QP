@@ -39,10 +39,11 @@ Two things are committed under `cad/fusion/`:
   Fusion directly, so it works in a session without the `fusion` tools. It uses
   only the Python standard library.
 
-The two scripts that run inside Fusion are files of their own, next to the
-command, so the linters check them: `look_up_files.py` returns the name, folder,
-and version of files by ID, and `scan_design.py` describes the open document.
-The command sends their text with `readOnly` set to `true`.
+The scripts that run inside Fusion are files of their own, next to the command,
+so the linters check them: `look_up_files.py` returns the name, folder, and
+version of files by ID, `scan_design.py` describes the open document, and
+`active_document.py` returns only its ID. The command sends their text with
+`readOnly` set to `true`.
 
 **Coverage.** The inventory starts from the main assembly, `All in one Rpi5`,
 and covers only that file and the files it links to, directly or through another
@@ -83,16 +84,19 @@ inventory, about 25.
   not close a document with unsaved changes.
 - `open` reports `alreadyOpen` and `isDirty`. A document that was already open
   is scanned and stays open. One with unsaved changes is not scanned.
-- Before it records or closes a document, the command checks that the scan
-  reports the ID it asked for. The person at the computer may have switched
-  documents.
+- The person at the computer may switch documents during a run. The command
+  records a scan only when it reports the ID that was asked for.
+- The command closes each document it opened, also when the scan failed. Right
+  before that, it asks for the ID of the active document, and does not close
+  another one. It names a document that it had to leave open, and exits with an
+  error at the end.
 - A file that is skipped or fails keeps its old entry. The command names it,
   goes on with the next linked file, and exits with an error at the end.
 
-`close` acts on the active document. A person who switches documents between the
-scan and `close` can still have the wrong one closed, though never with unsaved
-changes. The guide must therefore ask to leave Fusion alone during a run (Task
-4).
+`close` acts on the active document. A person who switches documents between
+that check and `close` can still have the wrong one closed, though never with
+unsaved changes. The guide must therefore ask to leave Fusion alone during a run
+(Task 4).
 
 **Assumption.** The repository is public, so the names, folders, and IDs of the
 main assembly and its linked files become public. An ID opens a file only for an
@@ -103,7 +107,8 @@ account that has access to it.
 ### Task 1: The command refreshes an inventory from a Fusion server
 
 **Files:** `cad/fusion/inventory.py`, `cad/fusion/look_up_files.py`,
-`cad/fusion/scan_design.py`, `cad/tests/test_fusion_inventory.py`
+`cad/fusion/scan_design.py`, `cad/fusion/active_document.py`,
+`cad/tests/test_fusion_inventory.py`
 
 Write each test first. The tests run the command against a small HTTP server in
 the test, which plays Fusion: it keeps the files, their links, and the open
@@ -121,10 +126,11 @@ documents, and records the requests.
 - [ ] `test_unsaved_changes_are_left_alone` marks an open document as changed
   and finds its old entry kept, its name in the output, and a non-zero exit
   code.
-- [ ] A test lets the server report another document than the requested one, and
-  finds that it was neither recorded nor closed.
-- [ ] A test lets one linked file fail and finds the files after it recorded,
-  and a non-zero exit code.
+- [ ] A test switches to another document after `open`, and finds that document
+  neither recorded nor closed, the requested one named in the output, and a
+  non-zero exit code.
+- [ ] A test lets the scan of one linked file fail and finds its document
+  closed, the files after it recorded, and a non-zero exit code.
 - [ ] A test lets the main assembly fail and finds the inventory unchanged, and
   a non-zero exit code.
 - [ ] `test_missing_server_changes_nothing` runs the command without a server
