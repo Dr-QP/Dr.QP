@@ -852,6 +852,15 @@ def deck_parts() -> dict[str, Part]:
     }
 
 
+def test_battery_holder_has_its_vents(deck_parts: dict[str, Part]) -> None:
+    """Find vents at the ends of the pattern, and the walls between them."""
+    holder = deck_parts['holder_back']
+    for x, y in ((8.66, 7), (8.66, -7), (57.16, 21), (57.16, -21), (69.28, 14), (69.28, -14)):
+        pin = Cylinder(4.2, 26).moved(Location((x, y, 49.8)))
+        assert overlap_volume(holder, pin) == pytest.approx(0, abs=1e-6)
+        assert overlap_volume(holder, pin.moved(Location((0, 1, 0)))) > 1
+
+
 def test_deck_parts_export_their_connectors(tmp_path: Path) -> None:
     """Pin the names and frames of the deck, which mates in Onshape depend on."""
 
