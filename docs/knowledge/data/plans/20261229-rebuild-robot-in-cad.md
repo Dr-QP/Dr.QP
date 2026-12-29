@@ -289,12 +289,18 @@ and looks for overlap.
 Write first: `test_deck_stacks_on_the_top_plate`, which joins the parts and
 looks for overlap.
 
-- [ ] `cad/pi5_deck.py` exports the standoff, the deck, both sides of the
-  battery holder, and both lock receivers, and `part_io.check()` passes for
-  each.
-- [ ] Standoff, deck, and battery holder stack on the top plate without overlap.
-- [ ] The mounting holes for the Raspberry Pi 5 match those of its model in
-  Fusion.
+- [x] `cad/pi5_deck.py` exports the standoff, the deck, and both sides of the
+  battery holder, and `part_io.check()` passes for each. The lock receivers are
+  part of the back side: in Fusion they reach 0.5 mm into its wall.
+  - **Evidence:** `uv run --only-group cad python cad/pi5_deck.py` exports all
+    four, within 0.5 % of the volumes in Fusion.
+- [x] Standoff, deck, and battery holder stack on the top plate without overlap.
+  - **Evidence:** `test_deck_stacks_on_the_top_plate` and
+    `test_battery_holder_halves_plug_together` pass.
+- [x] The mounting holes for the Raspberry Pi 5 have its pattern of 58 × 49 mm,
+  at the place of the holes in Fusion.
+  - **Evidence:** `test_deck_holes_are_in_place` passes. The holes are within
+    0.05 mm of those in Fusion.
 
 ### Task 7: The inner plates are CAD code
 

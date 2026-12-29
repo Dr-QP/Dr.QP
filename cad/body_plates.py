@@ -162,6 +162,7 @@ TOP_CONNECTORS = {
     'head': Location(
         Plane(origin=(HEAD_HOLE[0], 0, BODY_HEIGHT), x_dir=(1, 0, 0), z_dir=(0, 0, 1))
     ),
+    'deck_standoff': Location(Plane(origin=(0, 0, BODY_HEIGHT), x_dir=(1, 0, 0), z_dir=(0, 0, 1))),
 }
 
 # Expected volumes in mm^3, of the bottom and the top plate

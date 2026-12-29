@@ -17,6 +17,7 @@ import f3
 import head
 import m2_hardware as m2
 import part_io
+import pi5_deck
 import pytest
 import tibia
 
@@ -33,6 +34,10 @@ PARTS = {
     'Head': head.build,
     'Horn-left': head.build_horn_left,
     'Horn-right': head.build_horn_right,
+    'Deck-standoff': pi5_deck.build_standoff,
+    'Pi5-deck': pi5_deck.build_deck,
+    'Battery-holder-back': pi5_deck.build_holder_back,
+    'Battery-holder-front': pi5_deck.build_holder_front,
 }
 URDF_DIR = Path(__file__).resolve().parents[2] / 'packages/runtime/drqp_control/urdf'
 LEG_URDF = URDF_DIR / 'leg.urdf.xacro'
@@ -89,7 +94,7 @@ def test_exported_meshes_are_in_metres(cad_part: part_io.CadPart, tmp_path: Path
         ]
         axes = list(zip(*vertices, strict=True))
         actual = [*map(min, axes), *map(max, axes)]
-        assert actual == pytest.approx(expected, abs=1e-5)
+        assert actual == pytest.approx(expected, abs=part_io.MM_TO_M * part_io.MESH_TOLERANCE)
         # The volume inside the mesh is positive only when it faces outward.
         volume = sum(
             ax * (by * cz - bz * cy) + ay * (bz * cx - bx * cz) + az * (bx * cy - by * cx)
@@ -626,12 +631,12 @@ def test_body_plates_export_their_connectors(tmp_path: Path) -> None:
         'coxa_left_middle': {'origin': [0, 67, 18.5], 'x_axis': [1, 0, 0]},
         'coxa_right_middle': {'origin': [0, -67, 18.5], 'x_axis': [-1, 0, 0]},
     }
-    for build, name, up in (
-        (body_plates.build_bottom, 'top_plate', 1),
-        (body_plates.build_top, 'bottom_plate', -1),
+    for build, name, up, others in (
+        (body_plates.build_bottom, 'top_plate', 1, {'head'}),
+        (body_plates.build_top, 'bottom_plate', -1, {'head', 'deck_standoff'}),
     ):
         connectors = exported_connectors(build(), tmp_path)
-        assert set(connectors) == {name, 'head', *(f'coxa_{leg}' for leg in body_plates.LEGS)}
+        assert set(connectors) == {name, *others, *(f'coxa_{leg}' for leg in body_plates.LEGS)}
         assert connectors[name] == {
             'origin': [0, 0, 18.5],
             'x_axis': [1, 0, 0],
@@ -826,3 +831,153 @@ def test_horn_fits_its_recess(side: int, name: str) -> None:
     # The recess holds the horn on all sides.
     pushed = horn.moved(Location((0, 0, 0.5)))
     assert overlap_volume(head.build_part(high_fidelity=True), pushed) > 0.1
+
+
+@pytest.fixture(scope='module')
+def deck_parts() -> dict[str, Part]:
+    """Return the detailed parts of the Raspberry Pi 5 deck."""
+    return {
+        'standoff': pi5_deck.build_standoff_part(high_fidelity=True),
+        'deck': pi5_deck.build_deck_part(high_fidelity=True),
+        'holder_back': pi5_deck.build_holder_back_part(high_fidelity=True),
+        'holder_front': pi5_deck.build_holder_front_part(high_fidelity=True),
+    }
+
+
+def test_deck_parts_export_their_connectors(tmp_path: Path) -> None:
+    """Pin the names and frames of the deck, which mates in Onshape depend on."""
+
+    def frame(origin: list[float], x_axis: list[float], z_axis: list[float]) -> dict:
+        return {'origin': origin, 'x_axis': x_axis, 'z_axis': z_axis}
+
+    x, y, up, down = [1, 0, 0], [0, 1, 0], [0, 0, 1], [0, 0, -1]
+    assert exported_connectors(pi5_deck.build_standoff(), tmp_path) == {
+        'top_plate': frame([0, 0, 37], x, down),
+        'deck': frame([0, 0, 49], x, up),
+    }
+    assert exported_connectors(pi5_deck.build_deck(), tmp_path) == {
+        'standoff': frame([0, 0, 49], x, down),
+        'battery_holder': frame([33.743, 0, 51.6], x, up),
+    }
+    assert exported_connectors(pi5_deck.build_holder_back(), tmp_path) == {
+        'deck': frame([33.743, 0, 51.6], x, down),
+        'front_half': frame([-3.757, 0, 49.8], y, [-1, 0, 0]),
+        'raspberry_pi': frame([38.698, 0.142, 64.8], x, up),
+    }
+    assert exported_connectors(pi5_deck.build_holder_front(), tmp_path) == {
+        'back_half': frame([-3.757, 0, 49.8], y, x),
+    }
+
+
+def test_deck_stacks_on_the_top_plate(deck_parts: dict[str, Part]) -> None:
+    """Join the parts from the top plate up, and look for overlap."""
+    top_plate = body_plates.build_part(body_plates.TOP, high_fidelity=True)
+    stack = [top_plate]
+    for lower, upper, part in (
+        (
+            body_plates.TOP_CONNECTORS['deck_standoff'],
+            pi5_deck.STANDOFF_CONNECTORS['top_plate'],
+            deck_parts['standoff'],
+        ),
+        (
+            pi5_deck.STANDOFF_CONNECTORS['deck'],
+            pi5_deck.DECK_CONNECTORS['standoff'],
+            deck_parts['deck'],
+        ),
+        (
+            pi5_deck.DECK_CONNECTORS['battery_holder'],
+            pi5_deck.HOLDER_BACK_CONNECTORS['deck'],
+            deck_parts['holder_back'],
+        ),
+    ):
+        location = part_io.join(lower, upper)
+        # All parts of the body share one frame.
+        assert location.position.length == pytest.approx(0, abs=1e-6)
+        assert location.orientation.length == pytest.approx(0, abs=1e-6)
+        assert stack[-1].distance_to(part) == pytest.approx(0, abs=1e-6)
+        for below in stack:
+            assert overlap_volume(below, part) == pytest.approx(0, abs=1e-6)
+        stack.append(part)
+
+
+def test_battery_holder_halves_plug_together(deck_parts: dict[str, Part]) -> None:
+    """Join the halves, and find the snap fit."""
+    location = part_io.join(
+        pi5_deck.HOLDER_BACK_CONNECTORS['front_half'],
+        pi5_deck.HOLDER_FRONT_CONNECTORS['back_half'],
+    )
+    assert location.position.length == pytest.approx(0, abs=1e-6)
+    assert location.orientation.length == pytest.approx(0, abs=1e-6)
+    back, front = deck_parts['holder_back'], deck_parts['holder_front']
+    assert overlap_volume(back, front) == pytest.approx(0, abs=1e-6)
+    assert back.distance_to(front) == pytest.approx(0, abs=1e-6)
+    # Pulling the front half out presses its snaps against the back half.
+    assert overlap_volume(back, front.moved(Location((-0.5, 0, 0)))) > 1
+    for part in ('deck', 'standoff'):
+        assert overlap_volume(deck_parts[part], front) == pytest.approx(0, abs=1e-6)
+
+
+def test_batteries_fit_the_holder(deck_parts: dict[str, Part]) -> None:
+    """Find both bays free from the bars at one end to those at the other."""
+    for z in (44.3, 55.3):
+        battery = Box(92.9, 51.9, 9.3).moved(Location((33.743, 0, z)))
+        for part in ('holder_back', 'holder_front'):
+            assert overlap_volume(deck_parts[part], battery) == pytest.approx(0, abs=1e-6)
+            longer = battery.moved(Location((-1 if part == 'holder_front' else 1, 0, 0)))
+            assert overlap_volume(deck_parts[part], longer) > 1
+
+
+@pytest.mark.parametrize('high_fidelity', [False, True])
+def test_deck_holes_are_in_place(high_fidelity: bool) -> None:
+    """Find the screw holes of the deck, and those for the Raspberry Pi."""
+    standoff = pi5_deck.build_standoff_part(high_fidelity=high_fidelity)
+    deck = pi5_deck.build_deck_part(high_fidelity=high_fidelity)
+    holder = pi5_deck.build_holder_back_part(high_fidelity=high_fidelity)
+    pillars = [(x, y) for x, y in body_plates.STANDOFF_HOLES if abs(x) < 90]
+    # The mounting holes of a Raspberry Pi 5 are 58 mm and 49 mm apart.
+    pi_holes = [(38.698 + x, 0.142 + y) for x in (-29, 29) for y in (-24.5, 24.5)]
+    tabs = [(33.743, 38.5), (33.743, -38.5)]
+    posts = [(-116.217, 44.072), (-116.217, -44.072)]
+    for part, centers, diameter, z, length in (
+        (standoff, pillars, 3.4, 43.0, 11.9),
+        (standoff, posts, 2.4, 38.6, 3.0),
+        (standoff, posts, 3.8, 44.6, 8.5),
+        (deck, pillars, 3.4, 49.75, 1.5),
+        (deck, tabs, 3.9, 50.3, 2.5),
+        (holder, tabs, 3.3, 53.1, 3.0),
+        (holder, pi_holes, 2.728, 63.6, 2.3),
+    ):
+        pin = Cylinder(diameter / 2 - 0.05, length)
+        ring = Cylinder(diameter / 2 + 0.3, length) - Cylinder(diameter / 2 + 0.05, length)
+        for x, y in centers:
+            place = Location((x, y, z))
+            assert overlap_volume(part, pin.moved(place)) == pytest.approx(0, abs=1e-6)
+            assert overlap_volume(part, ring.moved(place)) == pytest.approx(ring.volume, rel=1e-3)
+
+
+# F2 touches a post of the standoff beyond this angle, within the travel in the URDF:
+# docs/knowledge/data/bugs/coxa-bracket-touches-battery-mount.md.
+F2_FREE_ANGLE_AT_POST = 79
+
+
+@pytest.mark.parametrize(
+    ('leg', 'limits'),
+    [
+        ('left_back', (-90, F2_FREE_ANGLE_AT_POST)),
+        ('right_back', (-F2_FREE_ANGLE_AT_POST, 90)),
+        ('left_middle', (-90, 90)),
+        ('left_front', (-90, 90)),
+    ],
+)
+def test_coxa_bracket_clears_the_standoff(
+    leg: str, limits: tuple[int, int], deck_parts: dict[str, Part]
+) -> None:
+    """Turn F2 on the coxa servos past the standoff."""
+    seat = part_io.join(body_plates.TOP_CONNECTORS[f'coxa_{leg}'], a1_16.CONNECTORS['rear_mount'])
+    on_horn = part_io.join(a1_16.CONNECTORS['horn'], f2.CONNECTORS['horn_top'])
+    standoffs = (deck_parts['standoff'], pi5_deck.build_standoff_collision())
+    for bracket in (f2.build_part(high_fidelity=True), f2.build_collision()):
+        for angle in {*range(limits[0], limits[1], 10), *limits}:
+            turned = bracket.moved(seat * Location((0, 0, 0), (0, 0, angle)) * on_horn)
+            for standoff in standoffs:
+                assert overlap_volume(standoff, turned) == pytest.approx(0, abs=1e-6), angle
