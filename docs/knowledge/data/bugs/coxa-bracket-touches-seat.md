@@ -45,6 +45,6 @@ Verified anchor points (line numbers as of 2026-12-29):
 - `packages/runtime/drqp_control/urdf/leg.urdf.xacro:33` — the limits of the
   coxa
 - `cad/body_plates.py` — `RIM_END_CHAMFER`, the chamfer at the end of a seat
-- `cad/f2.py:74` — the curve of the rim of F2
+- `cad/f2.py` — `RIM_CURVE_RADIUS`, the curve of the rim of F2
 - `cad/tests/test_parts.py` — `F2_FREE_ANGLE`, the angle that the test uses
   instead
