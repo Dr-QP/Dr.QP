@@ -59,4 +59,4 @@ Verified anchor points (line numbers as of 2026-12-29):
 
 - `cad/tibia.py:51` — `PLATE_INNER_Y`, the inner face of a plate
 - `cad/a1_16.py:52` — the mounting faces of the servo
-- `cad/tests/test_parts.py` — `test_tibia_holds_the_servo`
+- `cad/tests/test_parts.py:542` — `test_tibia_holds_the_servo`
