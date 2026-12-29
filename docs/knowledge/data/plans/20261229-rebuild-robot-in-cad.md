@@ -382,9 +382,13 @@ request of task 9.
 **Closed by:** a session with the Onshape API key, in the `Dr.QP Robot`
 document.
 
-- [ ] Every part of the plan is in the document, with its connectors.
-- [ ] The assembly mates one leg and the body through connectors, without
+- [x] Every part of the plan is in the document, with its connectors.
+  - **Evidence:** the document has a Part Studio with one solid for each of the
+    17 parts, and Onshape reports every connector feature as OK.
+- [x] The assembly mates one leg and the body through connectors, without
   errors.
+  - **Evidence:** the assembly `Robot` has 20 instances and 19 mates, all OK.
+    Every instance is where `cad/robot.py` places it.
 
 ## Spec changes
 

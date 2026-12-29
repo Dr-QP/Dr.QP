@@ -34,6 +34,12 @@ For someone who knows Fusion:
 Each part has its own Part Studio tab, next to the tabs of its STEP file and connectors file. A part
 used several times is imported once and inserted as often as needed.
 
+The assembly **Robot** has the body and the left front leg, joined through their connectors. Its bottom
+plate is fixed, and the three joints of the leg turn. The other legs are the same parts on the other
+`coxa_*` connectors of the bottom plate. `place_body()` and `place_leg()` in
+[`cad/robot.py`](https://github.com/Dr-QP/Dr.QP/blob/main/cad/robot.py) join the same connectors, so
+they show which ones belong together.
+
 One document keeps updates simple. A new export of a part reaches the assembly at once, while a part
 in another document needs a new version there and an updated reference. Git keeps the history of the
 parts.
@@ -101,6 +107,7 @@ onshape GET /documents/d/c09a72e61fcd69955eb932a7/w/d7a9a1e793e8b3efed46a2e6/ele
 | Add a feature or connector    | `POST /partstudios/d/{did}/w/{wid}/e/{eid}/features`                         |
 | Measure a part                | `POST /partstudios/d/{did}/w/{wid}/e/{eid}/featurescript`                    |
 | Insert a part in an assembly  | `POST /assemblies/d/{did}/w/{wid}/e/{eid}/instances`                         |
+| Insert many parts, placed     | `POST /assemblies/d/{did}/w/{wid}/e/{eid}/transformedinstances`              |
 | Add a mate                    | `POST /assemblies/d/{did}/w/{wid}/e/{eid}/features`                          |
 | Read positions and connectors | `GET /assemblies/d/{did}/w/{wid}/e/{eid}?includeMateConnectors=true`         |
 
@@ -110,7 +117,10 @@ onshape GET /documents/d/c09a72e61fcd69955eb932a7/w/d7a9a1e793e8b3efed46a2e6/ele
   `GET /featurestudios/d/{did}/w/{wid}/e/{eid}/featurespecs` returns.
 - A mate refers to a connector of a part with a `BTMPartStudioMateConnectorQuery-1324`: the ID of the
   instance in `path`, and the ID of the connector feature in `featureId`.
-- Set `primaryAxisAlignment` of a mate to `true`, so the two connectors face each other.
+- Set `primaryAxisAlignment` of a mate to `true`, so the two connectors face each other. In the answer
+  of the assembly, `matedCS` of the second connector then has its Z axis already turned around.
+- To check an assembly, insert the parts at the places of `cad/robot.py`, add the mates, and compare
+  the transforms. A wrong mate moves a part away.
 
 The [API Explorer](https://cad.onshape.com/glassworks/explorer/) describes every call.
 
