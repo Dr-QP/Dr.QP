@@ -45,4 +45,4 @@ Verified anchor points (line numbers as of 2026-12-29):
 
 - `cad/tibia.py:52` — the inner face of a plate
 - `cad/a1_16.py:52` — the mounting faces of the servo
-- `cad/tests/test_parts.py:536` — how far the test bends each plate
+- `cad/tests/test_parts.py` — `TIBIA_PINCH`, how far the test bends each plate

@@ -16,7 +16,8 @@ the lower edges, holes and openings, and the small fillets next to the seats are
 left out.
 
 The low-fidelity model leaves out the recesses of the seats, and the step along the
-edge between them.
+edge between them. It keeps the chamfers at the ends of the rims, and so does the
+collision model: the brackets on the coxa servos move past them.
 """
 
 from dataclasses import dataclass
