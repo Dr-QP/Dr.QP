@@ -8,6 +8,8 @@ sources:
   resource: docs/source/Howto/fusion-mcp.md
 - id: rules
   resource: cad/AGENTS.md
+stage: cancelled
+status: deprecated
 ---
 
 # Fusion inventory
