@@ -1,6 +1,6 @@
 services:
   mcp-gateway:
-    image: docker/mcp-gateway
+    image: docker/mcp-gateway@sha256:f5a679a05fc39022a046167bef92aeeb01bcd59485ad27843ae5227db7950688
     pull_policy: if_not_present
     restart: unless-stopped
     profiles: ['mcp']
