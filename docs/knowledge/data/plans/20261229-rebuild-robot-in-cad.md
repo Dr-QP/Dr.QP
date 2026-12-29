@@ -412,14 +412,15 @@ mass. Contact in the simulation changes slightly, with the new collision shapes.
 
 - **GIVEN** the high-fidelity version of every part
 - **WHEN** the robot is assembled with all joints at zero
-- **THEN** no two parts overlap
+- **THEN** no two parts overlap, except each tibia servo and its own tibia,
+  which [bends around it](../bugs/tibia-is-narrower-than-its-servo.md)
 - **Test:** `cad/tests/test_robot.py@test_neutral_robot_does_not_overlap`
 
 ### Scenario: The robot model shows the CAD parts
 
 - **GIVEN** the exported meshes
 - **WHEN** the URDF loads them
-- **THEN** each appears in metres, in the frame of the mesh it replaces, with
+- **THEN** each appears in metres, in the frame its URDF origin expects, with
   the size of its CAD part
 - **Test:** `cad/tests/test_robot.py@test_meshes_fit_the_urdf_frames`
 
@@ -446,10 +447,10 @@ Verified anchor points (line numbers as of 2026-12-29):
 
 - `cad/m2_hardware.py:8` — the shared M2 allowances
 - `cad/a1_16.py:136` — `CONNECTORS` of the servo
-- `cad/part_io.py:39` — `CadPart`, with its three versions
-- `cad/part_io.py:150` — `check()`
-- `cad/tests/test_parts.py:16` — `PARTS`
-- `cad/AGENTS.md:97` — `## Three Versions of Every Part`
+- `cad/part_io.py:44` — `CadPart`, with its three versions
+- `cad/part_io.py:165` — `check()`
+- `cad/tests/test_parts.py:25` — `PARTS`
+- `cad/AGENTS.md:99` — `## Three Versions of Every Part`
 - `packages/runtime/drqp_control/urdf/leg.urdf.xacro:62` — F2 to F2
 - `packages/runtime/drqp_control/urdf/leg.urdf.xacro:122` — servo axis to F3
 - `packages/runtime/drqp_control/urdf/leg.urdf.xacro:149` — F3 to F1
