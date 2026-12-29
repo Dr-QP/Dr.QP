@@ -29,6 +29,15 @@ from build123d import (
     Polygon,
     RegularPolygon,
 )
+from m2_hardware import (
+    NUT_ACROSS_FLATS,
+    NUT_BOSS_DIAMETER,
+    NUT_BOSS_TOP,
+    NUT_FLOOR,
+    SCREW_HEAD_DEPTH,
+    SCREW_HEAD_DIAMETER,
+    SCREW_HOLE_DIAMETER,
+)
 from part_io import add_box, CadPart, export, join
 
 # Plate
@@ -45,15 +54,6 @@ LUG_CHAMFER = 3.0
 SERVO_CLEARANCE = 0.1  # between a lug and the mounting face of the servo
 LUG_INNER_Z = a1_16.FACE_Z + SERVO_CLEARANCE
 BOTTOM_CHAMFER = 2.0
-
-# M2 hardware, with the allowances of the original printed bracket
-SCREW_HOLE_DIAMETER = 2.8
-SCREW_HEAD_DIAMETER = 4.8
-SCREW_HEAD_DEPTH = 1.0
-NUT_ACROSS_FLATS = 4.0
-NUT_FLOOR = 2.5  # plate left under a nut
-NUT_BOSS_DIAMETER = 6.0
-NUT_BOSS_TOP = 4.0
 
 # Hole pattern of the servo horn, on all sides of the cable window
 PATTERN_PITCH = a1_16.HORN_HOLE_CIRCLE_RADIUS

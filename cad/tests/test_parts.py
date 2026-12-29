@@ -8,14 +8,17 @@ import re
 import struct
 
 import a1_16
-from build123d import Cylinder, Location, Part
+from build123d import Cylinder, Location, Part, Plane
+import f2
 import f3
+import m2_hardware as m2
 import part_io
 import pytest
 
 PARTS = {
     'a1_16': a1_16.build,
     'a1_16-original': partial(a1_16.build, cable_hooks=True),
+    'F2': f2.build,
     'F3': f3.build,
 }
 LEG_URDF = (
@@ -224,10 +227,10 @@ def test_f3_plate_holes_match_the_servo_horn() -> None:
     ]
     # Each hole as its radius and its range along Y. The nut pocket is probed
     # with the circle inside its flats, and its wall outside its corners.
-    nut_radius = f3.NUT_ACROSS_FLATS / 2
+    nut_radius = m2.NUT_ACROSS_FLATS / 2
     for radius, wall_radius, y in (
-        (f3.SCREW_HOLE_DIAMETER / 2, f3.SCREW_HOLE_DIAMETER / 2 + 0.05, (0, f3.NUT_FLOOR)),
-        (nut_radius, nut_radius * 1.2, (f3.NUT_FLOOR, f3.NUT_BOSS_TOP)),
+        (m2.SCREW_HOLE_DIAMETER / 2, m2.SCREW_HOLE_DIAMETER / 2 + 0.05, (0, m2.NUT_FLOOR)),
+        (nut_radius, nut_radius * 1.2, (m2.NUT_FLOOR, m2.NUT_BOSS_TOP)),
     ):
         for x, z in positions:
             place = Location((x, (y[0] + y[1]) / 2, z), along_y)
@@ -265,3 +268,123 @@ def test_f3_offset_matches_the_robot_model() -> None:
     offset_mm = 1000 * sum(float(term) for term in joint[1].split('+'))
 
     assert f3.SERVO_LOCATION.position.Y == pytest.approx(offset_mm)
+
+
+def test_f3_uses_the_shared_m2_allowances() -> None:
+    """Keep one source for the screw and nut allowances of the brackets."""
+    for name in vars(m2):
+        if name.isupper():
+            assert getattr(f3, name) == getattr(m2, name)
+
+
+def test_f2_exports_its_connectors(tmp_path: Path) -> None:
+    """Pin the names and frames of F2, which mates in Onshape depend on."""
+    assert exported_connectors(f2.build(), tmp_path) == {
+        'horn_top': {'origin': [0, 0, 21], 'x_axis': [-1, 0, 0], 'z_axis': [0, 0, -1]},
+        'horn_bottom': {'origin': [0, 0, -21], 'x_axis': [1, 0, 0], 'z_axis': [0, 0, 1]},
+        'plate': {'origin': [0, -26.5, 0], 'x_axis': [1, 0, 0], 'z_axis': [0, -1, 0]},
+        'plate_turned': {'origin': [0, -26.5, 0], 'x_axis': [0, 0, -1], 'z_axis': [0, -1, 0]},
+    }
+
+
+F2_ARM_HOLES = [*HORN_HOLES, (-8, -16), (8, -16)]
+F2_PLATE_HOLES = [(x, z) for x in (-8, 0, 8) for z in (-16, -8, 0, 8, 16) if x or abs(z) == 8]
+
+
+@pytest.mark.parametrize('high_fidelity', [False, True])
+def test_f2_screw_holes_are_in_place(high_fidelity: bool) -> None:
+    """Find each screw hole of the arms and the plate, with material around it."""
+    bracket = f2.build_part(high_fidelity=high_fidelity)
+    radius = m2.SCREW_HOLE_DIAMETER / 2
+    places = [Location((x, y, z)) for x, y in F2_ARM_HOLES for z in (-22, 22)]
+    places += [Location((x, -25.25, z), (90, 0, 0)) for x, z in F2_PLATE_HOLES]
+    for place in places:
+        pin = Cylinder(radius - 0.05, 2).moved(place)
+        ring = (Cylinder(radius + 0.3, 2) - Cylinder(radius + 0.05, 2)).moved(place)
+
+        assert overlap_volume(bracket, pin) == pytest.approx(0, abs=1e-6)
+        assert overlap_volume(bracket, ring) == pytest.approx(ring.volume, rel=1e-3)
+
+
+def test_f2_holds_nuts_and_screw_heads() -> None:
+    """Find room for each nut in the plate, and each head in the arms."""
+    bracket = f2.build_part(high_fidelity=True)
+    nut_y = f2.PLATE_Y + (m2.NUT_FLOOR + m2.NUT_BOSS_TOP) / 2
+    nut = Cylinder(m2.NUT_ACROSS_FLATS / 2 - 0.05, m2.NUT_BOSS_TOP - m2.NUT_FLOOR)
+    # A nut turns when there is room outside its corners.
+    corners = Cylinder(m2.NUT_ACROSS_FLATS / 2 * 1.2, m2.NUT_BOSS_TOP - m2.NUT_FLOOR)
+    for x, z in F2_PLATE_HOLES:
+        place = Location((x, nut_y, z), (90, 0, 0))
+        assert overlap_volume(bracket, nut.moved(place)) == pytest.approx(0, abs=1e-6)
+        assert overlap_volume(bracket, corners.moved(place)) > 0
+    head = Cylinder(m2.SCREW_HEAD_DIAMETER / 2 - 0.05, m2.SCREW_HEAD_DEPTH)
+    for x, y in HORN_HOLES:
+        for side in (-1, 1):
+            place = Location((x, y, side * (f2.ARM_OUTER_Z - m2.SCREW_HEAD_DEPTH / 2)))
+            assert overlap_volume(bracket, head.moved(place)) == pytest.approx(0, abs=1e-6)
+
+
+@pytest.mark.parametrize(
+    ('connector', 'joint', 'limits'),
+    [('horn_top', 'coxa', (-90, 90)), ('horn_bottom', 'femur', (-98, 90))],
+)
+def test_servo_turns_in_f2_without_overlap(
+    connector: str, joint: str, limits: tuple[int, int]
+) -> None:
+    """Turn the servo of each joint over its travel in the URDF."""
+    urdf = LEG_URDF.read_text()
+    travel = re.search(
+        rf'_{joint}" type="revolute">.*?lower="\$\{{radians\((-?\d+)\)\}}"'
+        r' upper="\$\{radians\((-?\d+)\)\}"',
+        urdf,
+        re.DOTALL,
+    )
+    assert travel is not None
+    assert (int(travel[1]), int(travel[2])) == limits
+
+    brackets = (f2.build_part(high_fidelity=True), f2.build_collision())
+    servo = a1_16.build_part(high_fidelity=True)
+    seat = part_io.join(f2.CONNECTORS[connector], a1_16.CONNECTORS['horn'])
+    # The bracket turns around the coxa servo, and the femur servo in its bracket.
+    # Both ends of the travel are checked in both directions, so the sign of
+    # the angle does not matter.
+    reach = max(map(abs, limits))
+    for angle in sorted({-reach, *range(-90, 91, 15), reach}):
+        turned = servo.moved(seat * Location((0, 0, 0), (0, 0, angle)))
+        for bracket in brackets:
+            assert overlap_volume(bracket, turned) == pytest.approx(0, abs=1e-6), angle
+
+
+def urdf_mesh_location(link: str, urdf: str) -> Location:
+    """Return where the visual mesh sits in a link of the leg, in mm."""
+    match = re.search(rf'<link name="[^"]*_{link}">\s*<visual>\s*<origin ([^>]*)/>', urdf)
+    assert match is not None
+    rpy = re.search(r'rpy="([^"]*)"', match[1])
+    assert rpy is not None
+    turns = {'0': 0.0, '${pi/2}': 90.0, '${-pi/2}': -90.0}
+    roll, pitch, yaw = (turns[value] for value in rpy[1].split())
+    about_z = Location((0, 0, 0), (0, 0, yaw))
+    return about_z * Location((0, 0, 0), (0, pitch, 0)) * Location((0, 0, 0), (roll, 0, 0))
+
+
+def test_joined_f2_brackets_match_the_robot_model() -> None:
+    """Compare two F2, joined at their plates, with the coxa of the URDF."""
+    urdf = LEG_URDF.read_text()
+    joint = re.search(
+        r'_coxa_inner" type="fixed">\s*<origin rpy="0 0 0" xyz="\$\{([\d.]+) \* 2\} 0 0"', urdf
+    )
+    assert joint is not None
+    first = urdf_mesh_location('coxa_f2_link_1', urdf)
+    second = Location((2000 * float(joint[1]), 0, 0)) * urdf_mesh_location('coxa_f2_link_2', urdf)
+    expected = first.inverse() * second
+
+    actual = part_io.join(f2.CONNECTORS['plate_turned'], f2.CONNECTORS['plate'])
+    difference = actual.inverse() * expected
+    assert difference.position.length == pytest.approx(0, abs=1e-6)
+    assert difference.orientation.length == pytest.approx(0, abs=1e-6)
+    assert actual.position.length == pytest.approx(53)
+    # The axes are at a right angle: that of the first bracket is Z.
+    assert Plane(actual).z_dir.Z == pytest.approx(0, abs=1e-9)
+
+    bracket = f2.build_part(high_fidelity=True)
+    assert overlap_volume(bracket, bracket.moved(actual)) == pytest.approx(0, abs=1e-6)
