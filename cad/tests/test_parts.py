@@ -9,13 +9,14 @@ import struct
 from types import ModuleType
 
 import a1_16
-from build123d import Cylinder, Location, Part, Plane
+from build123d import Cylinder, Location, Part, Plane, Vector
 import f1
 import f2
 import f3
 import m2_hardware as m2
 import part_io
 import pytest
+import tibia
 
 PARTS = {
     'a1_16': a1_16.build,
@@ -23,6 +24,8 @@ PARTS = {
     'F1': f1.build,
     'F2': f2.build,
     'F3': f3.build,
+    'Tibia-first': tibia.build_first,
+    'Tibia-second': tibia.build_second,
 }
 LEG_URDF = (
     Path(__file__).resolve().parents[2] / 'packages/runtime/drqp_control/urdf/leg.urdf.xacro'
@@ -439,3 +442,124 @@ def test_f1_axis_matches_the_urdf() -> None:
     assert overlap_volume(next(brackets), next(brackets).moved(actual)) == pytest.approx(
         0, abs=1e-6
     )
+
+
+@pytest.fixture
+def tibia_halves() -> tuple[Part, Part]:
+    """Return both halves, joined by their connectors."""
+    location = part_io.join(
+        tibia.CONNECTORS_FIRST['second_half'], tibia.CONNECTORS_SECOND['first_half']
+    )
+    second = tibia.build_part(tibia.SECOND, high_fidelity=True).moved(location)
+    return tibia.build_part(tibia.FIRST, high_fidelity=True), second
+
+
+def test_tibia_exports_its_connectors(tmp_path: Path) -> None:
+    """Pin the names and frames of the tibia, which mates in Onshape depend on."""
+    assert exported_connectors(tibia.build_first(), tmp_path) == {
+        'servo': {'origin': [3.5, 0, 0], 'x_axis': [0, 0, -1], 'z_axis': [0, -1, 0]},
+        'second_half': {'origin': [0, 0, 0], 'x_axis': [1, 0, 0], 'z_axis': [0, 1, 0]},
+        'foot': {'origin': [52.73, 0, -88.39], 'x_axis': [1, 0, 0], 'z_axis': [0, 0, -1]},
+    }
+    assert exported_connectors(tibia.build_second(), tmp_path) == {
+        'first_half': {'origin': [0, 0, 0], 'x_axis': [1, 0, 0], 'z_axis': [0, -1, 0]},
+    }
+
+
+def urdf_offset_mm(joint: str) -> tuple[float, ...]:
+    """Return the offset of a fixed joint of the leg that has no rotation."""
+    match = re.search(
+        rf'_{joint}" type="fixed">\s*<origin rpy="0 0 0" xyz="([^"]*)"', LEG_URDF.read_text()
+    )
+    assert match is not None
+    return tuple(1000 * float(value) for value in match[1].split())
+
+
+def test_tibia_offset_matches_the_urdf() -> None:
+    """Join the servo to the tibia, and compare its pose with the URDF."""
+    servo = urdf_mesh_location('tibia_servo', LEG_URDF.read_text())
+    expected = Location(urdf_offset_mm('tibia_leg_joint')).inverse() * servo
+
+    actual = part_io.join(tibia.CONNECTORS_FIRST['servo'], a1_16.CONNECTORS['rear_mount'])
+    difference = actual.inverse() * expected
+    assert difference.position.length == pytest.approx(0, abs=1e-6)
+    assert difference.orientation.length == pytest.approx(0, abs=1e-6)
+
+
+def test_tibia_tip_is_at_the_foot_link(tibia_halves: tuple[Part, Part]) -> None:
+    """Find the end of the tibia where the URDF has the foot."""
+    foot = tibia.CONNECTORS_FIRST['foot'].position
+    assert (foot - Vector(urdf_offset_mm('foot'))).length < 1
+    for half in tibia_halves:
+        assert half.distance_to(foot) == pytest.approx(0, abs=0.01)
+        assert half.bounding_box().min.Z == pytest.approx(foot.Z, abs=1)
+
+
+def test_tibia_halves_join_without_overlap(tibia_halves: tuple[Part, Part]) -> None:
+    """Put the pegs into the recesses until the columns meet."""
+    first, second = tibia_halves
+    assert overlap_volume(first, second) == pytest.approx(0, abs=1e-6)
+    assert first.distance_to(second) == pytest.approx(0, abs=1e-6)
+
+
+def test_tibia_screws_pass_through_both_halves(tibia_halves: tuple[Part, Part]) -> None:
+    """Push an M3 screw with its head and nut into each column."""
+    parts = [
+        # Radius, and the range along Y, of the head, the screw and the nut
+        (2.75, (-17.51, -6.01)),
+        (1.5, (-6, 17.5)),
+        (2.75, (11.01, 13.4)),
+    ]
+    for column in tibia.COLUMNS:
+        x, z = column.center
+        for radius, y in parts:
+            place = Location((x, sum(y) / 2, z), (90, 0, 0))
+            cylinder = Cylinder(radius, y[1] - y[0]).moved(place)
+            for half in tibia_halves:
+                assert overlap_volume(half, cylinder) == pytest.approx(0, abs=1e-6)
+        # Both the head and the nut have a seat.
+        for y in (-5, 10):
+            seat = Cylinder(2.75, 1).moved(Location((x, y, z), (90, 0, 0)))
+            assert sum(overlap_volume(half, seat) for half in tibia_halves) > 10
+
+
+# The plates of the tibia are this much closer than the mounting faces of the servo,
+# on each side: docs/knowledge/data/bugs/tibia-is-narrower-than-its-servo.md.
+TIBIA_PINCH = 0.99
+
+
+def test_tibia_holds_the_servo(tibia_halves: tuple[Part, Part]) -> None:
+    """Bend the plates to the width of the servo, and look for overlap and the holes."""
+    servo = a1_16.build_part(high_fidelity=True).moved(
+        part_io.join(tibia.CONNECTORS_FIRST['servo'], a1_16.CONNECTORS['rear_mount'])
+    )
+    screw = Cylinder(1.0, 6.4)
+    for half, side in zip(tibia_halves, (-1, 1), strict=True):
+        assert overlap_volume(half, servo) > 0
+        bent = half.moved(Location((0, side * TIBIA_PINCH, 0)))
+        assert overlap_volume(bent, servo) == pytest.approx(0, abs=1e-6)
+        assert len(tibia.SERVO_HOLES) == 8
+        for x, z in tibia.SERVO_HOLES:
+            pushed = screw.moved(Location((x, side * 14.3, z), (90, 0, 0)))
+            assert overlap_volume(half, pushed) == pytest.approx(0, abs=1e-6)
+            assert overlap_volume(servo, pushed) == pytest.approx(0, abs=1e-6)
+
+
+@pytest.mark.parametrize('side', [tibia.FIRST, tibia.SECOND])
+def test_low_fidelity_tibia_has_the_same_holes(side: int) -> None:
+    """Find the holes of the servo and the columns in the simpler model."""
+    half = tibia.build_part(side, high_fidelity=False)
+    # The holes of the servo go through the plate, and those of the columns on to
+    # where the halves meet.
+    plate_y, column_y = side * tibia.PLATE_INNER_Y, 0
+    for (x, z), diameter, inner_y in [
+        *((hole, m2.SCREW_HOLE_DIAMETER, plate_y) for hole in tibia.SERVO_HOLES),
+        *((column.center, tibia.SCREW_DIAMETER, column_y) for column in tibia.COLUMNS),
+    ]:
+        outer_y = side * tibia.PLATE_OUTER_Y
+        place = Location((x, (outer_y + inner_y) / 2, z), (90, 0, 0))
+        length = abs(outer_y - inner_y)
+        pin = Cylinder(diameter / 2 - 0.05, length).moved(place)
+        ring = Cylinder(diameter / 2 + 0.3, length) - Cylinder(diameter / 2 + 0.05, length)
+        assert overlap_volume(half, pin) == pytest.approx(0, abs=1e-6)
+        assert overlap_volume(half, ring.moved(place)) == pytest.approx(ring.volume, rel=1e-3)
