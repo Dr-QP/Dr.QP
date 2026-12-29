@@ -22,7 +22,7 @@ MESH_TOLERANCE = 0.05
 MESH_ANGULAR_TOLERANCE = 0.3
 
 BBOX_TOLERANCE = 0.01  # mm
-VOLUME_TOLERANCE = 0.001  # relative
+VOLUME_TOLERANCE = 1.0  # mm^3, well below the smallest screw hole
 # Volume of the part that may stick out of its collision model, in mm^3.
 UNCOVERED_TOLERANCE = 0.01
 MAX_COLLISION_TRIANGLES = 150
@@ -103,7 +103,7 @@ def check(cad_part: CadPart) -> None:
         if len(shape.solids()) != 1:
             raise ValueError(f'{label}: {len(shape.solids())} solids, expected 1')
         _check_bbox(label, shape, cad_part)
-    if abs(part.volume - cad_part.volume) > VOLUME_TOLERANCE * cad_part.volume:
+    if abs(part.volume - cad_part.volume) > VOLUME_TOLERANCE:
         raise ValueError(f'{name}: volume {part.volume:.1f}, expected {cad_part.volume}')
     uncovered = uncovered_volume(part, collision)
     if uncovered > UNCOVERED_TOLERANCE:

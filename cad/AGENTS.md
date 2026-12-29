@@ -42,9 +42,10 @@ no window opens. On Ubuntu, the packages `libx11-6` and `libgl1` provide them.
 - Define a dimension that several parts share once, and import it.
 - Joint offsets must match `packages/runtime/drqp_control/urdf/`. Cover each one with a test that
   compares the CAD value with the URDF.
-- Every part script runs headless, asserts that the result is valid, asserts its volume and bounding
-  box within a tolerance stated in the file, and exports STEP.
-
+- Every part script runs headless and states the expected volume and bounding box of its part. It
+  exports through `cad/part_io.py`, which checks them within its tolerances, checks that the result
+  is valid, and writes STEP.
+- The volume does not show a hole that moved. Probe the position of each hole pattern in a test.
 - A builder links to its parent only inside one function. In a helper function, pass the sketch on:
   `extrude(sketch.sketch, amount=...)`.
 

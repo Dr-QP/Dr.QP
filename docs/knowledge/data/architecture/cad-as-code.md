@@ -44,8 +44,8 @@ Renovate is disabled for both, and they move only when a person asks.
 
 ## Rejected alternatives
 
-- **Claude 3D Builds:** it documents no Git integration and no editable source
-  to download.
+- **Claude 3D Builds:** the CAD source must be editable files kept in Git, and
+  it exports finished shapes.
 - **Fusion as the master design:** its files give no readable diffs, and the
   existing design is not a clean base.
 - **CadQuery:** one CAD library keeps the code consistent.
@@ -58,6 +58,6 @@ Renovate is disabled for both, and they move only when a person asks.
   at 24.8.
 - Lock file maintenance still moves the other dependencies of build123d. The
   volume and bounding box checks of each part have to catch a change in
-  geometry.
+  geometry, so `CAD finished` has to be a required check on `main`.
 - Every CI job that installs all dependency groups also installs build123d.
 - An environment that runs CAD scripts needs `libX11` and `libGL`.

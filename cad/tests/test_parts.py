@@ -81,6 +81,43 @@ def overlap_volume(first: Part, second: Part) -> float:
     return sum(solid.volume for solid in shared.solids()) if shared else 0.0
 
 
+SIDE_HOLES = [
+    (side * a1_16.SIDE_HOLE_X, a1_16.SIDE_HOLE_FIRST_Y - i * a1_16.SIDE_HOLE_PITCH)
+    for side in (-1, 1)
+    for i in range(a1_16.SIDE_HOLE_COUNT)
+]
+REAR_HOLES = [(side * a1_16.REAR_HOLE_X, a1_16.REAR_HOLE_Y) for side in (-1, 1)]
+HORN_HOLES = [
+    (a1_16.HORN_HOLE_CIRCLE_RADIUS * x, a1_16.HORN_HOLE_CIRCLE_RADIUS * y)
+    for x, y in ((1, 0), (0, 1), (-1, 0), (0, -1))
+]
+
+
+@pytest.mark.parametrize(
+    ('holes', 'diameter', 'z'),
+    [
+        (SIDE_HOLES + REAR_HOLES, a1_16.MOUNT_HOLE_DIAMETER, (11, 16)),
+        (SIDE_HOLES + REAR_HOLES, a1_16.MOUNT_HOLE_DIAMETER, (-16, -11)),
+        (HORN_HOLES, a1_16.HORN_HOLE_DIAMETER, (17, 21)),
+        ([(0, 0)], a1_16.PIVOT_HOLE_DIAMETER, (-19, -14)),
+    ],
+    ids=['front-flange', 'back-flange', 'horn', 'pivot'],
+)
+def test_servo_holes_are_in_place(
+    holes: list[tuple[float, float]], diameter: float, z: tuple[float, float]
+) -> None:
+    """Find each hole empty, with material around it."""
+    servo = a1_16.build_part()
+    center_z = (z[0] + z[1]) / 2
+    for x, y in holes:
+        place = Location((x, y, center_z))
+        pin = Cylinder(diameter / 2 - 0.05, z[1] - z[0]).moved(place)
+        wall = Cylinder(diameter / 2 + 0.05, z[1] - z[0]).moved(place)
+
+        assert overlap_volume(servo, pin) == pytest.approx(0, abs=1e-6)
+        assert overlap_volume(servo, wall) > 0
+
+
 def test_only_the_original_servo_has_cable_hooks() -> None:
     """Find material above the cable channel of the original servo only."""
     x = (a1_16.HOOK_CORNER_X[0] + a1_16.HOOK_CORNER_POST_X) / 2
