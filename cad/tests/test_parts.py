@@ -9,6 +9,7 @@ import struct
 from types import ModuleType
 
 import a1_16
+import body_plates
 from build123d import Cylinder, Location, Part, Plane, Vector
 import f1
 import f2
@@ -26,10 +27,13 @@ PARTS = {
     'F3': f3.build,
     'Tibia-first': tibia.build_first,
     'Tibia-second': tibia.build_second,
+    'Bottom-plate': body_plates.build_bottom,
+    'Top-plate': body_plates.build_top,
 }
-LEG_URDF = (
-    Path(__file__).resolve().parents[2] / 'packages/runtime/drqp_control/urdf/leg.urdf.xacro'
-)
+URDF_DIR = Path(__file__).resolve().parents[2] / 'packages/runtime/drqp_control/urdf'
+LEG_URDF = URDF_DIR / 'leg.urdf.xacro'
+ROBOT_URDF = URDF_DIR / 'drqp.urdf.xacro'
+BODY_URDF = URDF_DIR / 'body.urdf.xacro'
 
 
 @pytest.fixture(params=PARTS.values(), ids=PARTS.keys())
@@ -559,3 +563,122 @@ def test_low_fidelity_tibia_has_the_same_holes(side: int) -> None:
         ring = (Cylinder(diameter / 2 + 0.3, 2) - Cylinder(diameter / 2 + 0.05, 2)).moved(place)
         assert overlap_volume(half, pin) == pytest.approx(0, abs=1e-6)
         assert overlap_volume(half, ring) == pytest.approx(ring.volume, rel=1e-3)
+
+
+PLATES = [body_plates.BOTTOM, body_plates.TOP]
+
+
+def urdf_coxa_axes() -> dict[str, tuple[float, float, float]]:
+    """Return X and Y in mm, and the yaw in degrees, of each leg in the URDF."""
+    legs = re.findall(
+        r'prefix="(\w+)" x="([^"]+)" y="([^"]+)" yaw="\$\{([^}]+)\}"', ROBOT_URDF.read_text()
+    )
+    axes = {}
+    for name, x, y, yaw in legs:
+        factor, divisor = re.fullmatch(r'(-?(?:\d\*)?)pi/(\d)', yaw).groups()
+        turns = {'': 1, '-': -1}.get(factor) or int(factor.rstrip('*'))
+        axes[name] = (1000 * float(x), 1000 * float(y), turns * 180 / int(divisor))
+    return axes
+
+
+@pytest.fixture(scope='module')
+def body_height_mm() -> float:
+    """Return the height of the body in the URDF."""
+    match = re.search(r'name="body_height" value="([^"]+)"', BODY_URDF.read_text())
+    assert match is not None
+    return 1000 * float(match[1])
+
+
+@pytest.mark.parametrize('connectors', [body_plates.BOTTOM_CONNECTORS, body_plates.TOP_CONNECTORS])
+def test_coxa_servos_match_the_urdf(
+    connectors: dict[str, Location], body_height_mm: float
+) -> None:
+    """Join a servo to each seat, and compare its pose with the URDF."""
+    servo_mesh = Location((0, 0, 0), (0, 0, -90))
+    assert re.search(
+        r'_coxa_servo">\s*<visual>\s*<origin xyz="0 0 0" rpy="0 0 \$\{-pi/2\}"',
+        LEG_URDF.read_text(),
+    )
+    axes = urdf_coxa_axes()
+    assert len(axes) == 6
+    assert {name for name in connectors if name.startswith('coxa_')} == {
+        f'coxa_{leg}' for leg in axes
+    }
+    for leg, (x, y, yaw) in axes.items():
+        expected = Location((x, y, body_height_mm / 2), (0, 0, yaw)) * servo_mesh
+        actual = part_io.join(connectors[f'coxa_{leg}'], a1_16.CONNECTORS['rear_mount'])
+        difference = actual.inverse() * expected
+        assert difference.position.length == pytest.approx(0, abs=1e-6)
+        assert difference.orientation.length == pytest.approx(0, abs=1e-6)
+
+
+def test_body_plates_join_in_the_frame_of_the_body() -> None:
+    """Keep both plates where the assembled robot has them."""
+    location = part_io.join(
+        body_plates.BOTTOM_CONNECTORS['top_plate'], body_plates.TOP_CONNECTORS['bottom_plate']
+    )
+    assert location.position.length == pytest.approx(0, abs=1e-9)
+    assert location.orientation.length == pytest.approx(0, abs=1e-9)
+
+
+# F2 touches the rims of the seat beyond this angle, within the travel in the URDF:
+# docs/knowledge/data/bugs/coxa-bracket-touches-seat.md.
+F2_FREE_ANGLE = 88
+
+
+@pytest.mark.parametrize('leg', body_plates.LEGS)
+def test_servo_and_f2_fit_between_the_body_plates(leg: str) -> None:
+    """Mount the servo of each leg, and turn its F2 between both ends of the travel."""
+    plates = [body_plates.build_part(plate, high_fidelity=True) for plate in PLATES]
+    seat = part_io.join(
+        body_plates.BOTTOM_CONNECTORS[f'coxa_{leg}'], a1_16.CONNECTORS['rear_mount']
+    )
+    servo = a1_16.build_part(high_fidelity=True).moved(seat)
+    # Both flanges rest on their plate.
+    for plate in plates:
+        assert overlap_volume(plate, servo) == pytest.approx(0, abs=1e-6)
+        assert plate.distance_to(servo) == pytest.approx(0, abs=1e-6)
+
+    plates += [body_plates.build_collision(plate) for plate in PLATES]
+    on_horn = part_io.join(a1_16.CONNECTORS['horn'], f2.CONNECTORS['horn_top'])
+    bracket = f2.build_part(high_fidelity=True)
+    for angle in (-F2_FREE_ANGLE, -45, 0, 45, F2_FREE_ANGLE):
+        turned = bracket.moved(seat * Location((0, 0, 0), (0, 0, angle)) * on_horn)
+        for plate in plates:
+            assert overlap_volume(plate, turned) == pytest.approx(0, abs=1e-6), angle
+
+
+@pytest.mark.parametrize('high_fidelity', [False, True])
+def test_body_plate_holes_line_up(high_fidelity: bool) -> None:
+    """Push the screws of the servos and the standoffs through both plates."""
+    plates = [body_plates.build_part(plate, high_fidelity=high_fidelity) for plate in PLATES]
+    centers = [
+        *((center, m2.SCREW_HOLE_DIAMETER) for center in body_plates.servo_hole_centers()),
+        *((center, 3.4) for center in body_plates.STANDOFF_HOLES),
+    ]
+    assert len(centers) == 6 * 8 + 12
+    for plate, z in zip(plates, (1.0, 36.0), strict=True):
+        for (x, y), diameter in centers:
+            place = Location((x, y, z))
+            pin = Cylinder(diameter / 2 - 0.05, 2).moved(place)
+            ring = (Cylinder(diameter / 2 + 0.3, 2) - Cylinder(diameter / 2 + 0.05, 2)).moved(
+                place
+            )
+            assert overlap_volume(plate, pin) == pytest.approx(0, abs=1e-6)
+            assert overlap_volume(plate, ring) == pytest.approx(ring.volume, rel=1e-3)
+
+
+def test_servo_screws_pass_through_the_body_plates() -> None:
+    """Push the M2 screws through a seat of each plate and the servo in it."""
+    plates = [body_plates.build_part(plate, high_fidelity=True) for plate in PLATES]
+    seat = part_io.join(
+        body_plates.BOTTOM_CONNECTORS['coxa_left_front'], a1_16.CONNECTORS['rear_mount']
+    )
+    servo = a1_16.build_part(high_fidelity=True).moved(seat)
+    axis, angle = body_plates.LEGS['left_front']
+    for hole in body_plates.SERVO_HOLES:
+        place = Location((*axis, 0), (0, 0, angle)) * Location(hole)
+        for plate, z in zip(plates, (3.5, 33.5), strict=True):
+            screw = Cylinder(1.0, 7).moved(Location((place.position.X, place.position.Y, z)))
+            assert overlap_volume(plate, screw) == pytest.approx(0, abs=1e-6)
+            assert overlap_volume(servo, screw) == pytest.approx(0, abs=1e-6)
