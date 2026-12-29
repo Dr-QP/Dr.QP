@@ -49,4 +49,5 @@ Verified anchor points (line numbers as of 2026-12-29):
   tibia
 - `cad/f1.py:75` — the length of the slanted wall
 - `cad/a1_16.py:62` — the mounting tabs of the servo
-- `cad/tests/test_parts.py:299` — the angle that the test uses instead
+- `cad/tests/test_parts.py` — `F1_FREE_ANGLE`, the angle that the test uses
+  instead
