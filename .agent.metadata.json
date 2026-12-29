@@ -6,7 +6,6 @@
     "optional_bundles": ["custom-image", "knowledge-base"],
     "tracked_paths": [
       ".devcontainer/",
-      "devcontainer-compose-pins.yml",
       ".mcp.json",
       "AGENTS.md",
       "CLAUDE.md",

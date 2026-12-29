@@ -1,96 +1,18 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": [
-    "github>plume-works/agent-main//renovate/default",
-    ":enablePreCommit"
-  ],
-  "description": "Every update automerges once the required checks on main pass, major versions and security fixes included. A release first waits 3 days, or 10 days when it is an x.y.0 release; security fixes do not wait, except Python packages, which uv holds for 3 days. New updates come once a day, in a window as long as the hosted app's usual gap between runs. The hourly limit is off because it would allow such a run only two new pull requests (docs/knowledge/data/architecture/renovate-release-age.md).",
-  "schedule": ["* 0-3 * * *"],
-  "prHourlyLimit": 0,
-  "minimumReleaseAge": "3 days",
-  "automerge": true,
-  "automergeType": "pr",
-  "platformAutomerge": true,
-  "rebaseWhen": "auto",
-  "lockFileMaintenance": {
-    "description": "A lock file refresh has no release timestamp, so a release-age wait would keep its stability check pending forever.",
-    "enabled": true,
-    "minimumReleaseAge": null
-  },
-  "docker-compose": {
-    "managerFilePatterns": ["/(^|/)devcontainer-compose-pins\\.ya?ml$/"]
-  },
+  "extends": ["github>plume-works/agent-main//renovate/standard"],
   "packageRules": [
     {
-      "description": "An x.y.0 release waits 10 days instead of 3. Renovate knows only `version` when it picks a release, and only `newVersion` when it sets the branch's stability check, so `matchNewValue` would let the release through. The pattern also matches a `v` prefix.",
-      "matchJsonata": [
-        "$contains(version, /(^|[^0-9.])\\d+\\.\\d+\\.0($|[^0-9.])/)",
-        "$contains(newVersion, /(^|[^0-9.])\\d+\\.\\d+\\.0($|[^0-9.])/)"
-      ],
-      "minimumReleaseAge": "10 days"
-    },
-    {
-      "description": "lyrical-ros-desktop is built by this repository's own pipeline. It is digest-pinned in devcontainer-compose-pins.yml at the repository root and in the container jobs of the codeql, primary-checks and validate-agent-files workflows; the group moves every copy in one pull request. None of those files is in the `ros` path filter in .github/actions/paths-filter/action.yml (which matches .devcontainer/** and docker/**, not .github/workflows/**), so merging a bump cannot retrigger the build that produced the digest and bump itself again. That is what makes automerge safe here.",
-      "matchDatasources": ["docker"],
+      "description": "CI builds this image when the file changes, so a digest here would trigger the build that replaces it, forever. docker-compose.pins.yml holds the digest",
+      "matchFileNames": [".devcontainer/docker-compose.yml"],
       "matchPackageNames": ["ghcr.io/dr-qp/lyrical-ros-desktop"],
-      "groupName": "lyrical-ros-desktop",
-      "schedule": ["at any time"],
-      "minimumReleaseAge": null
-    },
-    {
-      "description": "The dev image is built FROM this one, digest-pinned in docker/ros/desktop/ros-desktop.Dockerfile, so a bump here is what rebuilds lyrical-ros-desktop against a newer upstream base. The pin sits inside the `ros` path filter on purpose, so merging the bump runs that build; no loop is possible because this repository does not build agentdev-devcontainer. Automerge after green CI: the rebuilt lyrical-ros-desktop image itself is what verifies the new base. The job in validate-renovate-config.yml that runs in agentdev-devcontainer pins the same digest, and the group moves every reference in one pull request.",
-      "matchDatasources": ["docker"],
-      "matchPackageNames": ["ghcr.io/plume-works/agentdev-devcontainer"],
-      "groupName": "agentdev-devcontainer",
-      "schedule": ["at any time"],
-      "minimumReleaseAge": null
-    },
-    {
-      "description": "ai-responder.yml pins a commit on the main branch of plume-works/quill-gha. Renovate gets no timestamp for that commit, so a release-age wait would keep the update pending forever.",
-      "matchDatasources": ["github-digest"],
-      "matchPackageNames": ["plume-works/quill-gha"],
-      "minimumReleaseAge": null
-    },
-    {
-      "description": "Every mise.toml tool moves in one pull request, major versions included. iwe stays out: its bump can need a commit from a person, which would hold the other tools back (docs/knowledge/data/architecture/hosted-renovate-app.md).",
-      "matchManagers": ["mise"],
-      "matchDepNames": ["!github:iwe-org/iwe"],
-      "groupName": "mise tools",
-      "separateMajorMinor": false
-    },
-    {
-      "description": "The uv image that ros-desktop.Dockerfile mounts for its Ansible step moves with the uv in mise.toml. It comes from Docker Hub because the release-age wait needs its push dates.",
-      "matchDatasources": ["docker"],
-      "matchPackageNames": ["docker.io/astral/uv"],
-      "groupName": "mise tools",
-      "separateMajorMinor": false
+      "pinDigests": false
     },
     {
       "description": "build123d and its geometry kernel move only when a person asks, because a bump can change part geometry (docs/knowledge/data/architecture/cad-as-code.md). Their exact pins in pyproject.toml also hold them during lock file maintenance.",
       "matchManagers": ["pep621"],
       "matchPackageNames": ["build123d", "nanocct"],
       "enabled": false
-    }
-  ],
-  "customManagers": [
-    {
-      "description": "npm packages the local pre-commit hooks run through `bunx <name>@<version>` or `bunx --package <name>@<version>`.",
-      "customType": "regex",
-      "managerFilePatterns": ["/^\\.pre-commit-config\\.yaml$/"],
-      "matchStrings": [
-        "bunx (?:--package )?(?<depName>renovate|prettier)@(?<currentValue>[0-9][^\\s]*)"
-      ],
-      "datasourceTemplate": "npm"
-    },
-    {
-      "description": "Versions in the dev image Dockerfile's `ARG <NAME>_VERSION=` lines, each under a `# renovate:` comment.",
-      "customType": "regex",
-      "managerFilePatterns": [
-        "/^docker/ros/desktop/ros-desktop\\.Dockerfile$/"
-      ],
-      "matchStrings": [
-        "# renovate: datasource=(?<datasource>[a-z-]+) depName=(?<depName>\\S+)\\s*\\nARG [A-Z0-9_]+=(?<currentValue>\\S+)"
-      ]
     }
   ]
 }

@@ -34,7 +34,8 @@ runs:
           cat <<'YAML'
         ros:
           - .clang-format
-          - .devcontainer/**
+          # Every file but the digest pin: a build on its update would replace the digest, forever.
+          - .devcontainer/**/!(docker-compose.pins.yml)
           - .github/actions/**
           - codecov.yml
           - docker/**

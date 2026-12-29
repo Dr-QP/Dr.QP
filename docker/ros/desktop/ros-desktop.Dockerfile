@@ -1,6 +1,6 @@
 # Digest-pinned so a Renovate bump rebuilds the ROS development image against a newer base.
 # The pin lives under docker/**, inside the `ros` path filter, so merging the bump runs
-# that build. Renovate manages it through the agentdev-devcontainer rule in .github/renovate.json.
+# that build.
 #
 # The base supplies Ubuntu 26.04, the `dev` account, systemd as PID 1 with the nested Docker
 # engine, the agent CLIs, mise, and the Dev Container lifecycle commands, which its

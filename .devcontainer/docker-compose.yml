@@ -52,9 +52,9 @@ services:
 
   devcontainer:
     # Tag-only fallback for standalone `docker compose -f .devcontainer/docker-compose.yml`
-    # use. The digest pin lives in ../devcontainer-compose-pins.yml, which devcontainer.json
-    # layers on top of this file; pass `-f devcontainer-compose-pins.yml` too when invoking
-    # compose directly.
+    # use. The digest pin lives in docker-compose.pins.yml, which devcontainer.json layers
+    # on top of this file; pass `-f .devcontainer/docker-compose.pins.yml` too for the pinned
+    # image.
     image: ghcr.io/dr-qp/lyrical-ros-desktop:edge
     # devcontainer-init.sh writes this value.
     hostname: ${CONTAINER_HOSTNAME:-drqp}
