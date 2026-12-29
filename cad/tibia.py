@@ -10,13 +10,12 @@ Frame: that of the tibia link in the robot model. X points away from the servo, 
 is parallel to the servo axis, and Z is up. The origin is between the plates,
 where the slots for the servo end. The first half is towards -Y.
 
-The plates are closer together than the mounting faces of the servo, by 1 mm on
-each side, so they bend when the servo is mounted. That is how Fusion has it.
-
-Differences from the Fusion design: the holes for the servo have the M2 allowance
-of the brackets, where Fusion has 2.2 mm. They are where the servo has its holes,
-which moves some by 0.27 mm. The chamfers of 0.3 mm at the holes and pegs, and
-the rounded edges of the slope at the tip are left out.
+Differences from the Fusion design: the plates are 32 mm apart, as on the robot,
+where Fusion has 30 mm, less than the width of the servo. The columns are longer
+to match. The holes for the servo have the M2 allowance of the brackets, where
+Fusion has 2.2 mm. They are where the servo has its holes, which moves some by
+0.27 mm. The chamfers of 0.3 mm at the holes and pegs, and the rounded edges of
+the slope at the tip are left out.
 
 The low-fidelity model leaves out the slope at the tip, the chamfers of the
 arms, the pockets of the nuts and the screw heads, and the recesses. The widened base of each column is a step.
@@ -49,7 +48,7 @@ from part_io import CadPart, export
 Point = tuple[float, float]
 
 # Plates, measured from the plane where the halves meet
-PLATE_INNER_Y = 15.01
+PLATE_INNER_Y = a1_16.FACE_Z  # the plates hold the servo between them
 PLATE_THICKNESS = 2.5
 PLATE_OUTER_Y = PLATE_INNER_Y + PLATE_THICKNESS
 
@@ -156,8 +155,8 @@ CONNECTORS_SECOND = {
 }
 
 # Expected volumes in mm^3
-HIGH_FIDELITY_VOLUMES = (11_767.0, 11_566.0)
-LOW_FIDELITY_VOLUMES = (13_125.6, 12_882.8)
+HIGH_FIDELITY_VOLUMES = (12_019.3, 11_821.5)
+LOW_FIDELITY_VOLUMES = (13_463.0, 13_220.3)
 FIRST, SECOND = -1, 1  # the side of each half along Y
 
 

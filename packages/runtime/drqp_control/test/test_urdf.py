@@ -102,7 +102,7 @@ def test_servo_mass_matches_scale(robot, suffix):
         ('_femur_link_f3', (-0.002266, 0, 0)),
         ('_femur_link_f1', (-0.01247, 0, 0.011018)),
         ('_tibia_servo', (0.012579, 0.000525, 0)),
-        ('_tibia_leg', (0.028411, 0.000118, -0.034901)),
+        ('_tibia_leg', (0.028615, 0.000118, -0.035233)),
     ],
 )
 def test_leg_inertial_matches_mesh(robot, suffix, center_of_mass):

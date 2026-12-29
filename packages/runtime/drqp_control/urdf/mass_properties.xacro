@@ -9,7 +9,7 @@
   <xacro:property name="f1_mass" value="${7.701e-6 * 1240}"/>
   <xacro:property name="f2_mass" value="${7.062e-6 * 1240}"/>
   <xacro:property name="f3_mass" value="${3.1595e-6 * 1240}"/>
-  <xacro:property name="tibia_mass" value="${23.333e-6 * 1240}"/>
+  <xacro:property name="tibia_mass" value="${23.841e-6 * 1240}"/>
 
   <!-- The body has the rest: printed plates, electronics, the batteries of the UPS, screws. -->
   <xacro:property name="leg_mass"
@@ -54,6 +54,6 @@
 
   <xacro:macro name="tibia_inertial" params="xyz rpy">
     <xacro:mesh_inertial mass="${tibia_mass}" xyz="${xyz}" rpy="${rpy}"
-      unit_ixx="1.1006e-3" unit_iyy="1.2161e-3" unit_izz="4.887e-4" unit_ixz="4.093e-4"/>
+      unit_ixx="1.1270e-3" unit_iyy="1.2204e-3" unit_izz="5.082e-4" unit_ixz="4.097e-4"/>
   </xacro:macro>
 </robot>
