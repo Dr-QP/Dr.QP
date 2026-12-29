@@ -2,6 +2,7 @@
 
 ```{toctree}
 augment-context-engine-mcp
+fusion-mcp
 install-vscode-tunnel-as-service
 ros2-containers-and-networking
 remote-x11-tools
