@@ -76,37 +76,42 @@ def test_exported_meshes_are_in_metres(cad_part: part_io.CadPart, tmp_path: Path
         assert volume / 6 == pytest.approx(shape.volume * part_io.MM_TO_M**3, rel=0.01)
 
 
-def test_connectors_file_holds_the_frames_onshape_reads(tmp_path: Path) -> None:
-    """Pin the names and frames of F3, which mates in Onshape depend on."""
-    part_io.export(f3.build(), tmp_path)
+def exported_connectors(cad_part: part_io.CadPart, directory: Path) -> dict:
+    """Return the connectors of a part as Onshape reads them."""
+    part_io.export(cad_part, directory)
+    return json.loads((directory / f'{cad_part.name}-connectors.json').read_text())
 
-    assert json.loads((tmp_path / 'F3-connectors.json').read_text()) == {
-        'servo': {'origin': [0, 5.5, 0], 'x_axis': [1, 0, 0], 'z_axis': [0, 0, 1]},
-        'plate': {'origin': [0, 0, 0], 'x_axis': [1, 0, 0], 'z_axis': [0, -1, 0]},
+
+@pytest.mark.parametrize('cable_hooks', [False, True])
+def test_servo_exports_its_connectors(tmp_path: Path, cable_hooks: bool) -> None:
+    """Pin the names and frames of the servo, which mates in Onshape depend on."""
+    assert exported_connectors(a1_16.build(cable_hooks), tmp_path) == {
+        'horn': {'origin': [0, 0, 21], 'x_axis': [1, 0, 0], 'z_axis': [0, 0, 1]},
+        'rear_mount': {'origin': [0, -36, 0], 'x_axis': [1, 0, 0], 'z_axis': [0, 0, 1]},
     }
 
 
-def test_servo_connectors_keep_their_names() -> None:
-    """Catch a renamed connector, which would break the mates that use it."""
-    for cable_hooks in (False, True):
-        assert set(a1_16.build(cable_hooks).connectors) == {'horn', 'rear_mount'}
-
-
-def test_joined_connectors_coincide() -> None:
-    """Join two connectors that differ in position and orientation."""
-    parent, child = a1_16.CONNECTORS['horn'], f3.CONNECTORS['plate']
-    meeting = part_io.join(parent, child) * child
-
-    assert tuple(meeting.position) == pytest.approx(tuple(parent.position))
-    for axis in ('x_axis', 'z_axis'):
-        actual, expected = getattr(meeting, axis), getattr(parent, axis)
-        assert tuple(actual.direction) == pytest.approx(tuple(expected.direction))
+def test_f3_exports_its_connectors(tmp_path: Path) -> None:
+    """Pin the names and frames of F3, which mates in Onshape depend on."""
+    assert exported_connectors(f3.build(), tmp_path) == {
+        'servo': {'origin': [0, 5.5, 0], 'x_axis': [1, 0, 0], 'z_axis': [0, 0, -1]},
+        'plate': {'origin': [0, 0, 0], 'x_axis': [1, 0, 0], 'z_axis': [0, -1, 0]},
+    }
 
 
 def overlap_volume(first: Part, second: Part) -> float:
     """Return the volume two shapes share."""
     shared = first & second
     return sum(solid.volume for solid in shared.solids()) if shared else 0.0
+
+
+def test_joined_faces_meet_without_overlap() -> None:
+    """Seat the flat face of F3 on the horn, with F3 outside the servo."""
+    location = part_io.join(a1_16.CONNECTORS['horn'], f3.CONNECTORS['plate'])
+    bracket = f3.build_part().moved(location)
+
+    assert bracket.bounding_box().min.Z == pytest.approx(a1_16.HORN_TOP_Z)
+    assert overlap_volume(a1_16.build_part(), bracket) == pytest.approx(0, abs=1e-6)
 
 
 SIDE_HOLES = [

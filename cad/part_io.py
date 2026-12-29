@@ -31,6 +31,7 @@ VOLUME_TOLERANCE = 1.0  # mm^3, well below the smallest screw hole
 UNCOVERED_TOLERANCE = 0.01
 MAX_COLLISION_TRIANGLES = 150
 CONNECTOR_DECIMALS = 9  # hides the rounding noise of the kernel
+FACE_TO_FACE = Location((0, 0, 0), (180, 0, 0))  # half a turn around X
 
 
 @dataclass(frozen=True)
@@ -71,10 +72,11 @@ def join(parent: Location, child: Location) -> Location:
     """
     Return where a part sits when its connector meets one of another part.
 
-    Joined connectors coincide, with all axes the same. The result is in the
-    frame of the part that owns the parent connector.
+    Joined connectors face each other: their origins and X axes coincide, and
+    their Z axes are opposite. The result is in the frame of the part that owns
+    the parent connector.
     """
-    return parent * child.inverse()
+    return parent * FACE_TO_FACE * child.inverse()
 
 
 def triangle_count(part: Part) -> int:

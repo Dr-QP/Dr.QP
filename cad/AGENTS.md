@@ -59,13 +59,16 @@ A connector is a named frame where another part attaches. Mates use connectors, 
 shape without breaking an assembly.
 
 - Give every part a `CONNECTORS` dictionary, built from its named parameters. Never repeat a number.
-- Two parts join when their connectors coincide, with all axes the same. In Python, place parts with
-  `join()` from `cad/part_io.py`, so the fit tests check the frames that Onshape uses.
-- Point Z along the axis of a turning joint. Otherwise point it out of the seating face, or along
-  the screws when the part is held from both sides.
+- Joined connectors face each other: their origins and X axes coincide, and their Z axes are
+  opposite. In Python, place parts with `join()` from `cad/part_io.py`, so the fit tests check the
+  frames that Onshape uses.
+- Point Z out of the seating face. On a turning joint, that is also the axis. When a part is held
+  from both sides, put Z along the screws, in opposite directions on the two parts.
+- Test every joint for overlap. A test that only compares frames passes when Z points the wrong way.
 - Put X where the joint is at angle zero.
 - Treat the names as an interface. Moving a connector is safe. Renaming or removing one breaks the
-  mates that use it, so a test pins the names.
+  mates that use it, so a
+  test pins the names and frames.
 - Keep each part a single solid: the **Part connector** feature accepts only one.
 
 `export()` writes the connectors to `<name>-connectors.json`, next to the STEP file.
@@ -77,8 +80,8 @@ shape without breaking an assembly.
 2. Once per document, create a Feature Studio and paste `cad/onshape/part_connector.fs` into it.
 3. In the Part Studio, add one **Part connector** feature for each connector: select the JSON file
    and type the name.
-4. In the assembly, mate these connectors, not faces, edges, or holes. When a part sits upside down,
-   flip the primary axis of the mate.
+4. In the assembly, mate these connectors, not faces, edges, or holes. When the parts overlap
+   instead of facing each other, flip the primary axis of the mate.
 
 ### Update a Part in Onshape
 

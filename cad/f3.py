@@ -71,8 +71,8 @@ CLIP_END_X = -1.5
 
 # Where other parts attach
 CONNECTORS = {
-    # Between the lug holes, meets `rear_mount` of the servo
-    'servo': Location((0, LUG_HOLE_Y, 0)),
+    # Between the lug holes, faces `rear_mount` of the servo
+    'servo': Location(Plane(origin=(0, LUG_HOLE_Y, 0), x_dir=(1, 0, 0), z_dir=(0, 0, -1))),
     # The center of the flat face, with Z out of the face
     'plate': Location(Plane(origin=(0, 0, 0), x_dir=(1, 0, 0), z_dir=(0, -1, 0))),
 }
