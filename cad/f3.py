@@ -26,7 +26,7 @@ from build123d import (
     Polygon,
     RegularPolygon,
 )
-from part_io import add_box, CadPart, export
+from part_io import add_box, CadPart, export, join
 
 # Plate
 HALF_WIDTH = 12.5
@@ -69,8 +69,16 @@ CLIP_THICKNESS = 1.0
 CLIP_HEIGHT = 6.0
 CLIP_END_X = -1.5
 
+# Where other parts attach
+CONNECTORS = {
+    # Between the lug holes, meets `rear_mount` of the servo
+    'servo': Location((0, LUG_HOLE_Y, 0)),
+    # The center of the flat face, with Z out of the face
+    'plate': Location(Plane(origin=(0, 0, 0), x_dir=(1, 0, 0), z_dir=(0, -1, 0))),
+}
+
 # Where the servo sits in the frame of this bracket
-SERVO_LOCATION = Location((0, LUG_HOLE_Y - a1_16.REAR_HOLE_Y, 0))
+SERVO_LOCATION = join(CONNECTORS['servo'], a1_16.CONNECTORS['rear_mount'])
 
 VOLUME = 3_159.5  # mm^3
 
@@ -200,6 +208,7 @@ def build() -> CadPart:
         volume=VOLUME,
         bbox_min=(-HALF_WIDTH, 0, -HALF_LENGTH),
         bbox_max=(HALF_WIDTH, LUG_HEIGHT, HALF_LENGTH),
+        connectors=CONNECTORS,
     )
 
 

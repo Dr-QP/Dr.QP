@@ -1,6 +1,7 @@
 """Check every CAD part, its collision model, and how the parts fit together."""
 
 from functools import partial
+import json
 from pathlib import Path
 import re
 import struct
@@ -73,6 +74,33 @@ def test_exported_meshes_are_in_metres(cad_part: part_io.CadPart, tmp_path: Path
         )
         shape = cad_part.part if name == cad_part.name else cad_part.collision
         assert volume / 6 == pytest.approx(shape.volume * part_io.MM_TO_M**3, rel=0.01)
+
+
+def test_connectors_file_holds_the_frames_onshape_reads(tmp_path: Path) -> None:
+    """Pin the names and frames of F3, which mates in Onshape depend on."""
+    part_io.export(f3.build(), tmp_path)
+
+    assert json.loads((tmp_path / 'F3-connectors.json').read_text()) == {
+        'servo': {'origin': [0, 5.5, 0], 'x_axis': [1, 0, 0], 'z_axis': [0, 0, 1]},
+        'plate': {'origin': [0, 0, 0], 'x_axis': [1, 0, 0], 'z_axis': [0, -1, 0]},
+    }
+
+
+def test_servo_connectors_keep_their_names() -> None:
+    """Catch a renamed connector, which would break the mates that use it."""
+    for cable_hooks in (False, True):
+        assert set(a1_16.build(cable_hooks).connectors) == {'horn', 'rear_mount'}
+
+
+def test_joined_connectors_coincide() -> None:
+    """Join two connectors that differ in position and orientation."""
+    parent, child = a1_16.CONNECTORS['horn'], f3.CONNECTORS['plate']
+    meeting = part_io.join(parent, child) * child
+
+    assert tuple(meeting.position) == pytest.approx(tuple(parent.position))
+    for axis in ('x_axis', 'z_axis'):
+        actual, expected = getattr(meeting, axis), getattr(parent, axis)
+        assert tuple(actual.direction) == pytest.approx(tuple(expected.direction))
 
 
 def overlap_volume(first: Part, second: Part) -> float:

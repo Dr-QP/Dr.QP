@@ -31,7 +31,8 @@ lockfile, or environment of its own.
 `build123d` and its geometry kernel, `nanocct`, are pinned to exact versions.
 Renovate is disabled for both, and they move only when a person asks.
 
-[The CAD guidelines](../../../../cad/AGENTS.md) hold the working rules.
+[The CAD guidelines](../../../../cad/AGENTS.md) hold the working rules. [Parts
+are assembled in Onshape](onshape-assemblies.md).
 
 ## Why
 
