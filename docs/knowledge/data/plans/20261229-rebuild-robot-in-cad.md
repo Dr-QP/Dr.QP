@@ -12,6 +12,8 @@ sources:
   resource: packages/runtime/drqp_control/urdf/leg.urdf.xacro
 - id: body
   resource: packages/runtime/drqp_control/urdf/body.urdf.xacro
+- id: robot
+  resource: packages/runtime/drqp_control/urdf/drqp.urdf.xacro
 - id: fusion
   resource: Fusion project "Dr.QP", design "All in one Rpi5" version 13 and the files it links to
 ---
@@ -162,12 +164,14 @@ robot model and the Raspberry Pi 5 on the robot:
 **Files:** `cad/f2.py`, `cad/m2_hardware.py`, `cad/f3.py`,
 `cad/tests/test_parts.py`
 
-Write the tests first: the holes of both arms and of the plate, F2 around the
-servo without overlap over the travel of the coxa, and two joined F2.
+Write the tests first: the holes of both arms and of the plate, F2 and the servo
+without overlap over the travel of the coxa and the femur, and two joined F2.
 
 - [ ] `cad/f2.py` exports F2, and `part_io.check()` passes for it.
-- [ ] F2 turns around the servo without overlap, from −98° to 90°, which covers
-  the coxa and the femur.
+- [ ] F2 turns around the coxa servo without overlap, from −90° to 90°, as the
+  joint in the URDF.
+- [ ] The femur servo turns in F2 without overlap, from −98° to 90°, as the
+  joint in the URDF.
 - [ ] Two F2 joined at their plates have their axes 53 mm apart and at a right
   angle, as in the URDF.
 - [ ] F3 takes the M2 allowances from the shared file.
@@ -179,7 +183,8 @@ servo without overlap over the travel of the coxa, and two joined F2.
 
 - [ ] `cad/f1.py` exports F1, and `part_io.check()` passes for it.
 - [ ] F1 joined to the plate of F3 has its axis at the offset in the URDF.
-- [ ] F1 turns around the tibia servo without overlap, from −80° to 110°.
+- [ ] The tibia servo turns in F1 without overlap, from −80° to 110°, as the
+  joint in the URDF.
 
 ### Task 3: The tibia is CAD code
 
