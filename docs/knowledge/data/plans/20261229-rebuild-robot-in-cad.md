@@ -111,9 +111,9 @@ the middle.
 **Shape of F1 and F3: the Fusion files win** over the meshes of the model. F1 is
 48 mm wide, not 48.5 mm, and F3 is 8.5 mm high, not 9 mm.
 
-**Camera: both stay as they are.** The camera link of the model is 4 mm above
-the lens in `Head`. The [camera feature](../features/camera.md) checks the link
-against the real mount.
+**Camera: they agree.** The lens hole in `Head` is at the height of the camera
+link, 18.5 mm above the bottom of the body. The link is 0.24 mm in front of the
+head.
 
 These lengths of the model have to hold: F2 to F2 53 mm, servo axis to F3 41.5
 mm, F3 to the axis of F1 23 mm and −15 mm, and servo axis to the tibia 32.5 mm.
@@ -271,12 +271,16 @@ connectors with the coxa axes.
 Write first: `test_head_fits_the_plates`, which joins the head to both plates
 and looks for overlap.
 
-- [ ] `cad/head.py` exports the head and one horn for each side, and
+- [x] `cad/head.py` exports the head and one horn for each side, and
   `part_io.check()` passes for each.
-- [ ] The head joins both plates without overlap.
-- [ ] The head has a connector for the camera, at the position of the lens in
-  Fusion. A test pins its offset of 4 mm from the camera link in the URDF, as a
-  named exception to the rule that joint offsets match.
+  - **Evidence:** `uv run --only-group cad python cad/head.py` exports all
+    three. Head 15 304.2 mm³ (Fusion 15 300.7), each horn 286.7 mm³ (Fusion
+    286.8).
+- [x] The head joins both plates without overlap.
+  - **Evidence:** `test_head_fits_the_plates` passes.
+- [x] The head has a connector for the camera, at the lens hole in Fusion. A
+  test finds it at the camera link in the URDF, within 0.5 mm along X.
+  - **Evidence:** `test_camera_looks_out_where_the_urdf_has_it` passes.
 
 ### Task 6: The Raspberry Pi 5 deck is CAD code
 
