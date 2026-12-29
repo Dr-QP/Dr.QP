@@ -3760,7 +3760,7 @@ wheels = [
 [[package]]
 name = "validate-agent-files"
 version = "1.0.1"
-source = { git = "https://github.com/plume-works/agent-devcontainer?subdirectory=py_packages%2Fvalidate_agent_files&branch=main#78e7ad1cf1fb141b38ed8a3a39a6922d958837e8" }
+source = { git = "https://github.com/plume-works/agent-devcontainer?subdirectory=py_packages%2Fvalidate_agent_files&branch=main#bc863ccc52c7cd1267dd79b38c2b73946f4a51d1" }
 dependencies = [
     { name = "pyyaml" },
     { name = "skills-ref" },
