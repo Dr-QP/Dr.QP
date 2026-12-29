@@ -160,6 +160,30 @@ def test_only_the_original_servo_has_cable_hooks() -> None:
     assert overlap_volume(a1_16.build_part(cable_hooks=True), probe) > 0
 
 
+def test_f3_plate_holes_match_the_servo_horn() -> None:
+    """Find each screw hole and nut pocket empty, with material around it."""
+    bracket = f3.build_part()
+    along_y = (90, 0, 0)
+    pitch = a1_16.HORN_HOLE_CIRCLE_RADIUS
+    positions = [
+        (x, z) for x in (-pitch, 0, pitch) for z in (-pitch, 0, pitch) if (x, z) != (0, 0)
+    ]
+    # Each hole as its radius and its range along Y. The nut pocket is probed
+    # with the circle inside its flats, and its wall outside its corners.
+    nut_radius = f3.NUT_ACROSS_FLATS / 2
+    for radius, wall_radius, y in (
+        (f3.SCREW_HOLE_DIAMETER / 2, f3.SCREW_HOLE_DIAMETER / 2 + 0.05, (0, f3.NUT_FLOOR)),
+        (nut_radius, nut_radius * 1.2, (f3.NUT_FLOOR, f3.NUT_BOSS_TOP)),
+    ):
+        for x, z in positions:
+            place = Location((x, (y[0] + y[1]) / 2, z), along_y)
+            pin = Cylinder(radius - 0.05, y[1] - y[0]).moved(place)
+            wall = Cylinder(wall_radius, y[1] - y[0]).moved(place)
+
+            assert overlap_volume(bracket, pin) == pytest.approx(0, abs=1e-6)
+            assert overlap_volume(bracket, wall) > 0
+
+
 def test_f3_does_not_overlap_the_servo(mounted_servo: Part) -> None:
     """Keep the bracket out of the servo, whose seating faces it touches."""
     assert overlap_volume(f3.build_part(), mounted_servo) == pytest.approx(0, abs=1e-6)
