@@ -18,7 +18,7 @@ bridges, and draw the pegs and the feet as cylinders. The rounded corners stay.
 
 from math import atan2, radians, tan
 
-from body_plates import INNER_PLATE_X, PLATE_THICKNESS, STANDOFF_HOLES
+from body_plates import INNER_PLATE_X, PLATE_THICKNESS, STANDOFF_HOLE_DIAMETER, STANDOFF_HOLES
 from build123d import (
     BuildPart,
     BuildSketch,
@@ -61,7 +61,6 @@ HOLES = tuple(
 # Front plate
 FRONT_THICKNESS = 2.0
 FRONT_TOP_Z = BOTTOM_Z + FRONT_THICKNESS
-FRONT_HOLE_DIAMETER = 3.4
 NOTCH_DEPTH = 10.0
 NOTCH_Y = (36.68, 48.68)
 # Pegs for a board
@@ -192,7 +191,7 @@ def build_front_part(*, high_fidelity: bool) -> Part:
         _cylinders(BOARD_HOLES, PEG_TIP_DIAMETER, (BOARD_Z, PEG_TOP_Z))
         _add_bridges(high_fidelity=high_fidelity)
         _cylinders(BOARD_HOLES, PEG_HOLE_DIAMETER, (BOTTOM_Z, PEG_TOP_Z), Mode.SUBTRACT)
-        _cylinders(HOLES, FRONT_HOLE_DIAMETER, (BOTTOM_Z, FRONT_TOP_Z), Mode.SUBTRACT)
+        _cylinders(HOLES, STANDOFF_HOLE_DIAMETER, (BOTTOM_Z, FRONT_TOP_Z), Mode.SUBTRACT)
     return part.part
 
 

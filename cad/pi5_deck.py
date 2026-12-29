@@ -18,13 +18,22 @@ are left out.
 
 The low-fidelity models draw the posts as cylinders, without the flare. The standoff
 and the deck keep the rounded corners of their outlines, which add material in the
-inner corners. The battery holder leaves out everything inside: the bays of the
-batteries, the vents, and the joint between the halves.
+inner corners. The battery holder leaves out the bays of the batteries, the vents, the
+openings for cables, and the socket of the joint. The front half keeps its plug, which
+overlaps the solid back half.
 """
 
 from math import radians, tan
 
-from body_plates import BODY_HEIGHT, HEAD_HOLE, STANDOFF_HOLES
+import a1_16
+from body_plates import (
+    BODY_HEIGHT,
+    DECK_OPENINGS,
+    HEAD_HOLE,
+    servo_hole_center,
+    STANDOFF_HOLE_DIAMETER,
+    STANDOFF_HOLES,
+)
 from build123d import (
     BuildPart,
     BuildSketch,
@@ -83,8 +92,12 @@ WINDOW_CORNERS: tuple[Corner, ...] = (
 PILLARS = tuple(hole for hole in STANDOFF_HOLES if abs(hole[0]) != HEAD_HOLE[0])
 PILLAR_DIAMETER = 7.2
 PILLAR_FLARE = 2.0  # radius of the rounding under the frame
-SCREW_HOLE_DIAMETER = 3.4
-BACK_POSTS = ((-116.217, 44.072), (-116.217, -44.072))
+BACK_POSTS = tuple(
+    servo_hole_center(
+        f'{side}_back', (a1_16.SIDE_HOLE_FIRST_Y - a1_16.SIDE_HOLE_PITCH, sign * a1_16.SIDE_HOLE_X)
+    )
+    for side, sign in (('left', 1), ('right', -1))
+)
 BACK_POST_DIAMETER = 8.0
 BACK_POST_HOLES = ((2.4, (BODY_HEIGHT, 40.25)), (3.8, (40.25, STANDOFF_Z[1])))
 
@@ -94,11 +107,6 @@ DECK_WINDOW_HALF_WIDTH = 33.0
 # More room next to the tabs of the holder: half the width at the window, at 45 degrees
 DECK_NOTCH_HALF_WIDTH = 11.5
 DECK_NOTCH_DEPTH = 1.0
-DECK_OPENINGS = (
-    ((0, 41.30), (21.0, 11.0)),
-    ((0, -41.30), (21.0, 11.0)),
-    ((-77.85, 0), (13.0, 28.0)),
-)
 TAB_HOLES = ((33.743, 38.5), (33.743, -38.5))
 BOSS_DIAMETER = 7.9
 BOSS_HOLE_DIAMETER = 3.9
@@ -128,6 +136,7 @@ SNAP_Z = (44.8, 54.8)
 # Openings for cables in the front half
 CABLE_X = (HOLDER_X[0], -8.757)
 CABLES_Z = ((42.8, 45.8), (53.8, 56.8))
+CABLE_OVERCUT = 1.0  # past the wall, into the bay
 
 VENT_RADIUS = 5.0
 VENT_PITCH = 14.0
@@ -256,7 +265,7 @@ def build_standoff_part(*, high_fidelity: bool) -> Part:
         )
         insert(pillars.part)
         _cylinders(BACK_POSTS, BACK_POST_DIAMETER, (STANDOFF_Z[0], FRAME_Z))
-        _cylinders(PILLARS, SCREW_HOLE_DIAMETER, STANDOFF_Z, Mode.SUBTRACT)
+        _cylinders(PILLARS, STANDOFF_HOLE_DIAMETER, STANDOFF_Z, Mode.SUBTRACT)
         for diameter, z in BACK_POST_HOLES:
             _cylinders(BACK_POSTS, diameter, z, Mode.SUBTRACT)
     return part.part
@@ -308,13 +317,13 @@ def build_deck_part(*, high_fidelity: bool) -> Part:
                 for side in (-1, 1):
                     points = ((TAB_HOLES[0][0] + px, side * py) for px, py in half)
                     Polygon(*points, align=None)
-            for center, size in DECK_OPENINGS:
-                with Locations(center):
-                    Rectangle(*size)
+            for opening in DECK_OPENINGS:
+                with Locations(opening.center):
+                    Rectangle(*opening.size)
         extrude(openings.sketch, amount=DECK_THICKNESS, mode=Mode.SUBTRACT)
         _cylinders(TAB_HOLES, BOSS_DIAMETER, (DECK_Z[0], BOSS_TOP_Z))
         _cylinders(TAB_HOLES, BOSS_HOLE_DIAMETER, (DECK_Z[0], BOSS_TOP_Z), Mode.SUBTRACT)
-        _cylinders(PILLARS, SCREW_HOLE_DIAMETER, DECK_Z, Mode.SUBTRACT)
+        _cylinders(PILLARS, STANDOFF_HOLE_DIAMETER, DECK_Z, Mode.SUBTRACT)
     return part.part
 
 
@@ -437,7 +446,9 @@ def build_holder_front_part(*, high_fidelity: bool) -> Part:
         if high_fidelity:
             _cut_bays((end, JOINT_X + PLUG_LENGTH), (end, end + BAR_THICKNESS))
             for z in CABLES_Z:
-                add_box(CABLE_X, (-HOLDER_HALF_WIDTH, -BAY_HALF_WIDTH + 1), z, Mode.SUBTRACT)
+                add_box(
+                    CABLE_X, (-HOLDER_HALF_WIDTH, CABLE_OVERCUT - BAY_HALF_WIDTH), z, Mode.SUBTRACT
+                )
     return part.part
 
 
