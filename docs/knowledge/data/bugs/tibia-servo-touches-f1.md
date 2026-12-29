@@ -28,8 +28,8 @@ overlap is about 1.5 mm deep.
 ## Root cause
 
 The tibia joint in the URDF has an upper limit of 110°. The slanted wall of F1
-is in the way before that. F1 has the shape of the Fusion design, within 0.1 %
-of its volume.
+is in the way before that. F1 has the shape of the Fusion design. With the hole
+sizes of Fusion, its volume is within 0.1 %.
 
 ## Fix
 
