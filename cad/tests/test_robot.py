@@ -1,0 +1,167 @@
+"""Check the assembled robot against the URDF, and its meshes."""
+
+from itertools import combinations
+from math import degrees, pi
+from pathlib import Path
+import re
+import struct
+import xml.etree.ElementTree as ET
+
+from build123d import Location, Part
+import part_io
+import pytest
+import robot
+
+URDF_DIR = Path(__file__).resolve().parents[2] / 'packages/runtime/drqp_control/urdf'
+XACRO = '{http://ros.org/wiki/xacro}'
+TOLERANCE = 0.01  # mm
+
+
+def evaluate(text: str, values: dict[str, float]) -> list[float]:
+    """Return the numbers of an attribute, with its xacro expressions."""
+
+    def number(match: re.Match) -> str:
+        # The expressions are arithmetic, from a file of this repository.
+        return repr(float(eval(match[1], {'__builtins__': {}, 'pi': pi}, values)))
+
+    return [float(value) for value in re.sub(r'\$\{([^}]*)\}', number, text).split()]
+
+
+def urdf_location(element: ET.Element | None, values: dict[str, float]) -> Location:
+    """Return the location of an <origin> element in mm."""
+    if element is None:
+        return Location()
+    xyz = evaluate(element.get('xyz', '0 0 0'), values)
+    roll, pitch, yaw = map(degrees, evaluate(element.get('rpy', '0 0 0'), values))
+    turned = Location((0, 0, 0), (0, 0, yaw)) * Location((0, 0, 0), (0, pitch, 0))
+    return Location(tuple(1000 * v for v in xyz)) * turned * Location((0, 0, 0), (roll, 0, 0))
+
+
+def urdf_leg(leg: str, angles: dict[str, float]) -> dict[str, Location]:
+    """Return where the URDF has the mesh of each link of a leg, in the frame of the body."""
+    body = ET.parse(URDF_DIR / 'body.urdf.xacro').getroot()
+    height = float(body.find(f'{XACRO}property[@name="body_height"]').get('value'))
+    call = ET.parse(URDF_DIR / 'drqp.urdf.xacro').getroot().find(f'{XACRO}leg[@prefix="{leg}"]')
+    values = {name: evaluate(call.get(name), {})[0] for name in ('x', 'y', 'yaw')}
+    macro = ET.parse(URDF_DIR / 'leg.urdf.xacro').getroot().find(f'{XACRO}macro')
+
+    def short(name: str) -> str:
+        return name.rpartition('${prefix}_')[2]
+
+    values['robot_name'] = 0
+    links = {'${robot_name}/base_center_link': Location((0, 0, 1000 * height / 2))}
+    for joint in macro.iter('joint'):
+        place = links[joint.find('parent').get('link')]
+        place *= urdf_location(joint.find('origin'), values)
+        if joint.get('type') == 'revolute':
+            axis = tuple(evaluate(joint.find('axis').get('xyz'), {}))
+            angle = angles[short(joint.get('name'))]
+            place *= Location((0, 0, 0), axis, angle)
+        links[joint.find('child').get('link')] = place
+    return {
+        short(link.get('name')): links[link.get('name')]
+        * urdf_location(link.find('visual/origin'), {})
+        for link in macro.iter('link')
+        if link.find('visual') is not None
+    }
+
+
+@pytest.mark.parametrize(
+    ('leg', 'angles'),
+    [
+        ('left_front', (0, 0, 0)),
+        ('left_middle', (30, -40, 50)),
+        ('right_back', (-20, 35, -60)),
+    ],
+)
+def test_leg_matches_the_urdf(leg: str, angles: tuple[float, float, float]) -> None:
+    """Join a leg, and find each link at its place in the URDF."""
+    coxa, femur, tibia = angles
+    actual = robot.place_leg(leg, coxa=coxa, femur=femur, tibia_angle=tibia)
+    expected = urdf_leg(leg, {'coxa': coxa, 'femur': femur, 'tibia': tibia})
+    # The URDF has both halves of the tibia as one link.
+    assert set(actual) == {*expected, 'tibia_leg_second'}
+    for link, place in expected.items():
+        difference = actual[link].inverse() * place
+        assert difference.position.length < TOLERANCE, link
+        # An angle that moves a point at 100 mm by the tolerance
+        assert difference.orientation.length < degrees(TOLERANCE / 100), link
+
+
+def overlap_volume(first: Part, second: Part) -> float:
+    """Return the volume two shapes share."""
+    shared = first & second
+    return sum(solid.volume for solid in shared.solids()) if shared else 0.0
+
+
+def boxes_touch(first: Part, second: Part) -> bool:
+    """Tell if the bounding boxes of two shapes meet."""
+    a, b = first.bounding_box(), second.bounding_box()
+    return all(
+        low_a <= high_b and low_b <= high_a
+        for low_a, high_a, low_b, high_b in zip(a.min, a.max, b.min, b.max, strict=True)
+    )
+
+
+def test_neutral_robot_does_not_overlap() -> None:
+    """Assemble the robot with all joints at zero, and look for overlap."""
+    shapes = {
+        name: part.high_fidelity.moved(place) for name, (part, place) in robot.place_body().items()
+    }
+    leg_parts = robot.build_leg_parts()
+    for leg in robot.LEGS:
+        for link, place in robot.place_leg(leg).items():
+            shapes[f'{leg}/{link}'] = leg_parts[link].high_fidelity.moved(place)
+    assert len(shapes) == 11 + 6 * 9
+
+    checked = 0
+    for (first_name, first), (second_name, second) in combinations(shapes.items(), 2):
+        # The tibia bends around its servo:
+        # docs/knowledge/data/bugs/tibia-is-narrower-than-its-servo.md.
+        links = {first_name.rpartition('/')[2], second_name.rpartition('/')[2]}
+        if 'tibia_servo' in links and links & {'tibia_leg', 'tibia_leg_second'}:
+            continue
+        if boxes_touch(first, second):
+            checked += 1
+            shared = overlap_volume(first, second)
+            assert shared == pytest.approx(0, abs=1e-3), (first_name, second_name)
+    assert checked > 100
+
+
+def read_stl(path: Path) -> list[tuple[float, float, float]]:
+    """Return the corners of all triangles of a binary STL file."""
+    data = path.read_bytes()
+    return [
+        struct.unpack_from('<3f', data, offset + 12 * corner)
+        for offset in range(84 + 12, len(data), 50)
+        for corner in range(3)
+    ]
+
+
+def test_meshes_fit_the_urdf_frames(tmp_path: Path) -> None:
+    """Export the meshes, and find each in metres and in the frame of its CAD part."""
+    robot.export_meshes(tmp_path)
+    body = robot.place_body()
+    leg = robot.build_leg_parts()
+    # The frames of the leg parts are those of their meshes, as the leg test shows. The
+    # body mesh starts at the lower face of the bottom plate.
+    expected = {
+        'servo': [leg['coxa_servo']],
+        'F1': [leg['femur_link_f1']],
+        'F2': [leg['coxa_f2_link_1']],
+        'F3': [leg['femur_link_f3']],
+        'Tibia': [leg['tibia_leg'], leg['tibia_leg_second']],
+        'body': [body[name][0] for name in ('Bottom-plate', 'Top-plate', 'Head', 'Horn-left')],
+    }
+    files = {f'{name}{suffix}.stl' for name in expected for suffix in ('', '-collision')}
+    assert {path.name for path in tmp_path.iterdir()} == files
+    for name, parts in expected.items():
+        low = [min(values) for values in zip(*(part.bbox_min for part in parts), strict=True)]
+        high = [max(values) for values in zip(*(part.bbox_max for part in parts), strict=True)]
+        for suffix in ('', '-collision'):
+            axes = list(zip(*read_stl(tmp_path / f'{name}{suffix}.stl'), strict=True))
+            size = [*map(min, axes), *map(max, axes)]
+            assert size == pytest.approx(
+                [part_io.MM_TO_M * value for value in (*low, *high)],
+                abs=part_io.MM_TO_M * part_io.MESH_TOLERANCE,
+            )
