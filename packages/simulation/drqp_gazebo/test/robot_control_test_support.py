@@ -1358,6 +1358,8 @@ class GazeboRobotControlBase:
             board_p,
         )
         balanced_height = self._sample_base_height()
+        # The first sample can come from a board that is still moving.
+        board_r, board_p = self._sample_board_tilt()
         # IMU and odometry callbacks are not timestamp-synchronized here. Their
         # mount/quaternion agreement is owned by fast controller unit tests; this
         # physics assertion observes the resulting body pose directly.

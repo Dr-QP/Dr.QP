@@ -494,6 +494,97 @@ def test_loop_uses_imu_balance_correction(rclpy_context):  # noqa: ARG001 (needs
             brain.destroy_node()
 
 
+def test_balance_correction_builds_up_and_restarts_from_zero(
+    rclpy_context,  # noqa: ARG001 (needs rclpy)
+):
+    """Carry the smoothed correction between ticks, and drop it on a restart."""
+    brain = HexapodBrain()
+    try:
+        brain._ik_ready = mock.Mock(return_value=True)
+        brain._solve_walking_trajectory_targets = mock.Mock(return_value=None)
+        brain._next_loop_dt = mock.Mock(return_value=0.04)
+        # Every correction is within reach.
+        brain._constrain_balance_correction = mock.Mock(side_effect=lambda rotation, _: rotation)
+        brain.robot_state = 'torque_on'
+
+        def rolls_after_enabling():
+            brain.process_imu(make_imu_msg_from_base_tilt(0.0, 0.0, 0.0))
+            brain.process_balance_mode(std_msgs.msg.Bool(data=True))
+            brain.process_imu(make_imu_msg_from_base_tilt(0.03, 0.0, 0.0))
+            rolls = []
+            for _ in range(3):
+                brain.loop()
+                rolls.append(float(brain.balance_correction.x))
+            return rolls
+
+        rolls = rolls_after_enabling()
+        # The gain of 2 asks for -0.06 rad.
+        lag = math.exp(-0.04 / brain.imu_balance_time_constant_sec)
+        assert rolls == pytest.approx([-0.06 * (1 - lag**tick) for tick in (1, 2, 3)], abs=1e-6)
+
+        brain.process_balance_mode(std_msgs.msg.Bool(data=False))
+        assert rolls_after_enabling() == pytest.approx(rolls, abs=1e-6)
+    finally:
+        brain.destroy_node()
+
+
+def test_balance_correction_keeps_what_the_legs_can_reach(
+    rclpy_context,  # noqa: ARG001 (needs rclpy)
+):
+    """Continue from the correction that was applied, not from the one requested."""
+    brain = HexapodBrain()
+    try:
+        brain._ik_ready = mock.Mock(return_value=True)
+        brain._solve_walking_trajectory_targets = mock.Mock(return_value=None)
+        reachable = Point3D([-0.001, 0.0, 0.0])
+        brain._constrain_balance_correction = mock.Mock(return_value=reachable)
+        arm_brain_with_fresh_imu(brain)
+        brain.process_balance_mode(std_msgs.msg.Bool(data=True))
+
+        brain.loop()
+
+        assert brain.balance_correction is reachable
+    finally:
+        brain.destroy_node()
+
+
+def test_enabling_balance_mode_during_a_tick_does_not_keep_the_operator_pose(
+    rclpy_context,  # noqa: ARG001 (needs rclpy)
+):
+    """Switch the mode on another thread while a tick handles an operator pose."""
+    brain = HexapodBrain()
+    try:
+        arm_brain_with_fresh_imu(brain)
+        brain.current_movement.body_rotation = Vector3(x=0.1, y=0.0, z=0.0)
+
+        def enable_during_the_tick():
+            brain.process_balance_mode(std_msgs.msg.Bool(data=True))
+            return True
+
+        brain._ik_ready = mock.Mock(side_effect=enable_during_the_tick)
+        # Every correction is within reach.
+        brain._constrain_balance_correction = mock.Mock(side_effect=lambda rotation, _: rotation)
+        brain._solve_walking_trajectory_targets = mock.Mock(return_value=None)
+
+        brain.loop()
+
+        assert brain.balance_mode_enabled
+        assert brain.balance_correction == Point3D([0.0, 0.0, 0.0])
+    finally:
+        brain.destroy_node()
+
+
+@pytest.mark.parametrize('time_constant', [0.0, -0.5])
+def test_balance_time_constant_must_be_positive(
+    rclpy_context,  # noqa: ARG001 (needs rclpy)
+    time_constant,
+):
+    """Reject a time constant that cannot smooth the correction."""
+    override = Parameter('imu_balance_time_constant_sec', value=time_constant)
+    with pytest.raises(ValueError, match='imu_balance_time_constant_sec'):
+        HexapodBrain(parameter_overrides=[override])
+
+
 @launch_pytest.fixture
 def launch_test_description():
     """Launch the drqp_brain node and record process exit codes."""

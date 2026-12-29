@@ -447,9 +447,10 @@ class HexapodBrain(rclpy.node.Node):
             return
 
         self._clear_semantic_movement()
-        self.balance_mode_enabled = True
         self.balance_correction = Point3D([0.0, 0.0, 0.0])
         self.target_body_tilt = target_body_tilt
+        # Last, so that a tick on another thread never sees the old correction.
+        self.balance_mode_enabled = True
 
     def _disable_balance_mode(self) -> None:
         """Leave balance mode without retaining any command that could replay."""
@@ -504,8 +505,10 @@ class HexapodBrain(rclpy.node.Node):
         imu_body_tilt = self.get_imu_body_tilt()
         if self.balance_mode_enabled and imu_body_tilt is None:
             self._disable_balance_mode()
+        # Another thread can switch the mode during a tick, so read it once.
+        balance_mode_enabled = self.balance_mode_enabled
 
-        if self.balance_mode_enabled:
+        if balance_mode_enabled:
             stride_direction = Point3D([0.0, 0.0, 0.0])
             body_translation = Point3D([0.0, 0.0, 0.0])
             requested_rotation = apply_imu_balance(
@@ -565,7 +568,7 @@ class HexapodBrain(rclpy.node.Node):
             body_translation=body_translation / self.control_rate_hz,
             body_rotation=body_rotation,
         )
-        if self.balance_mode_enabled:
+        if balance_mode_enabled:
             body_rotation = self._constrain_balance_correction(
                 body_rotation,
                 feet_target_window[0],
