@@ -153,9 +153,14 @@ Tasks 8 to 11 need all of them.
 
 The main assembly also holds parts that are not on the robot. The maintainer
 turned them off: a part is on the robot when it is visible in version 16. On the
-robot are `Head`, `Top plate standoff + battery`, `Pi5top`, `Plate` with an
-Arduino Uno, and `Back mounting plate`. Not on it are `HeadPlate`,
-`Top plate standoff`, `Top comps plate`, and `Inner components plate`.
+robot are `Head`, `Top plate standoff + battery`, `Pi5top`, `Plate`, and
+`Back mounting plate`. Not on it are `HeadPlate`, `Top plate standoff`,
+`Top comps plate`, and `Inner components plate`.
+
+`Plate` carries the Motors Board. The main assembly shows an Arduino Uno in its
+place, which is not on the robot. The Motors Board now does only the level
+conversion for the one serial line that drives all 18 servos. Its own model is
+the Fusion document `Motors board`.
 
 Two placements in the main assembly are wrong. Do not take positions from them:
 
@@ -262,7 +267,8 @@ to the bottom plate and looks for overlap.
   for each.
 - [ ] Both plates sit on the bottom plate without overlap.
 - [ ] The screw holes of both plates line up with the bottom plate.
-- [ ] The mounting holes for the Arduino Uno match those of its model in Fusion.
+- [ ] The mounting holes for the Motors Board match those of `Motors board` in
+  Fusion. If they differ, ask the maintainer how the board is mounted.
 
 ### Task 8: The assembled robot exports the meshes of the robot model
 
@@ -355,6 +361,8 @@ mass. Contact in the simulation changes slightly, with the new collision shapes.
   appear only through the holes and connectors they need.
 - The idler between servo and bracket. It is not in the main assembly.
 - The parts that are not on the robot, and the brackets F4 to F10.
+- The black pads on the feet. The robot has them, but the Fusion design does
+  not.
 - Test prints.
 
 ## Key references
