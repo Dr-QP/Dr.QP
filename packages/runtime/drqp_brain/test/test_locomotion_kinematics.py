@@ -55,6 +55,22 @@ def hexapod():
     return hexapod
 
 
+@pytest.fixture
+def robot_model():
+    """Return the hexapod in meters, with the dimensions that the brain uses."""
+    model = HexapodModel(
+        coxa_len=0.053,
+        femur_len=0.066225,
+        tibia_len=0.123,
+        front_offset=0.116924,
+        middle_offset=0.103,
+        side_offset=0.063871,
+        leg_rotation=[0, 0, 45],
+    )
+    model.forward_kinematics(*DEFAULT_STANCE_DEG)
+    return model
+
+
 def _all_joint_names(hexapod):
     return [
         f'drqp/{leg.label.name}_{joint_name}'
@@ -232,13 +248,13 @@ def test_analytic_reachability_checks_every_leg_without_clamping(hexapod):
         (-0.11, +0.11),
     ],
 )
-def test_documented_stationary_tilt_envelope_is_reachable(hexapod, roll, pitch):
+def test_documented_stationary_tilt_envelope_is_reachable(robot_model, roll, pitch):
     """Keep the documented default-stance envelope inside all production limits."""
     helper = _analytic_helper(
-        hexapod,
-        robot_description=_robot_description_with_production_joint_limits(hexapod),
+        robot_model,
+        robot_description=_robot_description_with_production_joint_limits(robot_model),
     )
-    targets = [(leg, leg.tibia_end.copy()) for leg in hexapod.legs]
+    targets = [(leg, leg.tibia_end.copy()) for leg in robot_model.legs]
     body_transform = AffineTransform.from_rotvec(
         Rotation.from_euler('xyz', [roll, pitch, 0.0]).as_rotvec()
     )
@@ -251,22 +267,6 @@ WALK_DIRECTIONS = [
     for angle in np.linspace(0, 2 * math.pi, 8, endpoint=False)
     for rotation in (-1.0, 0.0, 1.0)
 ] + [(0.0, 0.0, -1.0), (0.0, 0.0, 1.0)]
-
-
-@pytest.fixture
-def robot_model():
-    """Return the hexapod in meters, with the dimensions that the brain uses."""
-    model = HexapodModel(
-        coxa_len=0.053,
-        femur_len=0.066225,
-        tibia_len=0.123,
-        front_offset=0.116924,
-        middle_offset=0.103,
-        side_offset=0.063871,
-        leg_rotation=[0, 0, 45],
-    )
-    model.forward_kinematics(*DEFAULT_STANCE_DEG)
-    return model
 
 
 @pytest.mark.parametrize('gait', list(GaitType))
