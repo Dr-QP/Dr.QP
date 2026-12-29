@@ -241,7 +241,7 @@ servo and compares the offset.
   overlap. The plates are 2 mm further apart than in Fusion, because [the Fusion
   tibia is narrower than its
   servo](../bugs/tibia-is-narrower-than-its-servo.md).
-  - **Evidence:** commit b9bed5b,
+  - **Evidence:** commit 768ac6d of pull request #847,
     `cad/tests/test_parts.py@test_tibia_holds_the_servo`.
 - [x] The tip of the tibia is within 1 mm of the foot link in the URDF.
   - **Evidence:** commit b9bed5b,
