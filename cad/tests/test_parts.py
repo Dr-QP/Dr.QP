@@ -151,6 +151,40 @@ def test_servo_holes_are_in_place(
         assert overlap_volume(servo, wall) > 0
 
 
+def test_servo_nut_slots_open_at_the_edge_of_the_tabs() -> None:
+    """Slide an M2 nut from outside each tab to its screw hole."""
+    servo = a1_16.build_part()
+    low, high = a1_16.NUT_SLOT_Z
+    for side in (-1, 1):
+        z = side * (low + high) / 2
+        paths = [
+            *((x, y, z, 1 if x > 0 else -1, 0) for x, y in SIDE_HOLES),
+            *((x, y, z, 0, -1) for x, y in REAR_HOLES),
+        ]
+        for x, y, center_z, out_x, out_y in paths:
+            for distance in (0, 1, 2, 3):
+                place = Location((x + distance * out_x, y + distance * out_y, center_z))
+                nut = Cylinder(2.0, 1.4).moved(place)
+                assert overlap_volume(servo, nut) == pytest.approx(0, abs=1e-6)
+            # The walls of the slot keep the nut from turning.
+            wall = Cylinder(2.2, 1.4).moved(Location((x, y, center_z)))
+            assert overlap_volume(servo, wall) > 0
+
+
+def test_servo_tabs_have_notches_between_them() -> None:
+    """Find material in each side tab, and none between the tabs."""
+    servo = a1_16.build_part()
+    edge_x = (a1_16.FLANGE_BASE_HALF_WIDTH + a1_16.FLANGE_HALF_WIDTH) / 2
+    probe = Cylinder(0.2, 0.5)
+    for x, y in SIDE_HOLES:
+        side = 1 if x > 0 else -1
+        for z in (-14.5, 14.5):
+            tab = probe.moved(Location((side * edge_x, y, z)))
+            notch = probe.moved(Location((side * edge_x, y - a1_16.SIDE_HOLE_PITCH / 2, z)))
+            assert overlap_volume(servo, tab) == pytest.approx(probe.volume)
+            assert overlap_volume(servo, notch) == pytest.approx(0, abs=1e-6)
+
+
 def test_only_the_original_servo_has_cable_hooks() -> None:
     """Find material above the cable channel of the original servo only."""
     x = (a1_16.HOOK_CORNER_X[0] + a1_16.HOOK_CORNER_POST_X) / 2
