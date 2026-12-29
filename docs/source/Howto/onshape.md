@@ -28,19 +28,15 @@ For someone who knows Fusion:
 ## Documents
 
 - [Project folder](https://cad.onshape.com/documents?nodeId=10ef055f0501aecf45da52ed&resourceType=folder)
-- [Dr.QP Robot](https://cad.onshape.com/documents/c09a72e61fcd69955eb932a7), in the project folder. The
-  robot is assembled here.
-- [Parts folder](https://cad.onshape.com/documents?nodeId=45aa8bd4624f54f44f1121aa&resourceType=folder),
-  inside the project
-- [A1-16 servo](https://cad.onshape.com/documents/5eb3f1f1b938b4c4f7f16309), in the parts folder. It
-  holds the export of `cad/a1_16.py`, with the `horn` and `rear_mount` connectors.
+- [Dr.QP Robot](https://cad.onshape.com/documents/c09a72e61fcd69955eb932a7), in the project folder
 
-Keep each part that is used in several places in a document of its own, in the parts folder. Such a
-document only supplies the part: nothing is assembled in it.
+`Dr.QP Robot` holds everything: the imported parts, the **Part connector** feature, and the assembly.
+Each part has its own Part Studio tab, next to the tabs of its STEP file and connectors file. A part
+used several times is imported once and inserted as often as needed.
 
-`Dr.QP Robot` inserts a part from a **version** of the part's document. After an update of a
-part, create a new version there, then update the reference in `Dr.QP Robot`. Until then, the
-robot keeps the old part.
+One document keeps updates simple. A new export of a part reaches the assembly at once, while a part
+in another document needs a new version there and an updated reference. Git keeps the history of the
+parts.
 
 The account is on the Free plan, which only allows public documents. Do not upload files whose
 license does not clearly allow sharing them, such as the manufacturer's STEP model of the servo.
@@ -87,11 +83,11 @@ onshape() {
 ```
 
 The key goes to `curl` through a pipe, so it does not show in the process list. Check the setup by
-listing the tabs of the servo document. Take the IDs from the address of a document, which has the
+listing the tabs of the robot document. Take the IDs from the address of a document, which has the
 form `/documents/<did>/w/<wid>/e/<eid>`:
 
 ```bash
-onshape GET /documents/d/5eb3f1f1b938b4c4f7f16309/w/7f73a2fce0ebdda55a8437d1/elements | jq -r '.[].name'
+onshape GET /documents/d/c09a72e61fcd69955eb932a7/w/d7a9a1e793e8b3efed46a2e6/elements | jq -r '.[].name'
 ```
 
 ## Useful API calls

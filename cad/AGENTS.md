@@ -76,19 +76,20 @@ shape without breaking an assembly.
 
 ### Add a Part to Onshape
 
-1. Import `<name>.step` and `<name>-connectors.json` into the document of the part. Name the part in
-   its Part Studio: Onshape does not take the name from the file.
-2. Once per document, create a Feature Studio and paste `cad/onshape/part_connector.fs` into it.
-3. In the Part Studio, add one **Part connector** feature for each connector: select the JSON file
+1. Import `<name>.step` and `<name>-connectors.json` into the `Dr.QP Robot` document. Name the part
+   in its Part Studio: Onshape does not take the name from the file.
+2. In the Part Studio, add one **Part connector** feature for each connector: select the JSON file
    and type the name.
-4. In the assembly of the robot document, mate these connectors, not faces, edges, or holes. When
+3. In the assembly, mate these connectors, not faces, edges, or holes. When
    the parts overlap instead of facing each other, flip the primary axis of the mate.
 
 ### Update a Part in Onshape
 
 Update both files in their existing tabs. Do not import them as new tabs: mates stay with the old
-ones. The part, its connectors, and the mates in the same document follow without further steps. An
-assembly in another document follows once it moves to a new version of the part.
+ones. The part, its connectors, and the mates follow without further steps.
+
+After a change to `cad/onshape/part_connector.fs`, paste it into the **Part connector** Feature Studio
+of the document.
 
 ## Collision Models
 

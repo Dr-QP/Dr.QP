@@ -15,7 +15,8 @@ sources:
 ## Decision
 
 Parts are designed in Python, [as CAD code](cad-as-code.md). Onshape only
-assembles them. Nobody models or edits a part there.
+assembles them. Nobody models or edits a part there. One document holds all
+parts and the assembly.
 
 Each part names the frames where other parts attach, its connectors. The export
 writes them to a JSON file next to the STEP file. A FeatureScript feature,
@@ -43,13 +44,16 @@ steps in Onshape.
 - **Mates on faces, edges, or holes:** they follow simple changes, but Onshape
   has to match the old geometry to the new. They also cannot mark a point
   without geometry, such as the middle between two mounting holes.
+- **A document for each part:** the assembly would then use saved versions, so
+  every change of a part needs a new version and an updated reference. Git
+  already keeps the versions.
 - **Parts modeled in FeatureScript:** the code only runs in Onshape, where
   neither Git nor the tests see it.
 
 ## Consequences
 
-- The FeatureScript exists twice, in Git and in each Onshape document of a part.
-  A change has to be pasted into each one.
+- The FeatureScript exists twice, in Git and in the Onshape document. A change
+  has to be pasted there.
 - Renaming a connector breaks the mates that use it.
 - Uploading an export to Onshape is a manual step.
 - Documents of a free Onshape account are public.
