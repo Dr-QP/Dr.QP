@@ -12,7 +12,9 @@ allowances of F3, where Fusion has holes of 2.6 mm, one of 2 mm, and recesses of
 4.2 mm. Small fillets are left out.
 
 The low-fidelity model leaves out the chamfers, the nut pockets, the recesses,
-and the point of the axis holes, and fills the slopes at the ends of the walls.
+the openings and notches of the cable slots, and the point of the axis holes. It
+fills the slopes at the ends of the walls. The walls beside the cable slots keep
+their slope, so the collision model around them can stay clear of the servo.
 """
 
 from math import hypot
@@ -84,7 +86,7 @@ CONNECTORS = {
 
 # Expected volumes in mm^3
 HIGH_FIDELITY_VOLUME = 7_701.2
-LOW_FIDELITY_VOLUME = 8_522.2
+LOW_FIDELITY_VOLUME = 9_222.7
 
 
 def _arm_outline() -> tuple[Point, ...]:
@@ -144,7 +146,7 @@ def build_part(*, high_fidelity: bool) -> Part:
         for x in ((-PLATE_HALF_WIDTH, -WALL_X), (WALL_X, fill_x)):
             add_corner_fill(BRACKET, BRACKET.x(*x), sloped=high_fidelity)
         add_stiffeners(BRACKET)
-        cut_cable_openings(BRACKET)
+        cut_cable_openings(BRACKET, notches=high_fidelity)
         if high_fidelity:
             cut_outer_chamfers(BRACKET, (-ARM_END_RADIUS, OUTER_X))
             with BuildSketch(Plane.XY) as sketch:
@@ -181,7 +183,10 @@ def build_collision() -> Part:
     with BuildPart() as collision:
         add_box(x, (PLATE_Y, BRACKET.y(rim_height)), (-ARM_OUTER_Z, ARM_OUTER_Z))
         add_collision_arms(_collision_arm_outline())
-        add_collision_corners(BRACKET, x, rim_height, block_height)
+        # The horn of the servo is next to the inner part of the plate.
+        fill_x, wall_x = BRACKET.x(-PLATE_HALF_WIDTH, -WALL_X)
+        add_corner_fill(BRACKET, (fill_x, wall_x), sloped=False)
+        add_collision_corners(BRACKET, (wall_x, OUTER_X), rim_height, block_height)
         _add_wall(_wall_plane(), WALL_THICKNESS, -WALL_THICKNESS, WALL_LENGTHS, sloped=False)
     return collision.part
 

@@ -16,7 +16,9 @@ rings around the head recesses, 0.25 mm high, are left out, so the part is
 48 mm high instead of 48.5 mm. Small fillets are left out.
 
 The low-fidelity model leaves out the chamfers, the nut pockets, the recesses,
-and the tapers of the arms, and fills the corners between the plate and the arms.
+the openings and notches of the cable slots, and the tapers of the arms. It fills the
+corners between the plate and the arms. The walls beside the cable slots keep
+their slope, so the collision model around them can stay clear of the servo.
 """
 
 from build123d import (
@@ -91,7 +93,7 @@ CONNECTORS = {
 
 # Expected volumes in mm^3
 HIGH_FIDELITY_VOLUME = 7_061.7
-LOW_FIDELITY_VOLUME = 8_014.7
+LOW_FIDELITY_VOLUME = 8_622.2
 
 
 def _mirrored(half: tuple[Point, ...]) -> tuple[Point, ...]:
@@ -117,7 +119,7 @@ def build_part(*, high_fidelity: bool) -> Part:
             add_corner_fill(BRACKET, fill_x, sloped=high_fidelity)
         add_stiffeners(BRACKET)
         add_nut_bosses(BRACKET)
-        cut_cable_openings(BRACKET)
+        cut_cable_openings(BRACKET, notches=high_fidelity)
         if high_fidelity:
             with BuildSketch(BRACKET.plane(0)) as sketch:
                 Circle(WINDOW_RECESS_DIAMETER / 2)

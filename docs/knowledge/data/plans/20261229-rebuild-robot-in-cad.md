@@ -100,7 +100,7 @@ They differ in where the plate is:
 
 In Fusion the screw holes are 2.6 mm in F1, 2.8 mm in F3, and 2.0 mm in F2,
 which has no print allowance. All brackets take the allowances for M2 screws
-that F3 already uses. They move to one shared file.
+that F3 already uses. They are in `cad/m2_hardware.py`.
 
 ### Where Fusion and the robot model disagree
 
@@ -203,15 +203,17 @@ without overlap over the travel of the coxa and the femur, and two joined F2.
 
 ### Task 2: F1 is CAD code
 
-**Files:** `cad/f1.py`, `cad/tests/test_parts.py`
+**Files:** `cad/f1.py`, `cad/horn_bracket.py` (what F1 and F2 share),
+`cad/f2.py`, `cad/tests/test_parts.py`
 
 Write first: `test_f1_axis_matches_the_urdf`, which joins F1 to F3 and compares
 the offset.
 
 - [ ] `cad/f1.py` exports F1, and `part_io.check()` passes for it.
 - [ ] F1 joined to the plate of F3 has its axis at the offset in the URDF.
-- [ ] The tibia servo turns in F1 without overlap, from −80° to 110°, as the
-  joint in the URDF.
+- [ ] The tibia servo turns in F1 without overlap, from −80° to 104°. The joint
+  in the URDF goes on to 110°, where [the servo touches
+  F1](../bugs/tibia-servo-touches-f1.md).
 
 ### Task 3: The tibia is CAD code
 
@@ -381,7 +383,7 @@ mass. Contact in the simulation changes slightly, with the new collision shapes.
 
 Verified anchor points (line numbers as of 2026-12-29):
 
-- `cad/f3.py:49` — the M2 allowances to share
+- `cad/m2_hardware.py:8` — the shared M2 allowances
 - `cad/a1_16.py:136` — `CONNECTORS` of the servo
 - `cad/part_io.py:39` — `CadPart`, with its three versions
 - `cad/part_io.py:150` — `check()`

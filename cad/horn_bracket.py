@@ -222,17 +222,19 @@ def add_nut_bosses(bracket: HornBracket) -> None:
     extrude(sketch.sketch, amount=NUT_BOSS_TOP - PLATE_THICKNESS)
 
 
-def cut_cable_openings(bracket: HornBracket) -> None:
-    """Cut the cable slots with their openings, the notches, and the window."""
+def cut_cable_openings(bracket: HornBracket, *, notches: bool) -> None:
+    """Cut the cable slots and the window, and the way for a cable into the slots."""
     slot_y = (bracket.y(0), bracket.y(PLATE_THICKNESS))
     notch_y = (bracket.y(0), bracket.y(bracket.notch_height))
     notch_x = bracket.x(-bracket.notch_half_width, bracket.notch_half_width)
     for side in (-1, 1):
-        for x, y, z in (
-            (bracket.x(-SLOT_HALF_WIDTH, SLOT_HALF_WIDTH), slot_y, SLOT_Z),
-            (bracket.x(*SLOT_OPENING_X), slot_y, (SLOT_Z[0], NOTCH_Z)),
-            (notch_x, notch_y, (NOTCH_Z, ARM_OUTER_Z)),
-        ):
+        cuts = [(bracket.x(-SLOT_HALF_WIDTH, SLOT_HALF_WIDTH), slot_y, SLOT_Z)]
+        if notches:
+            cuts += [
+                (bracket.x(*SLOT_OPENING_X), slot_y, (SLOT_Z[0], NOTCH_Z)),
+                (notch_x, notch_y, (NOTCH_Z, ARM_OUTER_Z)),
+            ]
+        for x, y, z in cuts:
             low, high = sorted(side * value for value in z)
             add_box(x, y, (low, high), mode=Mode.SUBTRACT)
     add_box(
