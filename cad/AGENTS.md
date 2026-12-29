@@ -15,9 +15,6 @@ uv run --only-group cad python cad/<part>.py   # check and export one part
 uv run --only-group cad pytest cad/tests       # check all parts
 ```
 
-Use Python 3.14, the version ROS uses: dependencies of build123d have no wheels for a newer one. When
-uv picks another version, add `--python 3.14`.
-
 The geometry kernel, `nanocct`, loads the system libraries `libX11.so.6` and `libGL.so.1`, also when
 no window opens. On Ubuntu, the packages `libx11-6` and `libgl1` provide them.
 
