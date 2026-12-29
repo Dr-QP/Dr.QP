@@ -252,9 +252,10 @@ instead of repeated IK failure). See also the
 [IMU body balancing notebook](../notebooks/4_imu_body_balancing.md).
 
 - {bdg-warning}`F18` **Proportional only.** Gain 2.0 with a 0.15 rad clamp, and a first-order
-  lag of 0.5 s on the correction. The lag stops the body from rocking through the servo delay,
-  and slews the engagement of balance mode. A third of the tilt remains, because nothing
-  integrates the error. The measurement itself has no filter, which a noisy IMU may need.
+  lag of 0.5 s on the correction. The lag stops the body from rocking through the servo delay.
+  A third of the tilt remains, because nothing integrates the error. The measurement itself has
+  no filter, which a noisy IMU may need. Engagement is not slewed: a body pose that the operator
+  holds is dropped in one tick when balance mode starts.
 - {bdg-warning}`F19` **Attitude-only balance can't see the feet.** Rotating the body frame
   re-levels the torso but assumes all six feet stay planted; on uneven ground the actual need is
   per-leg height adaptation, which requires contact information. The current controller is a
