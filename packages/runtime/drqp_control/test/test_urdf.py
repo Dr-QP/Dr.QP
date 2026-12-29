@@ -21,6 +21,7 @@
 import os
 import subprocess
 import tempfile
+import xml.etree.ElementTree as ET
 
 from ament_index_python.packages import get_package_share_directory
 import pytest
@@ -59,3 +60,28 @@ def test_urdf_file_is_valid(urdf_file):
         finally:
             if os.path.exists(temp_file.name):
                 os.remove(temp_file.name)
+
+
+@pytest.mark.parametrize(
+    ('joint', 'com_x_sign'),
+    # The coxa servo points into the body, the others along the leg.
+    [('coxa', -1), ('femur', 1), ('tibia', 1)],
+)
+def test_servo_inertial_matches_datasheet_and_mesh(urdf_file, joint, com_x_sign):
+    """Check the servo mass, and that its center of mass is inside its mesh."""
+    urdf = subprocess.run(['xacro', urdf_file], capture_output=True, check=True, text=True).stdout
+    links = [
+        link
+        for link in ET.fromstring(urdf).iter('link')
+        if link.get('name').endswith(f'_{joint}_servo')
+    ]
+    assert len(links) == 6
+
+    for link in links:
+        inertial = link.find('inertial')
+        assert float(inertial.find('mass').get('value')) == pytest.approx(0.060, abs=0.002)
+
+        # Along the servo, the mesh spans 11.5 mm and 38.5 mm from the output axis.
+        com_x = float(inertial.find('origin').get('xyz').split()[0])
+        assert 0 < com_x * com_x_sign < 0.0385
+        assert inertial.find('origin').get('rpy') == link.find('visual/origin').get('rpy')
