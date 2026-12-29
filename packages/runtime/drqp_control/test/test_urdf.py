@@ -78,12 +78,17 @@ def test_robot_mass_matches_scale(robot):
 
 
 @pytest.mark.parametrize(
-    ('joint', 'com_x_sign'),
+    ('joint', 'center_of_mass'),
+    # The center of mass of the mesh, turned by its rotation in the link.
     # The coxa servo points into the body, the others along the leg.
-    [('coxa', -1), ('femur', 1), ('tibia', 1)],
+    [
+        ('coxa', (-0.012579, 0, 0.000525)),
+        ('femur', (0.012579, 0.000525, 0)),
+        ('tibia', (0.012579, 0.000525, 0)),
+    ],
 )
-def test_servo_inertial_matches_scale_and_mesh(robot, joint, com_x_sign):
-    """Check the servo mass, and that its center of mass is inside its mesh."""
+def test_servo_inertial_matches_scale_and_mesh(robot, joint, center_of_mass):
+    """Check the servo mass, and that its center of mass is where its mesh is."""
     links = [link for link in robot.iter('link') if link.get('name').endswith(f'_{joint}_servo')]
     assert len(links) == 6
 
@@ -91,7 +96,7 @@ def test_servo_inertial_matches_scale_and_mesh(robot, joint, com_x_sign):
         inertial = link.find('inertial')
         assert float(inertial.find('mass').get('value')) == pytest.approx(0.0545)
 
-        # Along the servo, the mesh reaches 38.5 mm from the output axis.
-        com_x = float(inertial.find('origin').get('xyz').split()[0])
-        assert 0 < com_x * com_x_sign < 0.0385
-        assert inertial.find('origin').get('rpy') == link.find('visual/origin').get('rpy')
+        origin = inertial.find('origin')
+        xyz = [float(value) for value in origin.get('xyz').split()]
+        assert xyz == pytest.approx(center_of_mass, abs=1e-6)
+        assert origin.get('rpy') == link.find('visual/origin').get('rpy')
