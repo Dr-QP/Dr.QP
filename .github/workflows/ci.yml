@@ -273,15 +273,15 @@ jobs:
           username: ${{ env.REGISTRY_USERNAME }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      # devcontainer-compose-pins.yml is layered over docker-compose.yml and so decides
+      # docker-compose.pins.yml is layered over docker-compose.yml and so decides
       # the image the devcontainer service runs; patch it, not only the tag-only fallback.
       - name: Patch the devcontainer to use the image built in this workflow
         env:
           MERGED_IMAGE: ${{ needs.merge-dev-image.outputs.image_pinned }}
         run: |
           sed -i "s|^    image: ghcr.io/dr-qp/.*|    image: ${MERGED_IMAGE}|" \
-            .devcontainer/docker-compose.yml devcontainer-compose-pins.yml
-          grep -n 'image:' .devcontainer/docker-compose.yml devcontainer-compose-pins.yml
+            .devcontainer/docker-compose.yml .devcontainer/docker-compose.pins.yml
+          grep -n 'image:' .devcontainer/docker-compose.yml .devcontainer/docker-compose.pins.yml
 
       - name: Build and test dev container image
         uses: devcontainers/ci@v0.3.1900000450

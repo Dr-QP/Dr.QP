@@ -43,7 +43,7 @@ jobs:
           extra-filter: |
             - .github/renovate.json
             - .pre-commit-config.yaml
-            - devcontainer-compose-pins.yml
+            - .devcontainer/docker-compose.pins.yml
             - mise.toml
             - mise.lock
             - .github/actions/setup-mise-tools/**

@@ -1,0 +1,6 @@
+# The digest of this repository's own image, which Renovate updates. The `ros` path filter in
+# .github/actions/paths-filter/action.yml leaves this file out: the build is not reproducible,
+# so an update that started it would replace the digest, forever.
+services:
+  devcontainer:
+    image: ghcr.io/dr-qp/lyrical-ros-desktop:edge@sha256:7d11e4ad23baa839da3ae068cd15fe9cb759a0b60514cdee3cc75ab9a021a090

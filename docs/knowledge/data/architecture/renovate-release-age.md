@@ -1,93 +1,50 @@
 ---
 type: architecture
-description: Why Renovate waits 3 days before it merges a release, 10 days for an x.y.0 release, how uv applies the wait to uv.lock, which updates skip it, and why updates come once a day.
+description: Which shared decisions set how long Renovate and uv wait before they take a release, and what that means in this repository.
 sources:
 - id: config
   resource: .github/renovate.json
 - id: uv
   resource: pyproject.toml
-- id: origin
-  resource: https://github.com/plume-works/images/blob/main/docs/adr/0019-renovate-release-wait.md
-- id: upstream
-  resource: https://github.com/plume-works/agent-devcontainer/pull/1108
+- id: standard
+  resource: https://github.com/plume-works/agent-main/blob/main/docs/knowledge/data/adr/0001-one-renovate-standard-for-every-repository.md
+- id: lock-files
+  resource: https://github.com/plume-works/agent-main/blob/main/docs/knowledge/data/adr/0002-uv-and-bun-hold-lock-files-for-3-days.md
 ---
 
-# Renovate waits before it merges a release, and proposes updates once a day
+# Renovate waits before it merges a release
 
 ## Decision
 
-Renovate merges an update on its own once the required checks pass, but only
-when the release is old enough:
+Two shared decisions of `plume-works/agent-main` set the wait:
 
-- **3 days** for a release, bug fix releases included.
-- **10 days** for an `x.y.0` release, since those usually have the most bugs. A
-  version of another shape, such as `v2.7` or `v0.12.0.1`, waits 3 days.
+- **ADR-0001, One Renovate standard for every repository:** a release waits 3
+  days, and an `x.y.0` release waits 10 days. An update of any size then merges
+  on its own once the required checks pass. `.github/renovate.json` takes these
+  rules from the shared preset.
+- **ADR-0002, uv and Bun hold the packages of a lock file for 3 days:** uv
+  applies its own wait to `uv.lock`, through `exclude-newer` in
+  `pyproject.toml`. It covers every package from PyPI, for Renovate and for a
+  person who runs `uv lock`. Git and path sources are not affected.
 
-While an `x.y.0` release waits, Renovate proposes the newest older release that
-has passed its own wait, if there is one.
-
-These updates skip the wait:
-
-- **`lyrical-ros-desktop` and `agentdev-devcontainer` digests:** the registry
-  does not say when a digest was published, and the pipelines that build these
-  images test them.
-- **The `plume-works/quill-gha` commit:** Renovate gets no timestamp for it, so
-  the update would stay pending forever.
-- **Lock file maintenance:** a refresh has no release timestamp, so its
-  stability check would stay pending forever. uv applies the wait to the
-  packages instead.
-- **Security fixes:** Renovate's `vulnerabilityAlerts` defaults remove the wait.
-  Python packages are the exception, because uv still holds them.
-
-uv applies its own 3-day wait to `uv.lock`, through `exclude-newer` in
-`pyproject.toml`. It covers every package from PyPI, for Renovate and for a
-person who runs `uv lock`. Git and path sources are not affected.
-
-Renovate proposes new updates once a day, in a run between 00:00 and 03:59 UTC.
-The `lyrical-ros-desktop` and `agentdev-devcontainer` digests and security fixes
-come in any run. A person can take another update sooner through its checkbox on
-the Dependency Dashboard.
-
-Lock file maintenance comes once a week: it keeps Renovate's own schedule,
-before 04:00 UTC on Monday.
+The one rule of this repository keeps `lyrical-ros-desktop` without a digest in
+`.devcontainer/docker-compose.yml`. A change to that file builds the image, so a
+digest there would start the build that replaces it, without end.
+`.devcontainer/docker-compose.pins.yml` holds the digest, and the `ros` path
+filter leaves it out.
 
 ## Why
 
 The checks cannot catch every bad release. On a `mise.toml` bump, CI runs the
 new tools only through what the hooks and workflows call.
 
-The 10-day rule uses `matchJsonata` on `version` and `newVersion`. Renovate does
-not know `newValue` when it filters releases by age, so a `matchNewValue` rule
-lets an `x.y.0` release through after the global 3 days.
-
-Without a window, each run of the bot can open and start CI for more pull
-requests. The [hosted app](hosted-renovate-app.md) runs about every four hours,
-so the window is four hours long: a shorter one would often be missed.
-
-Renovate's default limit of two new pull requests an hour is off. With about one
-run in the window, it would be a limit of two a day.
-
-## Rejected alternatives
-
-- **No wait:** a release can merge minutes after it is published.
-- **The same wait for every release:** it treats an `x.y.0` release like a bug
-  fix release.
-- **`UV_EXCLUDE_NEWER` in Renovate's environment only:** uv records the wait in
-  `uv.lock`, so `uv lock --check` and `uv run --locked` fail wherever the
-  variable is not set.
-- **Proposing updates on every run of the bot:** a day with many merges becomes
-  a day with many dependency pull requests.
-
 ## Consequences
 
-- A new dependency whose source has no release timestamp stays pending until a
-  package rule sets its `minimumReleaseAge` to `null`.
+- Renovate proposes an update in any run, up to its limit of 10 open pull
+  requests.
 - A Python security fix waits until it is 3 days old. Until then, uv either
   fails or keeps the old version without an error. For an urgent fix, set
   `exclude-newer-package = { <name> = false }` under `[tool.uv]`, and remove it
   once the release is 3 days old. Removed earlier, uv moves the package back.
 - uv has one wait for all versions, so lock file maintenance takes an `x.y.0`
   release after 3 days, not 10.
-- A day on which no run falls in the window proposes no updates.
-- One run can open several pull requests at once, up to Renovate's limit of 10
-  open ones.
