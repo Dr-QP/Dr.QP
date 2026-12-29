@@ -160,7 +160,7 @@ robot are `Head`, `Top plate standoff + battery`, `Pi5top`, `Plate`, and
 `Plate` carries the Motors Board. The main assembly shows an Arduino Uno in its
 place, which is not on the robot. The Motors Board now does only the level
 conversion for the one serial line that drives all 18 servos. Its own model is
-the Fusion document `Motors board`.
+the Fusion document `Motors board`, a board of 100 × 80 × 1.5 mm.
 
 Two placements in the main assembly are wrong. Do not take positions from them:
 
@@ -179,15 +179,27 @@ Two placements in the main assembly are wrong. Do not take positions from them:
 Write the tests first: the holes of both arms and of the plate, F2 and the servo
 without overlap over the travel of the coxa and the femur, and two joined F2.
 
-- [ ] `cad/f2.py` exports F2, and `part_io.check()` passes for it.
-- [ ] F2 turns around the coxa servo without overlap, from −90° to 90°, as the
+- [x] `cad/f2.py` exports F2, and `part_io.check()` passes for it.
+  - **Evidence:** commit 136dfd4,
+    `cad/tests/test_parts.py@test_all_versions_match_the_specification`.
+- [x] F2 turns around the coxa servo without overlap, from −90° to 90°, as the
   joint in the URDF.
-- [ ] The femur servo turns in F2 without overlap, from −98° to 90°, as the
+  - **Evidence:** commit 136dfd4,
+    `cad/tests/test_parts.py@test_servo_turns_in_f2_without_overlap`.
+- [x] The femur servo turns in F2 without overlap, from −98° to 90°, as the
   joint in the URDF.
-- [ ] Two F2 joined at their plates have their axes 53 mm apart and at a right
+  - **Evidence:** commit 136dfd4,
+    `cad/tests/test_parts.py@test_servo_turns_in_f2_without_overlap`.
+- [x] Two F2 joined at their plates have their axes 53 mm apart and at a right
   angle, as in the URDF.
-- [ ] F3 takes the M2 allowances from the shared file.
-- [ ] The volume of F3 is unchanged.
+  - **Evidence:** commit 136dfd4,
+    `cad/tests/test_parts.py@test_joined_f2_brackets_match_the_robot_model`.
+- [x] F3 takes the M2 allowances from the shared file.
+  - **Evidence:** commit 136dfd4,
+    `cad/tests/test_parts.py@test_f3_uses_the_shared_m2_allowances`.
+- [x] The volume of F3 is unchanged.
+  - **Evidence:** commit 136dfd4,
+    `cad/tests/test_parts.py@test_all_versions_match_the_specification`.
 
 ### Task 2: F1 is CAD code
 
@@ -267,8 +279,8 @@ to the bottom plate and looks for overlap.
   for each.
 - [ ] Both plates sit on the bottom plate without overlap.
 - [ ] The screw holes of both plates line up with the bottom plate.
-- [ ] The mounting holes for the Motors Board match those of `Motors board` in
-  Fusion. If they differ, ask the maintainer how the board is mounted.
+- [ ] The holes of the front plate match those of `Plate` in Fusion. The model
+  of the Motors Board has no mounting holes to compare them with.
 
 ### Task 8: The assembled robot exports the meshes of the robot model
 
