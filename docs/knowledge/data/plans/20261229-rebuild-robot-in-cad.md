@@ -35,9 +35,12 @@ meshes that this code exports.
 ### Parts to build
 
 `All in one Rpi5` is the main assembly. These are the parts to rebuild from it,
-with the volume and the bounding box they have in Fusion. Open a file by its ID,
-as [the Fusion guide](../../../source/Howto/fusion-mcp.md) describes. All IDs
-start with `urn:adsk.wipprod:dm.lineage:`.
+with the volume and the bounding box they have in Fusion. To open a file, call
+`fusion_mcp_execute` with `featureType` set to `document` and this `object`:
+`{"operation": "open", "fileId": "<ID>"}`. All IDs start with
+`urn:adsk.wipprod:dm.lineage:`. [The Fusion
+guide](../../../source/Howto/fusion-mcp.md) has the setup and the rules for
+reading a design.
 
 | Part                  | Count | Fusion file, and component           | Volume, mm³ | Size, mm            | What Fusion holds                     |
 | --------------------- | ----- | ------------------------------------ | ----------- | ------------------- | ------------------------------------- |
@@ -181,6 +184,9 @@ without overlap over the travel of the coxa and the femur, and two joined F2.
 
 **Files:** `cad/f1.py`, `cad/tests/test_parts.py`
 
+Write first: `test_f1_axis_matches_the_urdf`, which joins F1 to F3 and compares
+the offset.
+
 - [ ] `cad/f1.py` exports F1, and `part_io.check()` passes for it.
 - [ ] F1 joined to the plate of F3 has its axis at the offset in the URDF.
 - [ ] The tibia servo turns in F1 without overlap, from −80° to 110°, as the
@@ -189,6 +195,9 @@ without overlap over the travel of the coxa and the femur, and two joined F2.
 ### Task 3: The tibia is CAD code
 
 **Files:** `cad/tibia.py`, `cad/tests/test_parts.py`
+
+Write first: `test_tibia_offset_matches_the_urdf`, which joins the tibia to the
+servo and compares the offset.
 
 - [ ] `cad/tibia.py` exports both halves, and `part_io.check()` passes for each.
 - [ ] The halves join without overlap.
@@ -201,6 +210,9 @@ without overlap over the travel of the coxa and the femur, and two joined F2.
 
 **Files:** `cad/body_plates.py`, `cad/tests/test_parts.py`
 
+Write first: `test_coxa_servos_match_the_urdf`, which compares the six servo
+connectors with the coxa axes.
+
 - [ ] `cad/body_plates.py` exports both plates, and `part_io.check()` passes for
   each.
 - [ ] Each plate has six connectors for the coxa servos, at the positions and
@@ -211,15 +223,22 @@ without overlap over the travel of the coxa and the femur, and two joined F2.
 
 **Files:** `cad/head.py`, `cad/tests/test_parts.py`
 
+Write first: `test_head_fits_the_plates`, which joins the head to both plates
+and looks for overlap.
+
 - [ ] `cad/head.py` exports the head and one horn for each side, and
   `part_io.check()` passes for each.
 - [ ] The head joins both plates without overlap.
 - [ ] The head has a connector for the camera, at the position of the lens in
-  Fusion.
+  Fusion. A test pins its offset of 4 mm from the camera link in the URDF, as a
+  named exception to the rule that joint offsets match.
 
 ### Task 6: The Raspberry Pi 5 deck is CAD code
 
 **Files:** `cad/pi5_deck.py`, `cad/tests/test_parts.py`
+
+Write first: `test_deck_stacks_on_the_top_plate`, which joins the parts and
+looks for overlap.
 
 - [ ] `cad/pi5_deck.py` exports the standoff, the deck, both sides of the
   battery holder, and both lock receivers, and `part_io.check()` passes for
@@ -245,7 +264,7 @@ without overlap over the travel of the coxa and the femur, and two joined F2.
 `packages/runtime/drqp_control/urdf/leg.urdf.xacro`,
 `packages/runtime/drqp_control/urdf/body.urdf.xacro`,
 `packages/runtime/drqp_control/urdf/mass_properties.xacro`,
-`packages/runtime/drqp_control/test/test_urdf.py`
+`packages/runtime/drqp_control/test/test_urdf.py`, `cad/tests/test_robot.py`
 
 The joint origins do not change. The masses, centers of mass, and inertias of
 the printed leg parts follow the high-fidelity versions. The total mass stays as
@@ -253,7 +272,9 @@ weighed.
 
 - [ ] The visual and collision meshes of the servo, F1, F2, F3, the tibia, and
   the body come from `cad/robot.py`.
-- [ ] The mass properties of F1, F2, F3, and the tibia match the CAD parts.
+- [ ] `test_leg_masses_match_the_urdf` in `cad/tests/test_robot.py`, written
+  first, compares the mass and the inertia of F1, F2, F3, and the tibia in the
+  URDF with the CAD parts.
 - [ ] `test_leg_inertial_matches_mesh` expects the centers of mass of the CAD
   parts.
 - [ ] Body meshes that no file refers to are deleted.
