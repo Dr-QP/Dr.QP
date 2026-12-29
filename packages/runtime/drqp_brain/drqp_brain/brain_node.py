@@ -835,7 +835,7 @@ class HexapodBrain(rclpy.node.Node):
         # Get into default stance for walk controller to take from here
         self.hexapod.forward_kinematics(*DEFAULT_STANCE_DEG)
         trajectory.add_point_from_joint_targets(
-            self._model_joint_targets(), reach_in_seconds_from_start=3.2
+            self._model_joint_targets(), reach_in_seconds_from_start=3.4
         )
 
         trajectory.publish_action(
