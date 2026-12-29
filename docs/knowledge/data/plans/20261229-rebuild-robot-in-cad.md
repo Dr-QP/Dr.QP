@@ -15,7 +15,7 @@ sources:
 - id: robot
   resource: packages/runtime/drqp_control/urdf/drqp.urdf.xacro
 - id: fusion
-  resource: Fusion project "Dr.QP", design "All in one Rpi5" version 13 and the files it links to
+  resource: Fusion project "Dr.QP", design "All in one Rpi5" version 16 and the files it links to
 ---
 
 # Rebuild the robot in CAD code
@@ -54,6 +54,8 @@ reading a design.
 | Head horn             | 2     | Main, `Head`, mirrored               | 286.8       | 24.6 × 17.6 × 17    | In the sketches of the head           |
 | Deck standoff         | 1     | Main, `Top plate standoff + battery` | 19332.9     | 214.5 × 12 × 127.9  | 3 sketches, 3 dimensions              |
 | Raspberry Pi 5 deck   | 1     | Main, `Pi5top`                       | 19347.1     | 184.5 × 2.6 × 127.9 | 1 sketch, 5 dimensions                |
+| Front inner plate     | 1     | Main, `Plate`                        | 16681.3     | 74.8 × 7 × 130.2    | 2 sketches, 7 dimensions              |
+| Back inner plate      | 1     | Main, `Back mounting plate`          | 16494.2     | 74.8 × 5 × 130.2    | 2 sketches, 3 dimensions              |
 | Battery holder, back  | 1     | Pi, `BatteryHolder`, `Back`          | 35714.1     | 65 × 85 × 27.7      | 7 sketches, 32 dimensions, parameters |
 | Battery holder, front | 1     | Pi, `BatteryHolder`, `Front`         | 7331.2      | 65 × 15 × 25.4      | In the sketches of the holder         |
 | Lock receiver         | 2     | Pi, `LockReciever`, mirrored         | 592.0       | 10.5 × 24 × 9       | 2 sketches, 4 dimensions, parameters  |
@@ -143,22 +145,24 @@ become one mesh, as do the bottom plate, the top plate, and the head.
 
 ### Order
 
-Tasks 1 to 6 each end in a pull request of their own. Tasks 1 to 3 build the
-leg, and tasks 4 to 6 the body. The two groups do not depend on each other.
-Tasks 7 to 10 need all of them.
+Tasks 1 to 7 each end in a pull request of their own. Tasks 1 to 3 build the
+leg, and tasks 4 to 7 the body. The two groups do not depend on each other.
+Tasks 8 to 11 need all of them.
 
-### Assumptions
+### What the robot has
 
-The main assembly also holds alternatives. The plan takes the parts that fit the
-robot model and the Raspberry Pi 5 on the robot:
+The main assembly also holds parts that are not on the robot. The maintainer
+turned them off: a part is on the robot when it is visible in version 16. On the
+robot are `Head`, `Top plate standoff + battery`, `Pi5top`, `Plate` with an
+Arduino Uno, and `Back mounting plate`. Not on it are `HeadPlate`,
+`Top plate standoff`, `Top comps plate`, and `Inner components plate`.
 
-- **`Head`, not `HeadPlate`:** the body mesh contains `Head`, and the camera of
-  the model is at its front.
-- **`Top plate standoff + battery`, not `Top plate standoff`:** the battery of
-  the model lies on the extension behind the top plate.
-- **`Pi5top`, not `Top comps plate`:** the latter holds a Raspberry Pi 3.
-- **None of the inner plates:** they hold the XYZrobot controller board, an
-  Arduino Uno, or nothing. The Raspberry Pi drives the servos.
+Two placements in the main assembly are wrong. Do not take positions from them:
+
+- **Tibia:** it is out of place in five of the legs. Only `Leg:1` has all its
+  parts together.
+- **Raspberry Pi 5 stack:** the batteries and the UPS board are out of place.
+  Take their positions from `RPi5 Assembly`.
 
 ## Implementation Steps
 
@@ -247,7 +251,20 @@ looks for overlap.
 - [ ] The mounting holes for the Raspberry Pi 5 match those of its model in
   Fusion.
 
-### Task 7: The assembled robot exports the meshes of the robot model
+### Task 7: The inner plates are CAD code
+
+**Files:** `cad/inner_plates.py`, `cad/tests/test_parts.py`
+
+Write first: `test_inner_plates_fit_the_bottom_plate`, which joins both plates
+to the bottom plate and looks for overlap.
+
+- [ ] `cad/inner_plates.py` exports both plates, and `part_io.check()` passes
+  for each.
+- [ ] Both plates sit on the bottom plate without overlap.
+- [ ] The screw holes of both plates line up with the bottom plate.
+- [ ] The mounting holes for the Arduino Uno match those of its model in Fusion.
+
+### Task 8: The assembled robot exports the meshes of the robot model
 
 **Files:** `cad/robot.py`, `cad/tests/test_robot.py`
 
@@ -258,7 +275,7 @@ looks for overlap.
 - [ ] `test_meshes_fit_the_urdf_frames` exports the meshes to a temporary
   folder, and finds each in the frame and in the metres that the URDF expects.
 
-### Task 8: The robot model uses the exported meshes
+### Task 9: The robot model uses the exported meshes
 
 **Files:** `packages/runtime/drqp_control/meshes/`,
 `packages/runtime/drqp_control/urdf/leg.urdf.xacro`,
@@ -279,15 +296,15 @@ weighed.
   parts.
 - [ ] Body meshes that no file refers to are deleted.
 
-### Task 9: The simulated robot works with the new meshes
+### Task 10: The simulated robot works with the new meshes
 
 **Closed by:** the CI job that builds and tests the ROS 2 workspace, on the pull
-request of task 8.
+request of task 9.
 
 - [ ] The tests of `drqp_control`, `drqp_moveit`, and `drqp_gazebo` pass with
   the new meshes.
 
-### Task 10: The robot is assembled in Onshape
+### Task 11: The robot is assembled in Onshape
 
 **Closed by:** a session with the Onshape API key, in the `Dr.QP Robot`
 document.
@@ -337,7 +354,7 @@ mass. Contact in the simulation changes slightly, with the new collision shapes.
 - Models of bought parts other than the servo. Boards, batteries, and the camera
   appear only through the holes and connectors they need.
 - The idler between servo and bracket. It is not in the main assembly.
-- The alternatives listed under Assumptions, and the brackets F4 to F10.
+- The parts that are not on the robot, and the brackets F4 to F10.
 - Test prints.
 
 ## Key references
