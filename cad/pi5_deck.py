@@ -40,7 +40,6 @@ from build123d import (
     Cone,
     Cylinder,
     extrude,
-    fillet,
     insert,
     Location,
     Locations,
@@ -52,14 +51,12 @@ from build123d import (
     Rectangle,
     RectangleRounded,
     RegularPolygon,
-    Sketch,
     Torus,
 )
-from part_io import add_box, CadPart, export
+from part_io import add_box, CadPart, Corner, export, rounded_polygon
 
 Point = tuple[float, float]
 Range = tuple[float, float]
-Corner = tuple[Point, float]  # where two edges meet, and the radius there
 
 # Outline of the standoff and the deck, for the quarter with positive X and Y. Only the
 # standoff reaches further back.
@@ -240,15 +237,6 @@ def _outer_corners(back_x: float) -> tuple[Corner, ...]:
     )
 
 
-def _rounded_polygon(corners: tuple[Corner, ...], z: float) -> Sketch:
-    with BuildSketch(Plane.XY.offset(z)) as sketch:
-        Polygon(*(point for point, _ in corners), align=None)
-        for (x, y), radius in corners:
-            corner = min(sketch.vertices(), key=lambda v: (v.X - x) ** 2 + (v.Y - y) ** 2)
-            fillet(corner, radius)
-    return sketch.sketch
-
-
 def build_standoff_part(*, high_fidelity: bool) -> Part:
     """Build the standoff."""
     outline = _outer_corners(STANDOFF_BACK_X)
@@ -264,14 +252,14 @@ def build_standoff_part(*, high_fidelity: bool) -> Part:
             _cylinders(PILLARS, 2 * flare, (STANDOFF_Z[0], FRAME_Z))
         # The flares end at the edge of the frame.
         extrude(
-            _rounded_polygon(outline, STANDOFF_Z[0]),
+            rounded_polygon(outline, STANDOFF_Z[0]),
             amount=STANDOFF_Z[1] - STANDOFF_Z[0],
             mode=Mode.INTERSECT,
         )
     with BuildPart() as part:
-        extrude(_rounded_polygon(outline, FRAME_Z), amount=FRAME_THICKNESS)
+        extrude(rounded_polygon(outline, FRAME_Z), amount=FRAME_THICKNESS)
         extrude(
-            _rounded_polygon(_mirrored(WINDOW_CORNERS), FRAME_Z),
+            rounded_polygon(_mirrored(WINDOW_CORNERS), FRAME_Z),
             amount=FRAME_THICKNESS,
             mode=Mode.SUBTRACT,
         )
@@ -319,7 +307,7 @@ def build_deck_part(*, high_fidelity: bool) -> Part:
     """Build the deck."""
     x, y = DECK_WINDOW_X, DECK_WINDOW_HALF_WIDTH
     with BuildPart() as part:
-        extrude(_rounded_polygon(_outer_corners(-FRONT_X), DECK_Z[0]), amount=DECK_THICKNESS)
+        extrude(rounded_polygon(_outer_corners(-FRONT_X), DECK_Z[0]), amount=DECK_THICKNESS)
         add_box(x, (-y, y), DECK_Z, Mode.SUBTRACT)
         with BuildSketch(Plane.XY.offset(DECK_Z[0])) as openings:
             if high_fidelity:

@@ -309,12 +309,20 @@ looks for overlap.
 Write first: `test_inner_plates_fit_the_bottom_plate`, which joins both plates
 to the bottom plate and looks for overlap.
 
-- [ ] `cad/inner_plates.py` exports both plates, and `part_io.check()` passes
+- [x] `cad/inner_plates.py` exports both plates, and `part_io.check()` passes
   for each.
-- [ ] Both plates sit on the bottom plate without overlap.
-- [ ] The screw holes of both plates line up with the bottom plate.
-- [ ] The holes of the front plate match those of `Plate` in Fusion. The model
+  - **Evidence:** `uv run --only-group cad python cad/inner_plates.py` exports
+    both. Front 16 682.0 mm³ (Fusion 16 681.3), back 16 494.4 mm³ (Fusion 16
+    494.2).
+- [x] Both plates sit on the bottom plate without overlap.
+  - **Evidence:** `test_inner_plates_fit_the_bottom_plate` passes.
+- [x] The screw holes of both plates line up with the bottom plate.
+  - **Evidence:** `test_inner_plate_holes_are_in_place` passes, at the holes of
+    the bottom plate.
+- [x] The holes of the front plate match those of `Plate` in Fusion. The model
   of the Motors Board has no mounting holes to compare them with.
+  - **Evidence:** `test_inner_plate_holes_are_in_place` passes. The four pegs
+    have the hole pattern of an Arduino Uno.
 
 ### Task 8: The assembled robot exports the meshes of the robot model
 
