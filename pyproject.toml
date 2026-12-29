@@ -22,6 +22,11 @@ dev = [
   "pytest-xdist>=3.8.0",
   "drqp_robot_mcp",
 ]
+# Exact pins, moved only on request: see cad/AGENTS.md.
+cad = [
+  "build123d==0.15.0",
+  "nanocct==8.0.2.2",
+]
 docs = [
   { include-group = "notebooks" },
   "sphinx~=9.2.0",
