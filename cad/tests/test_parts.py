@@ -361,11 +361,23 @@ def test_horn_brackets_hold_nuts_and_screw_heads(
             assert overlap_volume(bracket, head.moved(place)) == pytest.approx(0, abs=1e-6)
 
 
+def coxa_limits(leg: str) -> tuple[int, int]:
+    """Return the travel of the coxa of a leg in the URDF, in degrees."""
+    macro = re.search(r'<xacro:macro name="leg"[^>]*>', LEG_URDF.read_text())
+    robot = LEG_URDF.with_name('drqp.urdf.xacro').read_text()
+    call = re.search(rf'<xacro:leg [^>]*prefix="{leg}"[^>]*>', robot)
+    assert macro is not None
+    assert call is not None
+    # A value in the call replaces the default in the macro.
+    limits = dict(re.findall(r'(coxa_lower|coxa_upper):?="?(-?\d+)', macro[0] + call[0]))
+    return int(limits['coxa_lower']), int(limits['coxa_upper'])
+
+
 @pytest.mark.parametrize(
     ('module', 'connector', 'joint', 'limits'),
     [
         # The bracket turns around the coxa servo, so the servo turns the other way.
-        (f2, 'horn_top', 'coxa', (-90, 90)),
+        (f2, 'horn_top', 'coxa', (-85, 85)),
         # The Z axes of F2 and of the femur joint are opposite.
         (f2, 'horn_bottom', 'femur', (-98, 90)),
         (f1, 'horn', 'tibia', (-80, 110)),
@@ -376,14 +388,17 @@ def test_servo_turns_in_its_bracket_without_overlap(
     module: ModuleType, connector: str, joint: str, limits: tuple[int, int]
 ) -> None:
     """Turn the servo of each joint over its travel in the URDF."""
-    travel = re.search(
-        rf'_{joint}" type="revolute">.*?lower="\$\{{radians\((-?\d+)\)\}}"'
-        r' upper="\$\{radians\((-?\d+)\)\}"',
-        LEG_URDF.read_text(),
-        re.DOTALL,
-    )
-    assert travel is not None
-    assert (int(travel[1]), int(travel[2])) == limits
+    if joint == 'coxa':
+        assert coxa_limits('left_middle') == limits
+    else:
+        travel = re.search(
+            rf'_{joint}" type="revolute">.*?lower="\$\{{radians\((-?\d+)\)\}}"'
+            r' upper="\$\{radians\((-?\d+)\)\}"',
+            LEG_URDF.read_text(),
+            re.DOTALL,
+        )
+        assert travel is not None
+        assert (int(travel[1]), int(travel[2])) == limits
 
     brackets = (module.build_part(high_fidelity=True), module.build_collision())
     servo = a1_16.build_part(high_fidelity=True)
@@ -665,11 +680,6 @@ def test_body_plates_join_in_the_frame_of_the_body() -> None:
     assert location.orientation.length == pytest.approx(0, abs=1e-9)
 
 
-# F2 touches the rims of the seat beyond this angle, within the travel in the URDF:
-# docs/knowledge/data/bugs/coxa-bracket-touches-seat.md.
-F2_FREE_ANGLE = 88
-
-
 @pytest.mark.parametrize('leg', body_plates.LEGS)
 def test_servo_and_f2_fit_between_the_body_plates(leg: str) -> None:
     """Mount the servo of each leg, and turn its F2 between both ends of the travel."""
@@ -687,7 +697,7 @@ def test_servo_and_f2_fit_between_the_body_plates(leg: str) -> None:
     plates += [body_plates.build_collision(plate) for plate in PLATES]
     on_horn = part_io.join(a1_16.CONNECTORS['horn'], f2.CONNECTORS['horn_top'])
     for bracket in (f2.build_part(high_fidelity=True), f2.build_collision()):
-        for angle in (-F2_FREE_ANGLE, -45, 0, 45, F2_FREE_ANGLE):
+        for angle in (coxa_limits(leg)[0], -45, 0, 45, coxa_limits(leg)[1]):
             turned = bracket.moved(seat * Location((0, 0, 0), (0, 0, angle)) * on_horn)
             for plate in plates:
                 assert overlap_volume(plate, turned) == pytest.approx(0, abs=1e-6), angle
@@ -972,24 +982,10 @@ def test_deck_holes_are_in_place(high_fidelity: bool) -> None:
             assert overlap_volume(part, ring.moved(place)) == pytest.approx(ring.volume, rel=1e-3)
 
 
-# F2 touches a post of the standoff beyond this angle, within the travel in the URDF:
-# docs/knowledge/data/bugs/coxa-bracket-touches-battery-mount.md.
-F2_FREE_ANGLE_AT_POST = 79
-
-
-@pytest.mark.parametrize(
-    ('leg', 'limits'),
-    [
-        ('left_back', (-90, F2_FREE_ANGLE_AT_POST)),
-        ('right_back', (-F2_FREE_ANGLE_AT_POST, 90)),
-        ('left_middle', (-90, 90)),
-        ('left_front', (-90, 90)),
-    ],
-)
-def test_coxa_bracket_clears_the_standoff(
-    leg: str, limits: tuple[int, int], deck_parts: dict[str, Part]
-) -> None:
-    """Turn F2 on the coxa servos past the standoff."""
+@pytest.mark.parametrize('leg', ['left_back', 'right_back', 'left_middle', 'left_front'])
+def test_coxa_bracket_clears_the_standoff(leg: str, deck_parts: dict[str, Part]) -> None:
+    """Turn F2 on the coxa servos past the standoff, over the travel in the URDF."""
+    limits = coxa_limits(leg)
     seat = part_io.join(body_plates.TOP_CONNECTORS[f'coxa_{leg}'], a1_16.CONNECTORS['rear_mount'])
     on_horn = part_io.join(a1_16.CONNECTORS['horn'], f2.CONNECTORS['horn_top'])
     standoffs = (deck_parts['standoff'], pi5_deck.build_standoff_collision())

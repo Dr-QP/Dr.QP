@@ -93,14 +93,18 @@ def _robot_description_with_joint_limits(hexapod):
 
 def _robot_description_with_production_joint_limits(hexapod):
     limits = {
-        'coxa': (-90.0, 90.0),
+        'coxa': (-85.0, 85.0),
         'femur': (-98.0, 90.0),
         'tibia': (-80.0, 110.0),
     }
+    # The battery mount limits the back legs towards the tail.
+    back_coxa_limits = {'left_back_coxa': (-85.0, 75.0), 'right_back_coxa': (-75.0, 85.0)}
     joints = []
     for joint_name in _all_joint_names(hexapod):
         joint_type = joint_name.rsplit('_', maxsplit=1)[-1]
-        lower_deg, upper_deg = limits[joint_type]
+        lower_deg, upper_deg = back_coxa_limits.get(
+            joint_name.rsplit('/', maxsplit=1)[-1], limits[joint_type]
+        )
         joints.append(
             f'<joint name="{joint_name}" type="revolute">'
             f'<limit lower="{np.deg2rad(lower_deg)}" '

@@ -14,9 +14,13 @@ sources:
 
 ## Symptom
 
-This comes from the CAD models. It has not been observed on the robot. Between
-104° and 110°, the tibia servo and F1 take up the same space. At 110° the
-overlap is about 1.5 mm deep.
+The CAD models show this, and the parts also touch on the robot. Between 104°
+and 110°, the tibia servo and F1 take up the same space. At 110° the overlap is
+about 1.5 mm deep.
+
+Normal walking reaches these angles. In the default stance, the tibia is at 97°.
+A simulation of `WalkController` at full stride bends it up to 110°, in all
+three gaits.
 
 ## Reproduction
 
@@ -33,13 +37,27 @@ sizes of Fusion, its volume is within 0.1 %.
 
 ## Fix
 
-Not decided. The options:
+Not decided. A lower limit alone is not enough: with a limit of 103° or 104°,
+the robot cannot walk from its default stance. Lifting a foot by the 10 mm of a
+step needs about 105°, so `WalkController` scales every command to zero. The
+options:
 
-- **Lower the limit** of the joint to 104° in the URDF, and in what copies it:
-  the `ros2_control` parameters and the MoveIt configuration.
-- **Cut the top edge of the wall** in F1, and print the brackets again.
+- **Raise the default stance**, and lower the limit to 103°, which leaves a gap
+  of 0.2 mm in the CAD models. The limit is in the URDF, the `ros2_control`
+  parameters, and the comment in the MoveIt configuration.
+- **Cut the top edge of the wall** in F1, and print six brackets again.
 
-First measure on the robot at which angle the parts touch.
+In the simulation, with a limit of 103° and a step of 100 mm, these stances
+give:
+
+| Body higher | Feet further out | Tibia, standing | Tibia, walking | Slowest direction | Tilt, standing |
+| ----------- | ---------------- | --------------- | -------------- | ----------------- | -------------- |
+| 0, at 110°  | 0                | 97°             | 110°           | 58 % of command   | 0.09 rad       |
+| 10 mm       | 0                | 89°             | 103°           | 92 %              | 0.10 rad       |
+| 10 mm       | 10 mm            | 85°             | 102°           | 100 %             | 0.14 rad       |
+| 20 mm       | 10 mm            | 78°             | 93°            | 100 %             | 0.20 rad       |
+
+The first row is the present stance and limit.
 
 ## Key references
 

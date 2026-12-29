@@ -18,6 +18,7 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 # THE SOFTWARE.
 
+import math
 import os
 import subprocess
 import tempfile
@@ -112,3 +113,26 @@ def test_leg_inertial_matches_mesh(robot, suffix, center_of_mass):
         xyz = [float(value) for value in origin.get('xyz').split()]
         assert xyz == pytest.approx(center_of_mass, abs=1e-6)
         assert origin.get('rpy') == link.find('visual/origin').get('rpy')
+
+
+def test_servo_limits_match_the_joints(robot):
+    """Compare the limits of each servo in ros2_control with those of its joint."""
+    servos = robot.findall('ros2_control/joint')
+    assert len(servos) == 18
+    for servo in servos:
+        limit = robot.find(f"joint[@name='{servo.get('name')}']/limit")
+        position = servo.find("command_interface[@name='position']")
+        assert float(position.find("param[@name='min']").text) == float(limit.get('lower'))
+        assert float(position.find("param[@name='max']").text) == float(limit.get('upper'))
+
+
+@pytest.mark.parametrize(
+    ('leg', 'lower', 'upper'),
+    # A positive angle turns a left back leg towards the tail, and a right one away from it.
+    [('left_middle', -85, 85), ('left_back', -85, 75), ('right_back', -75, 85)],
+)
+def test_coxa_limits_keep_the_brackets_clear(robot, leg, lower, upper):
+    """Check that the back legs stop before the battery mount."""
+    limit = robot.find(f"joint[@name='drqp/{leg}_coxa']/limit")
+    assert float(limit.get('lower')) == pytest.approx(math.radians(lower))
+    assert float(limit.get('upper')) == pytest.approx(math.radians(upper))

@@ -2,7 +2,11 @@
 <robot xmlns:xacro="http://ros.org/wiki/xacro">
   <xacro:include filename="$(find drqp_control)/urdf/mass_properties.xacro"/>
 
-  <xacro:macro name="leg" params="robot_name prefix x y yaw">
+  <!--
+    At 88° the coxa bracket reaches the servo seat of the body plates, so 85° keeps it clear.
+    drqp.urdf.xacro lowers the limit of the back legs towards the tail.
+  -->
+  <xacro:macro name="leg" params="robot_name prefix x y yaw coxa_lower:=-85 coxa_upper:=85">
 
   <joint name="${robot_name}/${prefix}_coxa_servo_joint" type="fixed">
     <origin rpy="0 0 ${yaw}" xyz="${x} ${y} 0"/>
@@ -30,7 +34,7 @@
 
   <joint name="${robot_name}/${prefix}_coxa" type="revolute">
     <axis xyz="0 0 1"/>
-    <limit effort="3" lower="${radians(-90)}" upper="${radians(90)}" velocity="${pi}"/>
+    <limit effort="3" lower="${radians(coxa_lower)}" upper="${radians(coxa_upper)}" velocity="${pi}"/>
     <parent link="${robot_name}/${prefix}_coxa_servo"/>
     <child link="${robot_name}/${prefix}_coxa_f2_link_1"/>
     <!-- <dynamics damping="100" friction="0.1" /> -->
