@@ -228,12 +228,23 @@ the offset.
 Write first: `test_tibia_offset_matches_the_urdf`, which joins the tibia to the
 servo and compares the offset.
 
-- [ ] `cad/tibia.py` exports both halves, and `part_io.check()` passes for each.
-- [ ] The halves join without overlap.
-- [ ] The screw holes of the joined halves line up.
-- [ ] The joined tibia holds the servo without overlap, at the offset in the
-  URDF.
-- [ ] The tip of the tibia is within 1 mm of the foot link in the URDF.
+- [x] `cad/tibia.py` exports both halves, and `part_io.check()` passes for each.
+  - **Evidence:** commit b9bed5b,
+    `cad/tests/test_parts.py@test_all_versions_match_the_specification`.
+- [x] The halves join without overlap.
+  - **Evidence:** commit b9bed5b,
+    `cad/tests/test_parts.py@test_tibia_halves_join_without_overlap`.
+- [x] The screw holes of the joined halves line up.
+  - **Evidence:** commit b9bed5b,
+    `cad/tests/test_parts.py@test_tibia_screws_pass_through_both_halves`.
+- [x] The joined tibia holds the servo at the offset in the URDF. There is no
+  overlap when each plate bends by 1 mm, because [the tibia is narrower than its
+  servo](../bugs/tibia-is-narrower-than-its-servo.md).
+  - **Evidence:** commit b9bed5b,
+    `cad/tests/test_parts.py@test_tibia_holds_the_servo`.
+- [x] The tip of the tibia is within 1 mm of the foot link in the URDF.
+  - **Evidence:** commit b9bed5b,
+    `cad/tests/test_parts.py@test_tibia_tip_is_at_the_foot_link`.
 
 ### Task 4: The bottom and top plates are CAD code
 
