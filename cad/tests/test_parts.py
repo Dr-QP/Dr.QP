@@ -618,7 +618,6 @@ def test_coxa_servos_match_the_urdf(
 
 def test_body_plates_export_their_connectors(tmp_path: Path) -> None:
     """Pin the names and frames, which mates in Onshape depend on."""
-    half = pytest.approx(0.5**0.5)
     seats = {
         'coxa_left_middle': {'origin': [0, 67, 18.5], 'x_axis': [1, 0, 0]},
         'coxa_right_middle': {'origin': [0, -67, 18.5], 'x_axis': [-1, 0, 0]},
@@ -636,7 +635,8 @@ def test_body_plates_export_their_connectors(tmp_path: Path) -> None:
         }
         for seat, frame in seats.items():
             assert connectors[seat] == {**frame, 'z_axis': [0, 0, -1]}
-        assert connectors['coxa_left_front']['x_axis'] == [half, -half, 0]
+        diagonal = 0.5**0.5
+        assert connectors['coxa_left_front']['x_axis'] == pytest.approx([diagonal, -diagonal, 0])
 
 
 def test_body_plates_join_in_the_frame_of_the_body() -> None:
