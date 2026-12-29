@@ -100,8 +100,8 @@ What holds this layer back from being the runtime solver:
   `move_to()`'s return, and nothing upstream consumes it. The layer already knows when a target
   is out of reach — the knowledge just never travels.
 - **No joint-limit awareness.** {bdg-warning}`F9` The closed form returns the one elbow
-  configuration it computes, with no check against the URDF limits (−90…90° coxa, −98…90° femur,
-  −80…110° tibia). Limit checking is the one thing MoveIt currently adds that the analytic path
+  configuration it computes, with no check against the URDF limits (−85…85° coxa, 75° towards the
+  tail on the back legs, −98…90° femur, −80…110° tibia). Limit checking is the one thing MoveIt currently adds that the analytic path
   must absorb before promotion.
 - **Degrees at the API surface.** {bdg-secondary}`F10` The model speaks degrees, ROS speaks
   radians, and the servo layer adds its own offset constants. Every boundary is a conversion

@@ -96,7 +96,7 @@ The URDF also stores joint limits directly on the joints. For example:
 ```xml
 <joint name="${robot_name}/${prefix}_coxa" type="revolute">
   <axis xyz="0 0 1"/>
-  <limit effort="3" lower="${radians(-90)}" upper="${radians(90)}" velocity="${pi}"/>
+  <limit effort="3" lower="${radians(coxa_lower)}" upper="${radians(coxa_upper)}" velocity="${pi}"/>
 </joint>
 
 <joint name="${robot_name}/${prefix}_femur" type="revolute">

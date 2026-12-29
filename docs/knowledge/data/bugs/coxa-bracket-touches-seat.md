@@ -1,6 +1,7 @@
 ---
 type: bug
-description: The robot model lets the coxa turn to ±90°, but its F2 bracket touches the rims of the servo seat in the body plates beyond 88°.
+stage: done
+description: The robot model let the coxa turn to ±90°, but its F2 bracket touches the servo seat in the body plates at 88°. The limits are now ±85°.
 sources:
 - id: leg
   resource: packages/runtime/drqp_control/urdf/leg.urdf.xacro
@@ -14,10 +15,10 @@ sources:
 
 ## Symptom
 
-This comes from the CAD models. It has not been observed on the robot. Between
-88° and 90°, in both directions, the F2 bracket and the rims of the seat take up
-the same space. At 90° the overlap is 0.1 mm³ at each plate, at an edge 2.5 mm
-high. Wear or a loose joint can hide it.
+The CAD models show this, and the robot confirms it: at 88° the parts pinch.
+Between 88° and 90°, in both directions, the F2 bracket and the rims of the seat
+take up the same space. At 90° the overlap is 0.1 mm³ at each plate, at an edge
+2.5 mm high. Wear or a loose joint can hide it.
 
 ## Reproduction
 
@@ -33,18 +34,16 @@ F2. The curve at the ends of that rim comes closer to the servo.
 
 ## Fix
 
-Not decided. The options:
-
-- **Make the chamfer of the seat larger** by 1 mm.
-- **Lower the limits** of the coxa joint in the URDF to ±88°.
+The limits of the coxa joints are ±85°, in the URDF and in the `ros2_control`
+parameters. That leaves a gap of 1.3 mm in the CAD models.
 
 ## Key references
 
 Verified anchor points (line numbers as of 2026-12-29):
 
-- `packages/runtime/drqp_control/urdf/leg.urdf.xacro:33` — the limits of the
-  coxa
+- `packages/runtime/drqp_control/urdf/leg.urdf.xacro` — `coxa_lower` and
+  `coxa_upper`, the limits of the coxa
 - `cad/body_plates.py` — `RIM_END_CHAMFER`, the chamfer at the end of a seat
 - `cad/f2.py` — `RIM_CURVE_RADIUS`, the curve of the rim of F2
-- `cad/tests/test_parts.py` — `F2_FREE_ANGLE`, the angle that the test uses
-  instead
+- `cad/tests/test_parts.py` — `test_servo_and_f2_fit_between_the_body_plates`,
+  which turns F2 over the travel in the URDF

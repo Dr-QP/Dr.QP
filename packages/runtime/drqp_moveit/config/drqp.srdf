@@ -6,7 +6,8 @@
   plus a whole-body group that spans all 18 revolute joints.
 
   Joint axes:
-    coxa  – revolute around Z  (yaw),   limits: -90 … +90  deg
+    coxa  – revolute around Z  (yaw),   limits: -85 … +85  deg
+            (back legs: 75 deg towards the tail)
     femur – revolute around Y  (pitch),  limits: -98 … +90  deg
     tibia – revolute around Y  (pitch),  limits: -80 … +110 deg
 
