@@ -15,6 +15,7 @@ import f1
 import f2
 import f3
 import head
+import inner_plates
 import m2_hardware as m2
 import part_io
 import pi5_deck
@@ -38,6 +39,8 @@ PARTS = {
     'Pi5-deck': pi5_deck.build_deck,
     'Battery-holder-back': pi5_deck.build_holder_back,
     'Battery-holder-front': pi5_deck.build_holder_front,
+    'Inner-plate-front': inner_plates.build_front,
+    'Inner-plate-back': inner_plates.build_back,
 }
 URDF_DIR = Path(__file__).resolve().parents[2] / 'packages/runtime/drqp_control/urdf'
 LEG_URDF = URDF_DIR / 'leg.urdf.xacro'
@@ -632,7 +635,12 @@ def test_body_plates_export_their_connectors(tmp_path: Path) -> None:
         'coxa_right_middle': {'origin': [0, -67, 18.5], 'x_axis': [-1, 0, 0]},
     }
     for build, name, up, others in (
-        (body_plates.build_bottom, 'top_plate', 1, {'head'}),
+        (
+            body_plates.build_bottom,
+            'top_plate',
+            1,
+            {'head', 'inner_plate_front', 'inner_plate_back'},
+        ),
         (body_plates.build_top, 'bottom_plate', -1, {'head', 'deck_standoff'}),
     ):
         connectors = exported_connectors(build(), tmp_path)
@@ -981,3 +989,79 @@ def test_coxa_bracket_clears_the_standoff(
             turned = bracket.moved(seat * Location((0, 0, 0), (0, 0, angle)) * on_horn)
             for standoff in standoffs:
                 assert overlap_volume(standoff, turned) == pytest.approx(0, abs=1e-6), angle
+
+
+INNER_PLATES = {
+    'front': (inner_plates.build_front, inner_plates.build_front_part),
+    'back': (inner_plates.build_back, inner_plates.build_back_part),
+}
+
+
+@pytest.mark.parametrize(('name', 'x'), [('front', 70.33), ('back', -70.33)])
+def test_inner_plates_export_their_connectors(name: str, x: float, tmp_path: Path) -> None:
+    """Pin the frame where each inner plate lies on the bottom plate."""
+    bottom_plate = exported_connectors(body_plates.build_bottom(), tmp_path)
+    assert bottom_plate[f'inner_plate_{name}'] == {
+        'origin': [x, 0, 5],
+        'x_axis': [1, 0, 0],
+        'z_axis': [0, 0, 1],
+    }
+    assert exported_connectors(INNER_PLATES[name][0](), tmp_path) == {
+        'bottom_plate': {'origin': [x, 0, 5], 'x_axis': [1, 0, 0], 'z_axis': [0, 0, -1]},
+    }
+
+
+def test_inner_plates_fit_the_bottom_plate() -> None:
+    """Join both plates to the bottom plate, and look for overlap."""
+    others = [body_plates.build_part(plate, high_fidelity=True) for plate in PLATES]
+    for leg in body_plates.LEGS:
+        seat = part_io.join(
+            body_plates.BOTTOM_CONNECTORS[f'coxa_{leg}'], a1_16.CONNECTORS['rear_mount']
+        )
+        others.append(a1_16.build_part(high_fidelity=True).moved(seat))
+    for name, (build, _) in INNER_PLATES.items():
+        cad_part = build()
+        location = part_io.join(
+            body_plates.BOTTOM_CONNECTORS[f'inner_plate_{name}'],
+            cad_part.connectors['bottom_plate'],
+        )
+        # All parts of the body share one frame.
+        assert location.position.length == pytest.approx(0, abs=1e-6)
+        assert location.orientation.length == pytest.approx(0, abs=1e-6)
+        assert others[0].distance_to(cad_part.high_fidelity) == pytest.approx(0, abs=1e-6)
+        for other in others:
+            assert overlap_volume(cad_part.high_fidelity, other) == pytest.approx(0, abs=1e-6)
+        others.append(cad_part.high_fidelity)
+
+
+@pytest.mark.parametrize('high_fidelity', [False, True])
+def test_inner_plate_holes_are_in_place(high_fidelity: bool) -> None:
+    """Find the holes for the standoffs, the board and the grid."""
+    plates = {
+        name: build(high_fidelity=high_fidelity) for name, (_, build) in INNER_PLATES.items()
+    }
+    standoffs = [(x, y) for x, y in body_plates.STANDOFF_HOLES if abs(x) < 90]
+    front = [hole for hole in standoffs if hole[0] > 0]
+    back = [hole for hole in standoffs if hole[0] < 0]
+    board = [(8.65, 23.91), (8.65, -4.03), (59.45, 39.15), (60.72, -9.11)]
+    grid = [(-4.15 - 10 * i, 5.02 + 10 * j) for i in range(7) for j in range(-6, 6)]
+    # The corners of the grid are outside the plate, or at a standoff.
+    grid = [
+        (x, y)
+        for x, y in grid
+        if abs(y - 0.02) < 40 or (abs(y - 0.02) < 50 and x > -60) or x > -20
+    ]
+    assert (len(front), len(back), len(grid)) == (4, 4, 72)
+    for name, centers, diameter, z, length in (
+        ('front', front, 3.4, 6, 2),
+        ('front', board, 1.8, 8.3, 6.6),
+        ('back', back, 5.2, 7.5, 5),
+        ('back', grid, 2.2, 9, 2),
+    ):
+        pin = Cylinder(diameter / 2 - 0.05, length)
+        ring = Cylinder(diameter / 2 + 0.3, length) - Cylinder(diameter / 2 + 0.05, length)
+        for x, y in centers:
+            place = Location((x, y, z))
+            assert overlap_volume(plates[name], pin.moved(place)) == pytest.approx(0, abs=1e-6)
+            shared = overlap_volume(plates[name], ring.moved(place))
+            assert shared == pytest.approx(ring.volume, rel=1e-3)

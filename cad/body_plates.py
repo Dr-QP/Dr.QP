@@ -94,12 +94,15 @@ SERVO_HOLES = (
 # Holes for M3 screws and standoffs
 STANDOFF_HOLE_DIAMETER = 3.4
 HEAD_HOLE = (98.90, 18.29)  # the head has its screws here
+OUTER_HOLE_X, INNER_HOLE_X = 70.33, 24.12  # of the standoffs that also hold the inner plates
 STANDOFF_HOLES = tuple(
     (side_x * x, side_y * y)
-    for x, y in ((24.12, 59.54), (70.33, 44.83), HEAD_HOLE)
+    for x, y in ((INNER_HOLE_X, 59.54), (OUTER_HOLE_X, 44.83), HEAD_HOLE)
     for side_x in (-1, 1)
     for side_y in (-1, 1)
 )
+
+INNER_PLATE_X = {'front': OUTER_HOLE_X, 'back': -OUTER_HOLE_X}
 
 
 @dataclass(frozen=True)
@@ -153,6 +156,13 @@ BOTTOM_CONNECTORS = {
     'top_plate': Location(Plane(origin=(0, 0, BODY_HEIGHT / 2), x_dir=(1, 0, 0), z_dir=(0, 0, 1))),
     # The flanges of the head are on the outer faces of both plates.
     'head': Location(Plane(origin=(HEAD_HOLE[0], 0, 0), x_dir=(1, 0, 0), z_dir=(0, 0, -1))),
+    # The inner plates lie on the inner face, in front of the center and behind it.
+    **{
+        f'inner_plate_{name}': Location(
+            Plane(origin=(x, 0, PLATE_THICKNESS), x_dir=(1, 0, 0), z_dir=(0, 0, 1))
+        )
+        for name, x in INNER_PLATE_X.items()
+    },
 }
 TOP_CONNECTORS = {
     **COXA_CONNECTORS,

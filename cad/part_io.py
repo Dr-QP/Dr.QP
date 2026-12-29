@@ -10,12 +10,16 @@ import struct
 from build123d import (
     Align,
     Box,
+    BuildSketch,
     export_step,
+    fillet,
     Location,
     Locations,
     Mode,
     Part,
     Plane,
+    Polygon,
+    Sketch,
 )
 
 BUILD_DIR = Path(__file__).resolve().parent / 'build'
@@ -32,6 +36,7 @@ VOLUME_TOLERANCE = 1.0  # mm^3, well below the smallest screw hole
 UNCOVERED_TOLERANCE = 0.01
 MAX_COLLISION_TRIANGLES = 150
 CONNECTOR_DECIMALS = 9  # hides the rounding noise of the kernel
+Corner = tuple[tuple[float, float], float]  # where two edges meet, and the radius there
 FACE_TO_FACE = Location((0, 0, 0), (180, 0, 0))  # half a turn around X
 
 
@@ -78,6 +83,16 @@ def add_box(
             align=(Align.MIN, Align.MIN, Align.MIN),
             mode=mode,
         )
+
+
+def rounded_polygon(corners: tuple[Corner, ...], z: float) -> Sketch:
+    """Return a polygon at a height, with a radius at each corner."""
+    with BuildSketch(Plane.XY.offset(z)) as sketch:
+        Polygon(*(point for point, _ in corners), align=None)
+        for (x, y), radius in corners:
+            corner = min(sketch.vertices(), key=lambda v: (v.X - x) ** 2 + (v.Y - y) ** 2)
+            fillet(corner, radius)
+    return sketch.sketch
 
 
 def join(parent: Location, child: Location) -> Location:
