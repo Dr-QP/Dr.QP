@@ -4,6 +4,9 @@ All CAD in this repository is Python using build123d. Do not introduce CadQuery 
 libraries. [The decision record](../docs/knowledge/data/architecture/cad-as-code.md) gives the
 reasons.
 
+The old Fusion design is a reference for dimensions. [The Fusion guide](../docs/source/Howto/fusion-mcp.md)
+explains how an agent reads it, and the rules that keep it unchanged.
+
 ## Environment
 
 CAD uses the workspace environment: the `cad` dependency group in the root `pyproject.toml`, locked
