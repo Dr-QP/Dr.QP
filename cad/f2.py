@@ -16,7 +16,9 @@ rings around the head recesses, 0.25 mm high, are left out, so the part is
 48 mm high instead of 48.5 mm. Small fillets are left out.
 
 The low-fidelity model leaves out the chamfers, the nut pockets, the recesses,
-and the tapers of the arms, and fills the corners between the plate and the arms.
+the openings and notches of the cable slots, and the tapers of the arms. It fills the
+corners between the plate and the arms. The walls beside the cable slots keep
+their slope, so the collision model around them can stay clear of the servo.
 """
 
 from math import acos, atan2, cos, hypot, sin
@@ -115,7 +117,7 @@ CONNECTORS = {
 
 # Expected volumes in mm^3
 HIGH_FIDELITY_VOLUME = 7_061.7
-LOW_FIDELITY_VOLUME = 8_014.7
+LOW_FIDELITY_VOLUME = 8_622.2
 
 INNER_HOLES = tuple(
     (x * PATTERN_PITCH, z * PATTERN_PITCH)
@@ -186,7 +188,7 @@ def build_part(*, high_fidelity: bool) -> Part:
         _add_corner_fills(sloped=high_fidelity)
         _add_stiffeners()
         _add_nut_bosses()
-        _cut_cable_openings(window_recess=high_fidelity)
+        _cut_cable_openings(notches=high_fidelity)
         if high_fidelity:
             _cut_nut_pockets()
         _cut_plate_holes()
@@ -276,16 +278,18 @@ def _add_nut_bosses() -> None:
     extrude(sketch.sketch, amount=NUT_BOSS_TOP - PLATE_THICKNESS)
 
 
-def _cut_cable_openings(*, window_recess: bool) -> None:
+def _cut_cable_openings(*, notches: bool) -> None:
     for side in (-1, 1):
         slot_z = sorted((side * SLOT_Z[0], side * SLOT_Z[1]))
         opening_z = sorted((side * SLOT_Z[0], side * NOTCH_Z))
         notch_z = sorted((side * NOTCH_Z, side * ARM_OUTER_Z))
-        for x, y, z in (
-            ((-SLOT_HALF_WIDTH, SLOT_HALF_WIDTH), (PLATE_Y, PLATE_INNER_Y), slot_z),
-            (SLOT_OPENING_X, (PLATE_Y, PLATE_INNER_Y), opening_z),
-            ((-NOTCH_HALF_WIDTH, NOTCH_HALF_WIDTH), (PLATE_Y, NOTCH_TOP_Y), notch_z),
-        ):
+        cuts = [((-SLOT_HALF_WIDTH, SLOT_HALF_WIDTH), (PLATE_Y, PLATE_INNER_Y), slot_z)]
+        if notches:
+            cuts += [
+                (SLOT_OPENING_X, (PLATE_Y, PLATE_INNER_Y), opening_z),
+                ((-NOTCH_HALF_WIDTH, NOTCH_HALF_WIDTH), (PLATE_Y, NOTCH_TOP_Y), notch_z),
+            ]
+        for x, y, z in cuts:
             add_box(x, y, tuple(z), mode=Mode.SUBTRACT)
     add_box(
         (-WINDOW_HALF_WIDTH, WINDOW_HALF_WIDTH),
@@ -293,7 +297,7 @@ def _cut_cable_openings(*, window_recess: bool) -> None:
         (-WINDOW_HALF_LENGTH, WINDOW_HALF_LENGTH),
         mode=Mode.SUBTRACT,
     )
-    if window_recess:
+    if notches:
         with BuildSketch(_xz_plane(PLATE_Y)) as sketch:
             Circle(WINDOW_RECESS_DIAMETER / 2)
         extrude(sketch.sketch, amount=-WINDOW_RECESS_DEPTH, mode=Mode.SUBTRACT)

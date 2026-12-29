@@ -342,7 +342,7 @@ def test_servo_turns_in_f2_without_overlap(
     assert travel is not None
     assert (int(travel[1]), int(travel[2])) == limits
 
-    bracket = f2.build_part(high_fidelity=True)
+    brackets = (f2.build_part(high_fidelity=True), f2.build_collision())
     servo = a1_16.build_part(high_fidelity=True)
     seat = part_io.join(f2.CONNECTORS[connector], a1_16.CONNECTORS['horn'])
     # The bracket turns around the coxa servo, and the femur servo in its bracket.
@@ -351,7 +351,8 @@ def test_servo_turns_in_f2_without_overlap(
     reach = max(map(abs, limits))
     for angle in sorted({-reach, *range(-90, 91, 15), reach}):
         turned = servo.moved(seat * Location((0, 0, 0), (0, 0, angle)))
-        assert overlap_volume(bracket, turned) == pytest.approx(0, abs=1e-6), angle
+        for bracket in brackets:
+            assert overlap_volume(bracket, turned) == pytest.approx(0, abs=1e-6), angle
 
 
 def urdf_mesh_location(link: str, urdf: str) -> Location:

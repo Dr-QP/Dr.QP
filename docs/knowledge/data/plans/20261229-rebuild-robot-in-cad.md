@@ -381,7 +381,7 @@ mass. Contact in the simulation changes slightly, with the new collision shapes.
 
 Verified anchor points (line numbers as of 2026-12-29):
 
-- `cad/f3.py:49` — the M2 allowances to share
+- `cad/m2_hardware.py:8` — the shared M2 allowances
 - `cad/a1_16.py:136` — `CONNECTORS` of the servo
 - `cad/part_io.py:39` — `CadPart`, with its three versions
 - `cad/part_io.py:150` — `check()`
