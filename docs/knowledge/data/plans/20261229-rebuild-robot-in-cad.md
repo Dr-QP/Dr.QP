@@ -238,7 +238,8 @@ servo and compares the offset.
   - **Evidence:** commit b9bed5b,
     `cad/tests/test_parts.py@test_tibia_screws_pass_through_both_halves`.
 - [x] The joined tibia holds the servo at the offset in the URDF. There is no
-  overlap when each plate bends by 1 mm, because [the tibia is narrower than its
+  overlap. The plates are 2 mm further apart than in Fusion, because [the Fusion
+  tibia is narrower than its
   servo](../bugs/tibia-is-narrower-than-its-servo.md).
   - **Evidence:** commit b9bed5b,
     `cad/tests/test_parts.py@test_tibia_holds_the_servo`.
@@ -333,9 +334,7 @@ to the bottom plate and looks for overlap.
   - **Evidence:** passes for three legs, two of them with the joints turned.
 - [x] `test_neutral_robot_does_not_overlap` finds no overlap between the parts
   of the assembled robot with all joints at zero.
-  - **Evidence:** passes for all 65 parts. It skips the tibia servos in their
-    tibias, because [the tibia is narrower than its
-    servo](../bugs/tibia-is-narrower-than-its-servo.md).
+  - **Evidence:** passes for all 65 parts.
 - [x] `test_meshes_fit_the_urdf_frames` exports the meshes to a temporary
   folder, and finds each in the frame and in the metres that the URDF expects.
   - **Evidence:** passes for all twelve meshes.
@@ -412,8 +411,7 @@ mass. Contact in the simulation changes slightly, with the new collision shapes.
 
 - **GIVEN** the high-fidelity version of every part
 - **WHEN** the robot is assembled with all joints at zero
-- **THEN** no two parts overlap, except each tibia servo and its own tibia,
-  which [bends around it](../bugs/tibia-is-narrower-than-its-servo.md)
+- **THEN** no two parts overlap
 - **Test:** `cad/tests/test_robot.py@test_neutral_robot_does_not_overlap`
 
 ### Scenario: The robot model shows the CAD parts
