@@ -1,6 +1,8 @@
 """Check and export CAD parts together with their collision models."""
 
+from collections.abc import Iterable
 from dataclasses import dataclass
+import json
 from pathlib import Path
 import struct
 
@@ -8,9 +10,11 @@ from build123d import (
     Align,
     Box,
     export_step,
+    Location,
     Locations,
     Mode,
     Part,
+    Plane,
 )
 
 BUILD_DIR = Path(__file__).resolve().parent / 'build'
@@ -26,11 +30,17 @@ VOLUME_TOLERANCE = 1.0  # mm^3, well below the smallest screw hole
 # Volume of the part that may stick out of its collision model, in mm^3.
 UNCOVERED_TOLERANCE = 0.01
 MAX_COLLISION_TRIANGLES = 150
+CONNECTOR_DECIMALS = 9  # hides the rounding noise of the kernel
+FACE_TO_FACE = Location((0, 0, 0), (180, 0, 0))  # half a turn around X
 
 
 @dataclass(frozen=True)
 class CadPart:
-    """A part, its collision model, and the measurements both must keep."""
+    """
+    A part, its collision model, and the measurements both must keep.
+
+    The connectors are the named frames where other parts attach.
+    """
 
     name: str
     part: Part
@@ -38,6 +48,7 @@ class CadPart:
     volume: float
     bbox_min: tuple[float, float, float]
     bbox_max: tuple[float, float, float]
+    connectors: dict[str, Location]
 
 
 def add_box(
@@ -55,6 +66,17 @@ def add_box(
             align=(Align.MIN, Align.MIN, Align.MIN),
             mode=mode,
         )
+
+
+def join(parent: Location, child: Location) -> Location:
+    """
+    Return where a part sits when its connector meets one of another part.
+
+    Joined connectors face each other: their origins and X axes coincide, and
+    their Z axes are opposite. The result is in the frame of the part that owns
+    the parent connector.
+    """
+    return parent * FACE_TO_FACE * child.inverse()
 
 
 def triangle_count(part: Part) -> int:
@@ -78,6 +100,25 @@ def write_ros_mesh(part: Part, path: Path) -> None:
             normal = (b - a).cross(c - a).normalized()
             values = [*normal, *(value for corner in corners for value in points[corner])]
             file.write(struct.pack('<12fH', *values, 0))
+
+
+def write_connectors(connectors: dict[str, Location], path: Path) -> None:
+    """Write the connectors, in mm, for the Onshape feature that reads them."""
+
+    def rounded(vector: Iterable[float]) -> list[float]:
+        # Adding zero turns -0.0 into 0.0.
+        return [round(value, CONNECTOR_DECIMALS) + 0.0 for value in vector]
+
+    frames = {name: Plane(location) for name, location in connectors.items()}
+    data = {
+        name: {
+            'origin': rounded(frame.origin),
+            'x_axis': rounded(frame.x_dir),
+            'z_axis': rounded(frame.z_dir),
+        }
+        for name, frame in frames.items()
+    }
+    path.write_text(json.dumps(data, indent=2) + '\n')
 
 
 def uncovered_volume(part: Part, collision: Part) -> float:
@@ -114,11 +155,12 @@ def check(cad_part: CadPart) -> None:
 
 
 def export(cad_part: CadPart, directory: Path = BUILD_DIR) -> None:
-    """Check a part, then write its STEP file and its two STL meshes."""
+    """Check a part, then write its STEP file, connectors, and two STL meshes."""
     check(cad_part)
     directory.mkdir(parents=True, exist_ok=True)
     name = cad_part.name
     export_step(cad_part.part, directory / f'{name}.step')
+    write_connectors(cad_part.connectors, directory / f'{name}-connectors.json')
     for label, shape in ((name, cad_part.part), (f'{name}-collision', cad_part.collision)):
         write_ros_mesh(shape, directory / f'{label}.stl')
         print(f'{label}: {shape.volume:.1f} mm^3, {triangle_count(shape)} triangles')

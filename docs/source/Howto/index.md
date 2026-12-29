@@ -7,6 +7,7 @@ ros2-containers-and-networking
 remote-x11-tools
 xpra-gui-containers
 devcontainer-secret-storage
+onshape
 power-mgmt-‐-ups-shield
 issue-using-act-and-devcontainers-ci
 ```
