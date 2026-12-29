@@ -14,7 +14,8 @@ allowances of F3, where Fusion has holes of 2.6 mm, one of 2 mm, and recesses of
 The low-fidelity model leaves out the chamfers, the nut pockets, the recesses,
 the openings and notches of the cable slots, and the point of the axis holes. It
 fills the slopes at the ends of the walls. The walls beside the cable slots keep
-their slope, so the collision model around them can stay clear of the servo.
+their slope, and the arms keep their taper, so the collision model around them
+can stay tight.
 """
 
 from math import hypot
