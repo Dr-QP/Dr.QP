@@ -41,6 +41,10 @@ to Fusion.
 
 Fusion and the tunnel have to stay open while the agent works.
 
+The tunnel and `claude mcp add` must end in the environment the agent runs in. These steps do not cover
+an agent inside this repository's dev container on an SSH host: the tunnel ends on the host, and the
+container has its own `127.0.0.1`.
+
 ## Reading a design
 
 The server has no tools for sketches or dimensions. The agent opens a document, then runs a Python
@@ -55,7 +59,8 @@ script that uses the Fusion API on it:
 Rules for agents:
 
 - Run every script with `readOnly` set to `true`. Fusion then rejects any change to the design.
-- Never save a document. Close it without saving.
+- Never save a document. Close only the documents you opened, without saving. Leave a document that
+  was already open as it is.
 - Stay in the project the user named. The server shows every project of the account.
 - Do not use `executeTextCommand`. The read-only check does not cover it.
 
@@ -78,7 +83,8 @@ def run(_context: str):
         for body in component.bRepBodies:
             box = body.boundingBox
             low, high = box.minPoint.asArray(), box.maxPoint.asArray()
-            print(body.name, [round(10 * (b - a), 3) for a, b in zip(low, high)], 'mm')
+            size = [round(10 * (b - a), 3) for a, b in zip(low, high)]
+            print(component.name, body.name, size, 'mm')
 ```
 
 A design without a history has no parameters or timeline, and asking for them fails. An imported solid
