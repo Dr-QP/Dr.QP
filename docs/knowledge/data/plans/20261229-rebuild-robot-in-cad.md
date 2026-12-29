@@ -383,12 +383,14 @@ request of task 9.
 document.
 
 - [x] Every part of the plan is in the document, with its connectors.
-  - **Evidence:** the document has a Part Studio with one solid for each of the
-    17 parts, and Onshape reports every connector feature as OK.
+  - **Evidence:** Onshape API check of the exports from commit `a2ee629` (pull
+    request #840): each of the 17 parts has a Part Studio with one solid, and
+    every new connector feature is OK.
 - [x] The assembly mates one leg and the body through connectors, without
   errors.
-  - **Evidence:** the assembly `Robot` has 20 instances and 19 mates, all OK.
-    Every instance is where `cad/robot.py` places it.
+  - **Evidence:** Onshape API check of the same exports: the assembly `Robot`
+    has 20 instances and 19 mates, and the state of every mate is OK. The
+    transform of every instance is the one from `cad/robot.py`.
 
 ## Spec changes
 
