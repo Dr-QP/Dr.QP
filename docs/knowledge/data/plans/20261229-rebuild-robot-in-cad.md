@@ -1,0 +1,337 @@
+---
+type: plan
+description: Rebuild the robot's printed parts from the Fusion design as CAD code, check them against the robot model, and use their meshes in it.
+created: 2026-12-29
+release: internal
+sources:
+- id: rules
+  resource: cad/AGENTS.md
+- id: guide
+  resource: docs/source/Howto/fusion-mcp.md
+- id: leg
+  resource: packages/runtime/drqp_control/urdf/leg.urdf.xacro
+- id: body
+  resource: packages/runtime/drqp_control/urdf/body.urdf.xacro
+- id: fusion
+  resource: Fusion project "Dr.QP", design "All in one Rpi5" version 13 and the files it links to
+---
+
+# Rebuild the robot in CAD code
+
+## Context
+
+The robot's printed parts are to be [CAD code](../architecture/cad-as-code.md).
+The servo and F3 are done. The other parts exist only in Fusion, and the robot
+model loads meshes that no code in this repository builds.
+
+When this plan is done, `cad/` builds every part of the legs, the body, and the
+Raspberry Pi 5 deck, and assembles them into the robot. The robot model loads
+meshes that this code exports.
+
+## Approach
+
+### Parts to build
+
+`All in one Rpi5` is the main assembly. These are the parts to rebuild from it,
+with the volume and the bounding box they have in Fusion. Open a file by its ID,
+as [the Fusion guide](../../../source/Howto/fusion-mcp.md) describes. All IDs
+start with `urn:adsk.wipprod:dm.lineage:`.
+
+| Part                  | Count | Fusion file, and component           | Volume, mm³ | Size, mm            | What Fusion holds                     |
+| --------------------- | ----- | ------------------------------------ | ----------- | ------------------- | ------------------------------------- |
+| F2                    | 12    | F2                                   | 7336.3      | 25 × 37.5 × 48.5    | Shape only                            |
+| F1                    | 6     | F1                                   | 7784.5      | 38.5 × 34 × 48      | Shape only, 1 dimension               |
+| Tibia, first half     | 6     | Tibia, `Printable`                   | 11764.4     | 128.6 × 55.1 × 20.5 | 4 sketches, 14 dimensions             |
+| Tibia, second half    | 6     | Tibia, `Printable Top`               | 11563.0     | 128.6 × 55.1 × 17.5 | 1 sketch, 1 dimension                 |
+| Bottom plate          | 1     | Main, `Bottom Plate`                 | 126316.2    | 243.7 × 7.5 × 186   | 3 sketches, 20 dimensions             |
+| Top plate             | 1     | Main, `TopPlate`                     | 123674.4    | 243.7 × 7.5 × 186   | 2 sketches, 13 dimensions             |
+| Head                  | 1     | Main, `Head`                         | 15300.7     | 36.9 × 41 × 51.6    | 8 sketches, 18 dimensions             |
+| Head horn             | 2     | Main, `Head`, mirrored               | 286.8       | 24.6 × 17.6 × 17    | In the sketches of the head           |
+| Deck standoff         | 1     | Main, `Top plate standoff + battery` | 19332.9     | 214.5 × 12 × 127.9  | 3 sketches, 3 dimensions              |
+| Raspberry Pi 5 deck   | 1     | Main, `Pi5top`                       | 19347.1     | 184.5 × 2.6 × 127.9 | 1 sketch, 5 dimensions                |
+| Battery holder, back  | 1     | Pi, `BatteryHolder`, `Back`          | 35714.1     | 65 × 85 × 27.7      | 7 sketches, 32 dimensions, parameters |
+| Battery holder, front | 1     | Pi, `BatteryHolder`, `Front`         | 7331.2      | 65 × 15 × 25.4      | In the sketches of the holder         |
+| Lock receiver         | 2     | Pi, `LockReciever`, mirrored         | 592.0       | 10.5 × 24 × 9       | 2 sketches, 4 dimensions, parameters  |
+
+| File                     | ID                       |
+| ------------------------ | ------------------------ |
+| Main, `All in one Rpi5`  | `5W2-7976TbebZz8tUK2w-A` |
+| F1, `F1-printable`       | `1LOaK6rTTzy7MHdnNlbNRw` |
+| F2                       | `N5dxp-nRQ-OgVgO-3Ji29Q` |
+| Tibia, `Tibia Assembled` | `v4fYx8S7SBGLa_P2gfAanA` |
+| Pi, `RPi5 Assembly`      | `ji9kbgrPToGed1Q9TMLVzg` |
+| Raspberry Pi 5, `RP 5`   | `bP8zrFSDSUKGcUReEyQpxw` |
+
+Sizes are along X, Y, and Z of the component. For the tibia halves, these are
+not the axes of the leg.
+
+The parameters of the Pi file are `bolt_head_diam` 4.7 mm, `bolt_height` 2.3 mm,
+`battery_inner_slide_len` 3 mm, `battery_holder_top_wall` 0.2 mm, `end_grid` 1
+mm, `battery_holder_length` 93 mm + 2 × `end_grid`, `lock_width` 10 mm, and
+`lock_height` 3 mm.
+
+### F1 and F2
+
+Both brackets hold a servo between two arms. They share this interface, in the
+frame of their mesh: the origin is on the servo axis, and the axis is Z.
+
+- The arms are 3 mm thick, with their inner faces at Z = ±21 mm. One rests on
+  the horn, whose face is at the same height. The back of the servo ends at Z =
+  −19 mm, which leaves a gap of 2 mm to the other arm, for the idler.
+- The end of each arm is round, with a radius of 11 mm around the axis. It has a
+  hole of 8 mm on the axis, and 4 screw holes on a circle with a radius of 8 mm.
+  The screw heads sink in from the outside.
+- The plate has the hole pattern of F3, with a pitch of 8 mm, and four more
+  holes at the corners, 16 mm from the center along Z.
+
+They differ in where the plate is:
+
+| Bracket | Outer face of the plate | Center of the hole pattern |
+| ------- | ----------------------- | -------------------------- |
+| F1      | Y = −23 mm              | X = 15 mm                  |
+| F2      | Y = −26.5 mm            | X = 0                      |
+
+In Fusion the screw holes are 2.6 mm in F1, 2.8 mm in F3, and 2.0 mm in F2,
+which has no print allowance. All brackets take the allowances for M2 screws
+that F3 already uses. They move to one shared file.
+
+### Where Fusion and the robot model disagree
+
+**Leg lengths: the robot model wins**, because the kinematics are built on it.
+In Fusion the leg sits 0.42 mm above the middle of the body. The model has it in
+the middle.
+
+**Shape of F1 and F3: the Fusion files win** over the meshes of the model. F1 is
+48 mm wide, not 48.5 mm, and F3 is 8.5 mm high, not 9 mm.
+
+**Camera: both stay as they are.** The camera link of the model is 4 mm above
+the lens in `Head`. The [camera feature](../features/camera.md) checks the link
+against the real mount.
+
+These lengths of the model have to hold: F2 to F2 53 mm, servo axis to F3 41.5
+mm, F3 to the axis of F1 23 mm and −15 mm, and servo axis to the tibia 32.5 mm.
+The coxa axes are at (±116.92, ±63.87) mm with a yaw of 45° or 135°, and at (0,
+±103) mm.
+
+### How each part is built
+
+Each part follows `cad/AGENTS.md`: three versions, named parameters, connectors,
+and tests for holes, joints, and overlap. In addition:
+
+- **Measuring:** read a file through the Fusion server, with read-only scripts.
+  Sketch dimensions give the parameters. Where there are none, take them from
+  the faces of the body.
+- **Match with Fusion:** the high-fidelity version has the bounding box of the
+  Fusion body within 0.1 mm, and its volume within 1 %. A deliberate difference,
+  such as the screw holes of F2, is named in the docstring of the file. The
+  docstring also explains any larger deviation.
+- **Body parts** share one frame: the origin at the center of the lower face of
+  the bottom plate, X to the head, Z up. A Fusion point (x, y, z) is (−x, z, y)
+  there. It is the frame of `body-collision.stl`.
+- **One solid per part:** the horns of the head and the two sides of the battery
+  holder are parts of their own.
+
+`cad/robot.py` joins the parts through their connectors, for one leg and for the
+body. It exports the meshes of the robot model: the low-fidelity version for the
+visual, and the collision version for the contact. The two halves of the tibia
+become one mesh, as do the bottom plate, the top plate, and the head.
+
+### Order
+
+Tasks 1 to 6 each end in a pull request of their own. Tasks 1 to 3 build the
+leg, and tasks 4 to 6 the body. The two groups do not depend on each other.
+Tasks 7 to 10 need all of them.
+
+### Assumptions
+
+The main assembly also holds alternatives. The plan takes the parts that fit the
+robot model and the Raspberry Pi 5 on the robot:
+
+- **`Head`, not `HeadPlate`:** the body mesh contains `Head`, and the camera of
+  the model is at its front.
+- **`Top plate standoff + battery`, not `Top plate standoff`:** the battery of
+  the model lies on the extension behind the top plate.
+- **`Pi5top`, not `Top comps plate`:** the latter holds a Raspberry Pi 3.
+- **None of the inner plates:** they hold the XYZrobot controller board, an
+  Arduino Uno, or nothing. The Raspberry Pi drives the servos.
+
+## Implementation Steps
+
+### Task 1: F2 is CAD code
+
+**Files:** `cad/f2.py`, `cad/m2_hardware.py`, `cad/f3.py`,
+`cad/tests/test_parts.py`
+
+Write the tests first: the holes of both arms and of the plate, F2 around the
+servo without overlap over the travel of the coxa, and two joined F2.
+
+- [ ] `cad/f2.py` exports F2, and `part_io.check()` passes for it.
+- [ ] F2 turns around the servo without overlap, from −98° to 90°, which covers
+  the coxa and the femur.
+- [ ] Two F2 joined at their plates have their axes 53 mm apart and at a right
+  angle, as in the URDF.
+- [ ] F3 takes the M2 allowances from the shared file.
+- [ ] The volume of F3 is unchanged.
+
+### Task 2: F1 is CAD code
+
+**Files:** `cad/f1.py`, `cad/tests/test_parts.py`
+
+- [ ] `cad/f1.py` exports F1, and `part_io.check()` passes for it.
+- [ ] F1 joined to the plate of F3 has its axis at the offset in the URDF.
+- [ ] F1 turns around the tibia servo without overlap, from −80° to 110°.
+
+### Task 3: The tibia is CAD code
+
+**Files:** `cad/tibia.py`, `cad/tests/test_parts.py`
+
+- [ ] `cad/tibia.py` exports both halves, and `part_io.check()` passes for each.
+- [ ] The halves join without overlap.
+- [ ] The screw holes of the joined halves line up.
+- [ ] The joined tibia holds the servo without overlap, at the offset in the
+  URDF.
+- [ ] The tip of the tibia is within 1 mm of the foot link in the URDF.
+
+### Task 4: The bottom and top plates are CAD code
+
+**Files:** `cad/body_plates.py`, `cad/tests/test_parts.py`
+
+- [ ] `cad/body_plates.py` exports both plates, and `part_io.check()` passes for
+  each.
+- [ ] Each plate has six connectors for the coxa servos, at the positions and
+  yaw angles in the URDF.
+- [ ] Six servos fit between the plates without overlap.
+
+### Task 5: The head is CAD code
+
+**Files:** `cad/head.py`, `cad/tests/test_parts.py`
+
+- [ ] `cad/head.py` exports the head and one horn for each side, and
+  `part_io.check()` passes for each.
+- [ ] The head joins both plates without overlap.
+- [ ] The head has a connector for the camera, at the position of the lens in
+  Fusion.
+
+### Task 6: The Raspberry Pi 5 deck is CAD code
+
+**Files:** `cad/pi5_deck.py`, `cad/tests/test_parts.py`
+
+- [ ] `cad/pi5_deck.py` exports the standoff, the deck, both sides of the
+  battery holder, and both lock receivers, and `part_io.check()` passes for
+  each.
+- [ ] Standoff, deck, and battery holder stack on the top plate without overlap.
+- [ ] The mounting holes for the Raspberry Pi 5 match those of its model in
+  Fusion.
+
+### Task 7: The assembled robot exports the meshes of the robot model
+
+**Files:** `cad/robot.py`, `cad/tests/test_robot.py`
+
+- [ ] `test_leg_matches_the_urdf` joins one leg and finds each link of the leg
+  at its place in the URDF.
+- [ ] `test_neutral_robot_does_not_overlap` finds no overlap between the parts
+  of the assembled robot with all joints at zero.
+- [ ] `test_meshes_fit_the_urdf_frames` exports the meshes to a temporary
+  folder, and finds each in the frame and in the metres that the URDF expects.
+
+### Task 8: The robot model uses the exported meshes
+
+**Files:** `packages/runtime/drqp_control/meshes/`,
+`packages/runtime/drqp_control/urdf/leg.urdf.xacro`,
+`packages/runtime/drqp_control/urdf/body.urdf.xacro`,
+`packages/runtime/drqp_control/urdf/mass_properties.xacro`,
+`packages/runtime/drqp_control/test/test_urdf.py`
+
+The joint origins do not change. The masses, centers of mass, and inertias of
+the printed leg parts follow the high-fidelity versions. The total mass stays as
+weighed.
+
+- [ ] The visual and collision meshes of the servo, F1, F2, F3, the tibia, and
+  the body come from `cad/robot.py`.
+- [ ] The mass properties of F1, F2, F3, and the tibia match the CAD parts.
+- [ ] `test_leg_inertial_matches_mesh` expects the centers of mass of the CAD
+  parts.
+- [ ] Body meshes that no file refers to are deleted.
+
+### Task 9: The simulated robot works with the new meshes
+
+**Closed by:** the CI job that builds and tests the ROS 2 workspace, on the pull
+request of task 8.
+
+- [ ] The tests of `drqp_control`, `drqp_moveit`, and `drqp_gazebo` pass with
+  the new meshes.
+
+### Task 10: The robot is assembled in Onshape
+
+**Closed by:** a session with the Onshape API key, in the `Dr.QP Robot`
+document.
+
+- [ ] Every part of the plan is in the document, with its connectors.
+- [ ] The assembly mates one leg and the body through connectors, without
+  errors.
+
+## Spec changes
+
+None — no behavioral change. The robot keeps its joints, link lengths, and total
+mass. Contact in the simulation changes slightly, with the new collision shapes.
+
+## Acceptance
+
+### Scenario: The CAD leg is the leg the robot walks with
+
+- **GIVEN** the CAD parts of one leg
+- **WHEN** they are joined through their connectors
+- **THEN** every link sits where the URDF has it, within 0.01 mm
+- **Test:** `cad/tests/test_robot.py@test_leg_matches_the_urdf`
+
+### Scenario: The parts fit together
+
+- **GIVEN** the high-fidelity version of every part
+- **WHEN** the robot is assembled with all joints at zero
+- **THEN** no two parts overlap
+- **Test:** `cad/tests/test_robot.py@test_neutral_robot_does_not_overlap`
+
+### Scenario: The robot model shows the CAD parts
+
+- **GIVEN** the exported meshes
+- **WHEN** the URDF loads them
+- **THEN** each appears in metres, in the frame of the mesh it replaces, with
+  the size of its CAD part
+- **Test:** `cad/tests/test_robot.py@test_meshes_fit_the_urdf_frames`
+
+## Verification
+
+- `uv run --only-group cad pytest cad/tests` passes.
+- `uv run --only-group cad python cad/robot.py` exports the meshes.
+
+## Out of scope
+
+- Improving the design. The rebuilt parts have the shape of the printed ones,
+  apart from the shared screw allowances.
+- Models of bought parts other than the servo. Boards, batteries, and the camera
+  appear only through the holes and connectors they need.
+- The idler between servo and bracket. It is not in the main assembly.
+- The alternatives listed under Assumptions, and the brackets F4 to F10.
+- Test prints.
+
+## Key references
+
+Verified anchor points (line numbers as of 2026-12-29):
+
+- `cad/f3.py:49` — the M2 allowances to share
+- `cad/a1_16.py:136` — `CONNECTORS` of the servo
+- `cad/part_io.py:39` — `CadPart`, with its three versions
+- `cad/part_io.py:150` — `check()`
+- `cad/tests/test_parts.py:16` — `PARTS`
+- `cad/AGENTS.md:97` — `## Three Versions of Every Part`
+- `packages/runtime/drqp_control/urdf/leg.urdf.xacro:62` — F2 to F2
+- `packages/runtime/drqp_control/urdf/leg.urdf.xacro:122` — servo axis to F3
+- `packages/runtime/drqp_control/urdf/leg.urdf.xacro:149` — F3 to F1
+- `packages/runtime/drqp_control/urdf/leg.urdf.xacro:209` — servo axis to tibia
+- `packages/runtime/drqp_control/urdf/leg.urdf.xacro:235` — the foot link
+- `packages/runtime/drqp_control/urdf/drqp.urdf.xacro:16` — the six coxa axes
+- `packages/runtime/drqp_control/urdf/body.urdf.xacro:13` — the body mesh
+- `packages/runtime/drqp_control/urdf/mass_properties.xacro:9` — masses of the
+  printed leg parts
+- `packages/runtime/drqp_control/test/test_urdf.py:108` —
+  `test_leg_inertial_matches_mesh`
