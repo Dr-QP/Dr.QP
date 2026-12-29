@@ -58,8 +58,10 @@ holds `drqp_robot_state`, but the test runs the node through
 `python3 -m coverage run`, so the launch names the process `python3`.
 
 `imu_node.py` and `joystick_translator_node.py` catch the same two exceptions
-around `rclpy.spin()`, so they can fail the same way. [Bug: joystick translator
-exits on SIGINT in launch
+around `rclpy.spin()`, so they can fail the same way. So can `brain_node.py`,
+which catches them around `executor.spin()`. Its launch test also runs the node
+through `python3 -m coverage run`, so the `drqp_brain` entry of the ignore list
+does not match it either. [Bug: joystick translator exits on SIGINT in launch
 teardown](joystick-translator-exits-on-sigint-in-launch-teardown.md) is a
 different failure: there the interrupt escapes, with exit code -2.
 
@@ -70,8 +72,9 @@ Unfixed. The options, in order of preference:
 - **Handle the error in `main()`.** Treat an `RCLError` from `rclpy.spin()` as a
   normal shutdown when `rclpy.ok()` is false, and raise it again otherwise. To
   test it first, make a patched `rclpy.spin` raise `RCLError` with the context
-  shut down, and assert that `main()` returns 0. Do the same for the other two
-  nodes.
+  shut down, and assert that `main()` returns 0. Do the same for the IMU,
+  joystick translator, and brain nodes. The brain node's handler also sets
+  `clean_process_exit`, as its existing `except` does.
 - **Retry.** Add `@pytest.mark.flaky(retries=3)` to the test. This is safe
   because its launch fixture is function-scoped, but it hides a real shutdown
   defect.
@@ -93,3 +96,8 @@ Verified anchor points (line numbers as of 2026-12-29):
 - `packages/runtime/drqp_brain/drqp_brain/imu_node.py:237` — same `except`
 - `packages/runtime/drqp_brain/drqp_brain/joystick_translator_node.py:278` —
   same `except`
+- `packages/runtime/drqp_brain/drqp_brain/brain_node.py:1081` —
+  `executor.spin()`
+- `packages/runtime/drqp_brain/drqp_brain/brain_node.py:1082` — same `except`
+- `packages/runtime/drqp_brain/test/test_brain_node.py:540` —
+  `assert_processes_exited_cleanly(proc_info)`
