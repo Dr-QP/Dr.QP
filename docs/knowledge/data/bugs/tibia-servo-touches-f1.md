@@ -1,7 +1,7 @@
 ---
 type: bug
 stage: done
-description: The robot model let the tibia turn to 110°, but the mounting tabs of its servo touch the slanted wall of F1 beyond 104°. The limit is now 98°, and the default stance is higher.
+description: The robot model let the tibia turn to 110°, but the mounting tabs of its servo touch the slanted wall of F1 beyond 104°, so the limit is now 98° and the default stance is higher.
 sources:
 - id: leg
   resource: packages/runtime/drqp_control/urdf/leg.urdf.xacro

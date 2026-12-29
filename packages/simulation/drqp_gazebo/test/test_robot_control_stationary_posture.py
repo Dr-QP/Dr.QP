@@ -26,16 +26,19 @@ import pytest
 from robot_control_test_support import create_balance_board_launch_description
 
 # Analytic reachability envelope of the balance hold, swept from the drqp_kinematics
-# IK model using this controller's stance (forward_kinematics(0, -35, 130)), the
+# IK model using this controller's stance (DEFAULT_STANCE_DEG), the
 # URDF joint limits, and the rotation apply_imu_balance commands at gain 2.0. The
 # largest tilt for which all six legs still solve:
 #
 #   direction     |tilt|   per axis   first blocked leg
-#   roll only     0.0551   0.0551     left_middle   (right_middle for -roll)
-#   pitch only    0.0546   0.0546     left_back, right_back  (front pair for -pitch)
-#   diagonal      0.0471   0.0333     left_back     (the corner, for +roll +pitch)
+#   roll only     0.0964   0.0964     left_middle   (right_middle for -roll)
+#   pitch only    0.0939   0.0939     left_back, right_back  (front pair for -pitch)
+#   diagonal      0.0816   0.0577     left_back     (the corner, for +roll +pitch)
 #
-# One foot-travel limit of about 21mm sets all three. Roll lifts the side legs and
+# On a single axis, imu_balance_max_tilt_rad limits the correction to 0.15 rad
+# before that, from a tilt of 0.075.
+#
+# One foot-travel limit of about 40mm sets all three. Roll lifts the side legs and
 # pitch lifts the back pair; on a diagonal the corner leg between them takes both
 # displacements, so its per-axis budget is 60% of the single-axis budget.
 #
@@ -43,8 +46,8 @@ from robot_control_test_support import create_balance_board_launch_description
 # axis the hold still fails, and it fails the other way: the body reaches roughly
 # three times the board tilt instead of falling short of it, so the loop is
 # diverging rather than running out of reach. See Dr-QP/Dr.QP#453.
-_PURE_PITCH_TILT = 0.10  # past the bound on purpose; symmetric binding converges
-_REACHABLE_TWO_AXIS_TILT = 0.025  # 25% margin under the 0.0333 diagonal bound
+_PURE_PITCH_TILT = 0.10  # past both bounds on purpose; symmetric binding converges
+_REACHABLE_TWO_AXIS_TILT = 0.025  # under half of the 0.0577 diagonal bound
 
 
 @launch_pytest.fixture
