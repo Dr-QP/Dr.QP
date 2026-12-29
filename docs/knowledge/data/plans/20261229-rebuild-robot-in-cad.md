@@ -253,11 +253,16 @@ servo and compares the offset.
 Write first: `test_coxa_servos_match_the_urdf`, which compares the six servo
 connectors with the coxa axes.
 
-- [ ] `cad/body_plates.py` exports both plates, and `part_io.check()` passes for
+- [x] `cad/body_plates.py` exports both plates, and `part_io.check()` passes for
   each.
-- [ ] Each plate has six connectors for the coxa servos, at the positions and
+  - **Evidence:** `uv run --only-group cad pytest cad/tests`: 76 passed. Bottom
+    126 364.5 mm³ (Fusion 126 316.2), top 123 734.5 mm³ (Fusion 123 674.4).
+- [x] Each plate has six connectors for the coxa servos, at the positions and
   yaw angles in the URDF.
-- [ ] Six servos fit between the plates without overlap.
+  - **Evidence:** `test_coxa_servos_match_the_urdf` passes for both plates.
+- [x] Six servos fit between the plates without overlap.
+  - **Evidence:** `test_servo_and_f2_fit_between_the_body_plates` passes for
+    each leg.
 
 ### Task 5: The head is CAD code
 

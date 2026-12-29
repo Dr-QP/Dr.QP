@@ -553,16 +553,20 @@ def test_tibia_holds_the_servo(tibia_halves: tuple[Part, Part]) -> None:
 def test_low_fidelity_tibia_has_the_same_holes(side: int) -> None:
     """Find the holes of the servo and the columns in the simpler model."""
     half = tibia.build_part(side, high_fidelity=False)
-    centers = [column.center for column in tibia.COLUMNS]
-    for (x, z), diameter in [
-        *((hole, m2.SCREW_HOLE_DIAMETER) for hole in tibia.SERVO_HOLES),
-        *((center, tibia.SCREW_DIAMETER) for center in centers),
+    # The holes of the servo go through the plate, and those of the columns on to
+    # where the halves meet.
+    plate_y, column_y = side * tibia.PLATE_INNER_Y, 0
+    for (x, z), diameter, inner_y in [
+        *((hole, m2.SCREW_HOLE_DIAMETER, plate_y) for hole in tibia.SERVO_HOLES),
+        *((column.center, tibia.SCREW_DIAMETER, column_y) for column in tibia.COLUMNS),
     ]:
-        place = Location((x, side * 16.26, z), (90, 0, 0))
-        pin = Cylinder(diameter / 2 - 0.05, 2).moved(place)
-        ring = (Cylinder(diameter / 2 + 0.3, 2) - Cylinder(diameter / 2 + 0.05, 2)).moved(place)
+        outer_y = side * tibia.PLATE_OUTER_Y
+        place = Location((x, (outer_y + inner_y) / 2, z), (90, 0, 0))
+        length = abs(outer_y - inner_y)
+        pin = Cylinder(diameter / 2 - 0.05, length).moved(place)
+        ring = Cylinder(diameter / 2 + 0.3, length) - Cylinder(diameter / 2 + 0.05, length)
         assert overlap_volume(half, pin) == pytest.approx(0, abs=1e-6)
-        assert overlap_volume(half, ring) == pytest.approx(ring.volume, rel=1e-3)
+        assert overlap_volume(half, ring.moved(place)) == pytest.approx(ring.volume, rel=1e-3)
 
 
 PLATES = [body_plates.BOTTOM, body_plates.TOP]

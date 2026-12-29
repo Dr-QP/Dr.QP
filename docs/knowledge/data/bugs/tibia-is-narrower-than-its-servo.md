@@ -36,8 +36,8 @@ The Fusion design has this distance. It does not say why.
 
 Not decided. First measure a printed tibia without its servo. When the plates
 are 30 mm apart, make the columns 1 mm longer on each half, with `PLATE_INNER_Y`
-in `cad/tibia.py`. The tibia then becomes 2 mm wider, and the screws have to be
-2 mm longer.
+in `cad/tibia.py`. The tibia then becomes 2 mm wider. The seats of the screw
+heads and the nuts do not move, so the screws keep their length.
 
 ## Key references
 

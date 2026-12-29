@@ -46,4 +46,4 @@ Verified anchor points (line numbers as of 2026-12-29):
   coxa
 - `cad/body_plates.py:78` — the chamfer at the end of a seat
 - `cad/f2.py:74` — the curve of the rim of F2
-- `cad/tests/test_parts.py:626` — the angle that the test uses instead
+- `cad/tests/test_parts.py:630` — the angle that the test uses instead
