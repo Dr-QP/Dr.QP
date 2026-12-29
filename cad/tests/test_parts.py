@@ -631,7 +631,7 @@ def test_body_plates_export_their_connectors(tmp_path: Path) -> None:
         (body_plates.build_top, 'bottom_plate', -1),
     ):
         connectors = exported_connectors(build(), tmp_path)
-        assert set(connectors) == {name, *(f'coxa_{leg}' for leg in body_plates.LEGS)}
+        assert set(connectors) == {name, 'head', *(f'coxa_{leg}' for leg in body_plates.LEGS)}
         assert connectors[name] == {
             'origin': [0, 0, 18.5],
             'x_axis': [1, 0, 0],
