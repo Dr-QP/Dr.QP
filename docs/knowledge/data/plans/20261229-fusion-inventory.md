@@ -1,6 +1,6 @@
 ---
 type: plan
-description: Commit an inventory of the Fusion project and the command that refreshes it, so an agent finds a design without opening Fusion.
+description: Commit an inventory of the robot's Fusion assembly and the parts it links to, and the command that refreshes it, so an agent finds a design without opening Fusion.
 created: 2026-12-29
 release: internal
 sources:
@@ -15,16 +15,17 @@ sources:
 ## Context
 
 The Fusion design is the reference for the dimensions of the parts that are
-being [rebuilt as CAD code](../architecture/cad-as-code.md). Fusion offers no
-overview of it. Several files share a name, and the file list does not show
-which ones the robot uses or which ones have sketches. To find out, an agent has
-to open the files one by one, on a computer where Fusion runs.
+being [rebuilt as CAD code](../architecture/cad-as-code.md). The project also
+holds experiments, old versions, and several files with the same name. The file
+list does not show which ones the robot uses or which ones have sketches. To
+find out, an agent has to open the files one by one, on a computer where Fusion
+runs.
 
 The goal: an agent answers these questions from the checkout, with Fusion
 closed:
 
 - Which file holds a part, and what ID opens it?
-- Which files does a full robot use, and how often?
+- Which files does the robot use, and how often?
 - Does a file have sketches and dimensions, or only a finished shape?
 - How large is each body?
 
@@ -39,39 +40,41 @@ Two things are committed under `cad/fusion/`:
   only the Python standard library.
 
 The two scripts that run inside Fusion are files of their own, next to the
-command, so the linters check them: `list_files.py` lists the project and
-`scan_design.py` describes the open document. The command sends their text with
-`readOnly` set to `true`.
+command, so the linters check them: `look_up_files.py` returns the name, folder,
+and version of files by ID, and `scan_design.py` describes the open document.
+The command sends their text with `readOnly` set to `true`.
 
-**Coverage.** The inventory covers the `f3d` files directly in the project root,
-`Parts`, `Rpi5`, and `PhantomX Hexapod MKIII`. These hold the newest full robots
-and every file that `All in one Rpi5` refers to. The other folders hold
-experiments, older assemblies, and parts of other projects. The folder names are
-a constant in the command and a field in the data, so a reader can tell "not
-covered" from "does not exist".
+**Coverage.** The inventory starts from the main assembly, `All in one Rpi5`,
+and covers only that file and the files it links to, directly or through another
+file. The ID of the main assembly is a constant in the command and a field in
+the data. The command looks files up by ID. After a run that exits with 0, a
+file missing from the inventory is not used by the main assembly.
 
-**Data.** One entry for each file, sorted by path, name, and ID:
+**Data.** One entry for each file, sorted by folder, name, and ID:
 
-| Field                     | Content                                                                                                                                     |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`                      | The file ID that opens the document                                                                                                         |
-| `path`, `name`, `version` | As in Fusion. Names are not unique, IDs are                                                                                                 |
-| `parametric`              | Whether the design has a history                                                                                                            |
-| `parameters`              | Named parameters, with their expressions                                                                                                    |
-| `timeline`                | Number of steps in the history, by kind                                                                                                     |
-| `components`              | The components the file itself owns: name, number of uses, sketches, sketch dimensions, and each body with its volume in mm³ and size in mm |
-| `uses`                    | The components that belong to other files: file ID, name, component name, and number of uses                                                |
+| Field                       | Content                                                                                                                                              |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                        | The file ID that opens the document                                                                                                                  |
+| `folder`, `name`, `version` | As in Fusion. Names are not unique, IDs are                                                                                                          |
+| `parametric`                | Whether the design has a history                                                                                                                     |
+| `parameters`                | Named parameters, with their expressions                                                                                                             |
+| `timeline`                  | Number of steps in the history, by kind                                                                                                              |
+| `components`                | The components the file itself owns: name, number of uses, sketches, sketch dimensions, and `bodies`, each with its `volume` in mm³ and `size` in mm |
+| `uses`                      | The components that belong to other files: file ID, name, component name, and number of uses                                                         |
 
 `components` and `uses` are separate, so a part is described once, in its own
 file. The values of sketch dimensions stay in Fusion: a rebuild has to look at
 the sketch anyway.
 
-**Refresh.** The command lists the project, then opens only the files whose ID
-and version are not in the inventory yet. It writes the inventory after each
-file, so an interrupted run continues where it stopped. A file that left the
-project leaves the inventory. After a change to the fields, delete
-`inventory.json` and run the command again: a full scan opens about 90 files and
-takes several minutes.
+**Refresh.** The command looks up the main assembly, and opens it when its
+version is not in the inventory yet. Its `uses` name the linked files. The
+command looks those up too, and opens only the ones whose version is not in the
+inventory. It writes the inventory after each file, so an interrupted run
+continues where it stopped. A file that the assembly no longer links to leaves
+the inventory. When the main assembly cannot be scanned, the command stops,
+because its links are not known. After a change to the fields, delete
+`inventory.json` and run the command again: a full scan opens every file in the
+inventory, about 25.
 
 **Safety.** The command follows the rules in the Fusion guide:
 
@@ -84,7 +87,7 @@ takes several minutes.
   reports the ID it asked for. The person at the computer may have switched
   documents.
 - A file that is skipped or fails keeps its old entry. The command names it,
-  goes on, and exits with an error at the end.
+  goes on with the next linked file, and exits with an error at the end.
 
 `close` acts on the active document. A person who switches documents between the
 scan and `close` can still have the wrong one closed, though never with unsaved
@@ -92,25 +95,27 @@ changes. The guide must therefore ask to leave Fusion alone during a run (Task
 4).
 
 **Assumption.** The repository is public, so the names, folders, and IDs of the
-covered files become public. An ID opens a file only for an account that has
-access to it.
+main assembly and its linked files become public. An ID opens a file only for an
+account that has access to it.
 
 ## Implementation Steps
 
 ### Task 1: The command refreshes an inventory from a Fusion server
 
-**Files:** `cad/fusion/inventory.py`, `cad/fusion/list_files.py`,
+**Files:** `cad/fusion/inventory.py`, `cad/fusion/look_up_files.py`,
 `cad/fusion/scan_design.py`, `cad/tests/test_fusion_inventory.py`
 
 Write each test first. The tests run the command against a small HTTP server in
-the test, which plays Fusion: it keeps a list of files and of open documents,
-and records the requests.
+the test, which plays Fusion: it keeps the files, their links, and the open
+documents, and records the requests.
 
-- [ ] A test starts without an inventory, runs the command, and finds an entry
-  for each covered `f3d` file and none for a file in another folder.
+- [ ] A test starts without an inventory, runs the command, and finds entries
+  for exactly the main assembly and its linked files, nested links included, and
+  none for another file of the project.
 - [ ] `test_only_a_changed_file_is_opened` raises the version of one file, runs
   the command again, and finds that only this file was opened.
-- [ ] A test removes a file from the server and finds its entry gone.
+- [ ] A test removes a link from a new version of the main assembly and finds
+  the entry of that file gone.
 - [ ] A test finds a document that was already open still open after the run,
   and every other one closed.
 - [ ] `test_unsaved_changes_are_left_alone` marks an open document as changed
@@ -118,22 +123,24 @@ and records the requests.
   code.
 - [ ] A test lets the server report another document than the requested one, and
   finds that it was neither recorded nor closed.
-- [ ] A test lets one file fail and finds the files after it recorded, and a
-  non-zero exit code.
+- [ ] A test lets one linked file fail and finds the files after it recorded,
+  and a non-zero exit code.
+- [ ] A test lets the main assembly fail and finds the inventory unchanged, and
+  a non-zero exit code.
 - [ ] `test_missing_server_changes_nothing` runs the command without a server
   and finds the inventory unchanged, and a message that names the Fusion guide.
 - [ ] A test finds `readOnly` set to `true` on every script that was sent, and
   no `save` and no confirmation in any request.
 
-### Task 2: The inventory is recorded from the real project
+### Task 2: The inventory is recorded from the real assembly
 
 **Files:** `cad/fusion/inventory.json`
 
 **Closed by:** the implementing session, with Fusion and the tunnel open on the
 maintainer's computer.
 
-- [ ] `python3 cad/fusion/inventory.py` exits with 0 and writes an entry for
-  each covered file.
+- [ ] `python3 cad/fusion/inventory.py` exits with 0 and writes an entry for the
+  main assembly and each file it links to.
 
 ### Task 3: A second run opens nothing
 
@@ -171,7 +178,7 @@ None — no behavioral change of the robot.
 
 ### Scenario: Refresh after a change
 
-- **GIVEN** an inventory, and one covered file with a newer version in Fusion
+- **GIVEN** an inventory, and one linked file with a newer version in Fusion
 - **WHEN** the command runs
 - **THEN** it opens this file only, and replaces its entry
 - **Test:**
@@ -179,7 +186,7 @@ None — no behavioral change of the robot.
 
 ### Scenario: Leave the user's work alone
 
-- **GIVEN** a covered document that is open in Fusion with unsaved changes
+- **GIVEN** a linked document that is open in Fusion with unsaved changes
 - **WHEN** the command needs to scan it
 - **THEN** the document stays open and unsaved, and its old entry stays
 - **AND** the command names the document and exits with an error
@@ -199,8 +206,8 @@ None — no behavioral change of the robot.
 
 - `uv run --only-group cad pytest cad/tests/test_fusion_inventory.py` passes.
 
-- `ruff check cad/fusion cad/tests` and
-  `ruff format --check cad/fusion cad/tests` pass.
+- `uvx ruff@0.17.8 check cad/fusion cad/tests` and
+  `uvx ruff@0.17.8 format --check cad/fusion cad/tests` pass.
 
 - This prints `12`:
 
@@ -210,17 +217,28 @@ None — no behavioral change of the robot.
     | select(.id == $f2).count' cad/fusion/inventory.json
   ```
 
+- This prints nothing, so every linked file has an entry:
+
+  ```bash
+  jq -r '[.files[].id] as $ids | .files[] | select(.name == "All in one Rpi5")
+    | .uses[] | select(.id | IN($ids[]) | not).name' cad/fusion/inventory.json
+  ```
+
 - Each `jq` query in the Fusion guide runs on `cad/fusion/inventory.json` and
   returns a result.
 
-- The entry of F2 in `cad/fusion/inventory.json` has `parametric` false and one
-  body of 7336.3 mm³.
+- This prints `[false,[7336.3]]`:
+
+  ```bash
+  jq -c '.files[] | select(.name == "F2")
+    | [.parametric, [.components[].bodies[].volume]]' cad/fusion/inventory.json
+  ```
 
 ## Out of scope
 
 - Rebuilding a part, and the order to rebuild them in.
 - Values of sketch dimensions, and exported shapes or pictures.
-- The folders the inventory does not cover, and electronics files.
+- Files of the project that the main assembly does not link to.
 - A scheduled refresh. Fusion runs on a personal computer, so a person starts
   it.
 
