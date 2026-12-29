@@ -10,7 +10,7 @@ from types import ModuleType
 
 import a1_16
 import body_plates
-from build123d import Cylinder, Location, Part, Plane, Vector
+from build123d import Box, Cylinder, Location, Part, Plane, Vector
 import f1
 import f2
 import f3
@@ -728,6 +728,34 @@ def test_head_exports_its_connectors(tmp_path: Path) -> None:
         'x_axis': [0, 1, 0],
         'z_axis': [1, 0, 0],
     }
+
+
+def test_horns_export_their_connectors(tmp_path: Path) -> None:
+    """Pin the frames where the horns meet the head."""
+    on_head = exported_connectors(head.build(), tmp_path)
+    slope, up = 0.5, 0.5**0.5
+    for build, name, side in (
+        (head.build_horn_left, 'horn_left', 1),
+        (head.build_horn_right, 'horn_right', -1),
+    ):
+        on_horn = exported_connectors(build(), tmp_path)
+        assert set(on_horn) == {'head'}
+        for connector, facing in ((on_head[name], 1), (on_horn['head'], -1)):
+            assert connector['origin'] == [119.16, side * 17.336, 35.705]
+            assert connector['x_axis'] == pytest.approx([-side * up, up, 0])
+            assert connector['z_axis'] == pytest.approx(
+                [facing * slope, facing * side * slope, facing * up]
+            )
+
+
+def test_head_has_a_recess_for_the_lens() -> None:
+    """Find the square recess behind the lens hole."""
+    shape = head.build_part(high_fidelity=True)
+    place = Location((129.513, 0, 18.5))
+    inside, around, wide = (Box(1.4, size, size) for size in (8.5, 8.7, 10))
+    assert overlap_volume(shape, inside.moved(place)) == pytest.approx(0, abs=1e-6)
+    ring = wide - around
+    assert overlap_volume(shape, ring.moved(place)) == pytest.approx(ring.volume, rel=1e-3)
 
 
 def test_head_fits_the_plates() -> None:
