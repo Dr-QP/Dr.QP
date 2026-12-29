@@ -374,8 +374,10 @@ weighed.
 **Closed by:** the CI job that builds and tests the ROS 2 workspace, on the pull
 request of task 9.
 
-- [ ] The tests of `drqp_control`, `drqp_moveit`, and `drqp_gazebo` pass with
+- [x] The tests of `drqp_control`, `drqp_moveit`, and `drqp_gazebo` pass with
   the new meshes.
+  - **Evidence:** CI run 52498961099 of pull request #840: the jobs that build
+    and test the ROS 2 workspace pass on amd64 and arm64.
 
 ### Task 11: The robot is assembled in Onshape
 
