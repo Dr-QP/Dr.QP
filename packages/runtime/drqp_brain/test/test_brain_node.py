@@ -534,7 +534,7 @@ def test_balance_correction_keeps_what_the_legs_can_reach(
 
         brain.loop()
 
-        assert brain.balance_correction == reachable
+        assert brain.balance_correction is reachable
     finally:
         brain.destroy_node()
 
