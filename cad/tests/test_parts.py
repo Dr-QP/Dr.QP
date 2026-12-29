@@ -550,21 +550,15 @@ def test_tibia_screws_pass_through_both_halves(tibia_halves: tuple[Part, Part]) 
             assert sum(overlap_volume(half, seat) for half in tibia_halves) > 10
 
 
-# The plates of the tibia are this much closer than the mounting faces of the servo,
-# on each side: docs/knowledge/data/bugs/tibia-is-narrower-than-its-servo.md.
-TIBIA_PINCH = 0.99
-
-
 def test_tibia_holds_the_servo(tibia_halves: tuple[Part, Part]) -> None:
-    """Bend the plates to the width of the servo, and look for overlap and the holes."""
+    """Seat the servo between the plates, and look for overlap, a gap, and the holes."""
     servo = a1_16.build_part(high_fidelity=True).moved(
         part_io.join(tibia.CONNECTORS_FIRST['servo'], a1_16.CONNECTORS['rear_mount'])
     )
     screw = Cylinder(1.0, 6.4)
     for half, side in zip(tibia_halves, (-1, 1), strict=True):
-        assert overlap_volume(half, servo) > 0
-        bent = half.moved(Location((0, side * TIBIA_PINCH, 0)))
-        assert overlap_volume(bent, servo) == pytest.approx(0, abs=1e-6)
+        assert overlap_volume(half, servo) == pytest.approx(0, abs=1e-6)
+        assert half.distance_to(servo) == pytest.approx(0, abs=1e-6)
         assert len(tibia.SERVO_HOLES) == 8
         for x, z in tibia.SERVO_HOLES:
             pushed = screw.moved(Location((x, side * 14.3, z), (90, 0, 0)))

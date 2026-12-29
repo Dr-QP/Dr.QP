@@ -119,18 +119,6 @@ def test_neutral_robot_does_not_overlap() -> None:
 
     checked = 0
     for (first_name, first), (second_name, second) in combinations(shapes.items(), 2):
-        # The tibia bends around its servo:
-        # docs/knowledge/data/bugs/tibia-is-narrower-than-its-servo.md.
-        (first_leg, _, first_link), (second_leg, _, second_link) = (
-            name.rpartition('/') for name in (first_name, second_name)
-        )
-        links = {first_link, second_link}
-        if (
-            first_leg == second_leg
-            and 'tibia_servo' in links
-            and links & {'tibia_leg', 'tibia_leg_second'}
-        ):
-            continue
         if boxes_touch(first, second):
             checked += 1
             shared = overlap_volume(first, second)
