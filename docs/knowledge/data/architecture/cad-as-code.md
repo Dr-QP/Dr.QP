@@ -21,9 +21,15 @@ build123d, in `cad/`. The Fusion design is a reference for dimensions only.
 Bought parts, such as servos and boards, are imported as STEP when their license
 allows committing it, and modeled from their dimensions when not.
 
-Every part has a low-fidelity collision model for simulation, built from the
-same parameters. The simulated robot collides with itself, so each one is tight
-and contains the part.
+Every part we model has three versions, built from the same parameters:
+
+- **High fidelity** for assemblies, fit tests, and printing.
+- **Low fidelity** for drawing the robot, which shows 18 servos at once.
+- **Collision** for simulated contact. The simulated robot collides with itself,
+  so this one is tight.
+
+Each version contains the more detailed one. A clearance found with a simpler
+version therefore also exists on the detailed part.
 
 build123d is a dependency group of the one workspace project. It has no project,
 lockfile, or environment of its own.
