@@ -96,13 +96,13 @@ def test_servo_mass_matches_scale(robot, suffix):
     # The center of mass of the mesh, turned by its rotation in the link.
     [
         ('_coxa_servo', (-0.012579, 0, 0.000525)),
-        ('_coxa_f2_link_1', (0.015408, 0, 0)),
-        ('_coxa_f2_link_2', (-0.015408, 0, 0)),
+        ('_coxa_f2_link_1', (0.015587, 0, 0)),
+        ('_coxa_f2_link_2', (-0.015587, 0, 0)),
         ('_femur_servo', (0.012579, 0.000525, 0)),
-        ('_femur_link_f3', (-0.002404, 0, 0)),
-        ('_femur_link_f1', (-0.012366, 0, 0.010938)),
+        ('_femur_link_f3', (-0.002266, 0, 0)),
+        ('_femur_link_f1', (-0.01247, 0, 0.011018)),
         ('_tibia_servo', (0.012579, 0.000525, 0)),
-        ('_tibia_leg', (0.028203, 0.000108, -0.034611)),
+        ('_tibia_leg', (0.028411, 0.000118, -0.034901)),
     ],
 )
 def test_leg_inertial_matches_mesh(robot, suffix, center_of_mass):

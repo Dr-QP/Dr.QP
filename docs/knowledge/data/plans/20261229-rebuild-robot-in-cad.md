@@ -352,14 +352,22 @@ The joint origins do not change. The masses, centers of mass, and inertias of
 the printed leg parts follow the high-fidelity versions. The total mass stays as
 weighed.
 
-- [ ] The visual and collision meshes of the servo, F1, F2, F3, the tibia, and
+- [x] The visual and collision meshes of the servo, F1, F2, F3, the tibia, and
   the body come from `cad/robot.py`.
-- [ ] `test_leg_masses_match_the_urdf` in `cad/tests/test_robot.py`, written
+  - **Evidence:** `test_committed_meshes_are_up_to_date` passes: it compares the
+    committed meshes with a new export.
+- [x] `test_leg_masses_match_the_urdf` in `cad/tests/test_robot.py`, written
   first, compares the mass and the inertia of F1, F2, F3, and the tibia in the
   URDF with the CAD parts.
-- [ ] `test_leg_inertial_matches_mesh` expects the centers of mass of the CAD
+  - **Evidence:** the test passes for the four parts, the center of mass of each
+    link included.
+- [x] `test_leg_inertial_matches_mesh` expects the centers of mass of the CAD
   parts.
-- [ ] Body meshes that no file refers to are deleted.
+  - **Evidence:** the expected values in `test_urdf.py` are those that
+    `test_leg_masses_match_the_urdf` compares with the CAD parts.
+- [x] Body meshes that no file refers to are deleted.
+  - **Evidence:** `body-complex.stl`, `body-simple.stl` and
+    `body-with-servos.stl` are deleted; `git grep` finds no reference to them.
 
 ### Task 10: The simulated robot works with the new meshes
 

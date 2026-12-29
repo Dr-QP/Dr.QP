@@ -21,6 +21,7 @@
 """Tests for URDF joint-limit parsing and model-convention conversion."""
 
 from pathlib import Path
+import re
 
 from drqp_kinematics.urdf_limits import (
     FEMUR_MODEL_TO_URDF_OFFSET_DEG,
@@ -99,7 +100,8 @@ def test_servo_offset_literals_are_owned_only_by_kinematics():
     """Prevent duplicated assembly offsets outside their owning module."""
     workspace_root = Path(__file__).parents[4]
     owning_module = Path('packages/runtime/drqp_kinematics/drqp_kinematics/urdf_limits.py')
-    forbidden_literals = ('13.' + '11', '32.' + '9')
+    # Whole numbers only, not the end of a longer one such as a part volume
+    forbidden_literals = re.compile(r'(?<![\d.])(13\.11|32\.9)0*(?!\d)')
     duplicated_in = []
     for source_root in ('packages', 'docs'):
         for path in (workspace_root / source_root).rglob('*'):
@@ -109,7 +111,7 @@ def test_servo_offset_literals_are_owned_only_by_kinematics():
             if relative_path == owning_module:
                 continue
             contents = path.read_text(encoding='utf-8')
-            if any(literal in contents for literal in forbidden_literals):
+            if forbidden_literals.search(contents):
                 duplicated_in.append(str(relative_path))
 
     assert duplicated_in == []
