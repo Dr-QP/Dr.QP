@@ -41,6 +41,8 @@ jobs:
         uses: astral-sh/setup-uv@v10.4.2
         with:
           version: '0.14.0'
+          # The version ROS uses. build123d's dependencies have no wheels for a newer one.
+          python-version: '3.14'
 
       - name: Check parts, collision models and fit
         run: uv run --locked --only-group cad pytest cad/tests
