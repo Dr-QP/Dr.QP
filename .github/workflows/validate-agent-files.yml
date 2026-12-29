@@ -57,7 +57,7 @@ jobs:
     # the dev image ships. uv comes from mise.toml, and the validator from uv.lock.
     runs-on: ${{ vars.AMD_ONLY == '1' && 'ubuntu-24.04' || 'ubuntu-24.04-arm' }}
     container:
-      image: ghcr.io/dr-qp/lyrical-ros-desktop:edge@sha256:7d11e4ad23baa839da3ae068cd15fe9cb759a0b60514cdee3cc75ab9a021a090
+      image: ghcr.io/dr-qp/lyrical-ros-desktop:edge@sha256:0b6911c0a74463f07f285c94658ddef87b6fec65b7183a55b047274a9257b06f
     needs: paths-filter
     permissions:
       contents: read
