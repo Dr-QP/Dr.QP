@@ -341,7 +341,7 @@ def test_horn_brackets_hold_nuts_and_screw_heads(
     head = Cylinder(m2.SCREW_HEAD_DIAMETER / 2 - 0.05, m2.SCREW_HEAD_DEPTH)
     for x, y in HORN_HOLES:
         for side in (-1, 1):
-            place = Location((x, y, side * (24 - m2.SCREW_HEAD_DEPTH / 2)))
+            place = Location((x, y, side * (module.ARM_OUTER_Z - m2.SCREW_HEAD_DEPTH / 2)))
             assert overlap_volume(bracket, head.moved(place)) == pytest.approx(0, abs=1e-6)
 
 
