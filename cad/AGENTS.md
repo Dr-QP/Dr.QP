@@ -94,16 +94,29 @@ ones. The part, its connectors, and the mates follow without further steps.
 After a change to `cad/onshape/part_connector.fs`, paste it into the **Part connector** Feature Studio
 of the document.
 
-## Collision Models
+## Three Versions of Every Part
 
-Every part has a low-fidelity collision model for simulation, built in the same file:
-`build_part()`, `build_collision()`, and `build()`, which returns both as a `CadPart`.
-`cad/part_io.py` checks and exports them, as `<name>.stl` and `<name>-collision.stl`.
+Every part we model has three versions, built in the same file from the same named parameters and in
+the same frame:
 
-- Build it from boxes and prisms, from the same named parameters as the part, in the same frame.
-- It contains the whole part, has the same bounding box, and has at most 150 triangles.
-- Keep it tight where another link moves past: the robot simulates self-collision, so a loose shape
-  blocks a joint.
+| Version       | Shows                                                    | Use it for                        | Files                       |
+| ------------- | -------------------------------------------------------- | --------------------------------- | --------------------------- |
+| High fidelity | Everything another part, screw or nut can touch          | Onshape, fit tests, and printing  | `<name>.step`, `<name>.stl` |
+| Low fidelity  | Plain blocks and cylinders, with every hole in its place | Drawing the robot, in many copies | `<name>-low.stl`            |
+| Collision     | Boxes and prisms                                         | Simulated contact                 | `<name>-collision.stl`      |
+
+- `build_part(high_fidelity=...)` builds the first two, and `build_collision()` the third. `build()`
+  returns all three as a `CadPart`. The flag has no default, so a caller always picks a version.
+- Each version contains the more detailed one, and all share one bounding box. So the low-fidelity
+  version only fills in: it leaves out notches, pockets, recesses, chamfers and tapers, and draws
+  what sticks out at its full size.
+- Connectors and hole positions are the same in the high- and low-fidelity versions.
+- Leave out of both what nothing attaches to, such as labels and small fillets. Name it in the
+  docstring of the file.
+- The collision model has at most 150 triangles. Keep it tight where another link moves past: the
+  robot simulates self-collision, so a loose shape blocks a joint.
+- `cad/part_io.py` checks these rules, except the holes, and exports the files. State the expected
+  volume of the high- and low-fidelity versions.
 - List a new part in `PARTS` in `cad/tests/test_parts.py`.
 
 ## Version Policy

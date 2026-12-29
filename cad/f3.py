@@ -8,6 +8,9 @@ end guides a servo cable past the lugs.
 Frame: the origin is at the center of the flat face that meets the next
 bracket. Y points at the servo, whose output axis is parallel to Z.
 Print it with the flat face on the bed.
+
+The low-fidelity model leaves out the chamfers, the nut pockets and the recesses
+of the screw heads.
 """
 
 import a1_16
@@ -80,7 +83,9 @@ CONNECTORS = {
 # Where the servo sits in the frame of this bracket
 SERVO_LOCATION = join(CONNECTORS['servo'], a1_16.CONNECTORS['rear_mount'])
 
-VOLUME = 3_159.5  # mm^3
+# Expected volumes in mm^3
+HIGH_FIDELITY_VOLUME = 3_159.5
+LOW_FIDELITY_VOLUME = 3_478.9
 
 NUT_POSITIONS = tuple(
     (x * PATTERN_PITCH, z * PATTERN_PITCH)
@@ -95,7 +100,7 @@ def _plate_plane(y: float) -> Plane:
     return Plane(origin=(0, y, 0), x_dir=(1, 0, 0), z_dir=(0, -1, 0))
 
 
-def build_part() -> Part:
+def build_part(*, high_fidelity: bool) -> Part:
     """Build the bracket."""
     with BuildPart() as bracket:
         add_box(
@@ -103,9 +108,11 @@ def build_part() -> Part:
             (0, PLATE_THICKNESS),
             (-HALF_LENGTH, HALF_LENGTH),
         )
-        _add_lugs()
-        bottom_ends = bracket.faces().sort_by(Axis.Y)[0].edges().filter_by(Axis.X).group_by(Axis.Z)
-        chamfer([*bottom_ends[0], *bottom_ends[-1]], BOTTOM_CHAMFER)
+        _add_lugs(LUG_CHAMFER if high_fidelity else 0)
+        if high_fidelity:
+            bottom = bracket.faces().sort_by(Axis.Y)[0]
+            bottom_ends = bottom.edges().filter_by(Axis.X).group_by(Axis.Z)
+            chamfer([*bottom_ends[0], *bottom_ends[-1]], BOTTOM_CHAMFER)
 
         z = (-STIFFENER_HALF_LENGTH, STIFFENER_HALF_LENGTH)
         add_box((-SPINE_HALF_WIDTH, SPINE_HALF_WIDTH), (0, SPINE_TOP), z)
@@ -113,22 +120,18 @@ def build_part() -> Part:
         add_box((HALF_WIDTH - RIM_THICKNESS, HALF_WIDTH), (0, RIM_TOP), z)
 
         _add_cable_slots()
-        _add_nut_pockets()
-        _cut_lug_holes()
+        _add_plate_holes(nut_pockets=high_fidelity)
+        _cut_lug_holes(head_recesses=high_fidelity)
     return bracket.part
 
 
-def _add_lugs() -> None:
+def _add_lugs(top_chamfer: float) -> None:
     inner, outer = LUG_X
-    shoulder = LUG_HEIGHT - LUG_CHAMFER
-    profile = (
-        (inner, 0),
-        (outer, 0),
-        (outer, shoulder),
-        (outer - LUG_CHAMFER, LUG_HEIGHT),
-        (inner + LUG_CHAMFER, LUG_HEIGHT),
-        (inner, shoulder),
-    )
+    shoulder = LUG_HEIGHT - top_chamfer
+    profile = [(inner, 0), (outer, 0), (outer, shoulder)]
+    if top_chamfer:
+        profile += [(outer - top_chamfer, LUG_HEIGHT), (inner + top_chamfer, LUG_HEIGHT)]
+    profile += [(inner, shoulder)]
     for start_z in (LUG_INNER_Z, -HALF_LENGTH):
         with BuildSketch(Plane.XY.offset(start_z)) as sketch:
             Polygon(*profile, align=None)
@@ -159,29 +162,32 @@ def _add_cable_slots() -> None:
     )
 
 
-def _add_nut_pockets() -> None:
+def _add_plate_holes(*, nut_pockets: bool) -> None:
     # The local Y axis of the plate plane is -Z or Z; the pattern is symmetric.
     # The spine itself holds the nuts at X = 0.
     with BuildSketch(_plate_plane(PLATE_THICKNESS)) as sketch:
         with Locations(*(position for position in NUT_POSITIONS if position[0])):
             Circle(NUT_BOSS_DIAMETER / 2)
     extrude(sketch.sketch, amount=PLATE_THICKNESS - NUT_BOSS_TOP)
-    with BuildSketch(_plate_plane(NUT_FLOOR)) as sketch:
-        with Locations(*NUT_POSITIONS):
-            RegularPolygon(NUT_ACROSS_FLATS / 2, 6, major_radius=False, rotation=30)
-    extrude(sketch.sketch, amount=NUT_FLOOR - LUG_HEIGHT, mode=Mode.SUBTRACT)
+    if nut_pockets:
+        with BuildSketch(_plate_plane(NUT_FLOOR)) as sketch:
+            with Locations(*NUT_POSITIONS):
+                RegularPolygon(NUT_ACROSS_FLATS / 2, 6, major_radius=False, rotation=30)
+        extrude(sketch.sketch, amount=NUT_FLOOR - LUG_HEIGHT, mode=Mode.SUBTRACT)
     with BuildSketch(_plate_plane(0)) as sketch:
         with Locations(*NUT_POSITIONS):
             Circle(SCREW_HOLE_DIAMETER / 2)
     extrude(sketch.sketch, amount=-LUG_HEIGHT, mode=Mode.SUBTRACT)
 
 
-def _cut_lug_holes() -> None:
+def _cut_lug_holes(*, head_recesses: bool) -> None:
     holes = ((LUG_HOLE_X, LUG_HOLE_Y), (-LUG_HOLE_X, LUG_HOLE_Y))
     with BuildSketch(Plane.XY) as sketch:
         with Locations(*holes):
             Circle(SCREW_HOLE_DIAMETER / 2)
     extrude(sketch.sketch, amount=HALF_LENGTH, both=True, mode=Mode.SUBTRACT)
+    if not head_recesses:
+        return
     for face_z in (HALF_LENGTH, SCREW_HEAD_DEPTH - HALF_LENGTH):
         with BuildSketch(Plane.XY.offset(face_z)) as sketch:
             with Locations(*holes):
@@ -200,12 +206,14 @@ def build_collision() -> Part:
 
 
 def build() -> CadPart:
-    """Return the bracket with its collision model."""
+    """Return all versions of the bracket."""
     return CadPart(
         name='F3',
-        part=build_part(),
+        high_fidelity=build_part(high_fidelity=True),
+        low_fidelity=build_part(high_fidelity=False),
         collision=build_collision(),
-        volume=VOLUME,
+        high_fidelity_volume=HIGH_FIDELITY_VOLUME,
+        low_fidelity_volume=LOW_FIDELITY_VOLUME,
         bbox_min=(-HALF_WIDTH, 0, -HALF_LENGTH),
         bbox_max=(HALF_WIDTH, LUG_HEIGHT, HALF_LENGTH),
         connectors=CONNECTORS,
