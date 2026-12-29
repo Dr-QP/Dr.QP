@@ -184,6 +184,20 @@ def test_meshes_fit_the_urdf_frames(tmp_path: Path) -> None:
             )
 
 
+def test_body_mesh_starts_at_the_lower_face() -> None:
+    """Find the frame of the body meshes at the bottom of the body link, not turned."""
+    root = ET.parse(URDF_DIR / 'body.urdf.xacro').getroot()
+    height = float(root.find(f'{XACRO}property[@name="body_height"]').get('value'))
+    link = root.find('link[@name="$(arg robot_name)/base_center_link"]')
+    for name in ('visual', 'collision'):
+        origin = link.find(f'{name}/origin')
+        # The sign is outside of the expression: -${body_height/2}
+        x, y, z = origin.get('xyz').split()
+        assert (x, y, z[0]) == ('0', '0', '-'), name
+        assert evaluate(z[1:], {'body_height': height}) == [height / 2], name
+        assert evaluate(origin.get('rpy'), {}) == [0, 0, 0], name
+
+
 @pytest.mark.parametrize(
     ('name', 'links', 'parts'),
     [
