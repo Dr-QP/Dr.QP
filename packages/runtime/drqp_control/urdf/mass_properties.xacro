@@ -1,0 +1,59 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://ros.org/wiki/xacro">
+  <!-- Measured on the robot, in kg. The robot was weighed with all its batteries. -->
+  <xacro:property name="robot_mass" value="2.550"/>
+  <xacro:property name="servo_mass" value="0.0545"/>
+  <xacro:property name="battery_mass" value="0.198"/>
+
+  <!-- Estimates of the printed leg parts: the volume of each mesh, as solid PLA (1240 kg/m^3). -->
+  <xacro:property name="f1_mass" value="${8.136e-6 * 1240}"/>
+  <xacro:property name="f2_mass" value="${7.343e-6 * 1240}"/>
+  <xacro:property name="f3_mass" value="${3.232e-6 * 1240}"/>
+  <xacro:property name="tibia_mass" value="${23.334e-6 * 1240}"/>
+
+  <!-- The body has the rest: printed plates, electronics, the batteries of the UPS, screws. -->
+  <xacro:property name="leg_mass"
+    value="${3 * servo_mass + f1_mass + 2 * f2_mass + f3_mass + tibia_mass}"/>
+  <xacro:property name="body_mass" value="${robot_mass - battery_mass - 6 * leg_mass}"/>
+
+  <!--
+    Inertial of a link that is one mesh with a uniform density.
+    xyz is the center of mass in the link, and rpy the rotation of the mesh in the link.
+    unit_* is the inertia for a mass of 1 kg about the center of mass, in the frame of the mesh.
+  -->
+  <xacro:macro name="mesh_inertial"
+    params="mass xyz rpy unit_ixx unit_iyy unit_izz unit_ixy:=0 unit_ixz:=0 unit_iyz:=0">
+    <inertial>
+      <origin xyz="${xyz}" rpy="${rpy}"/>
+      <mass value="${mass}"/>
+      <inertia
+        ixx="${mass * unit_ixx}" iyy="${mass * unit_iyy}" izz="${mass * unit_izz}"
+        ixy="${mass * unit_ixy}" ixz="${mass * unit_ixz}" iyz="${mass * unit_iyz}"/>
+    </inertial>
+  </xacro:macro>
+
+  <xacro:macro name="servo_inertial" params="xyz rpy">
+    <xacro:mesh_inertial mass="${servo_mass}" xyz="${xyz}" rpy="${rpy}"
+      unit_ixx="2.958e-4" unit_iyy="1.698e-4" unit_izz="2.395e-4" unit_iyz="-8.77e-6"/>
+  </xacro:macro>
+
+  <xacro:macro name="f1_inertial" params="xyz rpy">
+    <xacro:mesh_inertial mass="${f1_mass}" xyz="${xyz}" rpy="${rpy}"
+      unit_ixx="4.335e-4" unit_iyy="4.442e-4" unit_izz="1.849e-4" unit_ixy="3.938e-5"/>
+  </xacro:macro>
+
+  <xacro:macro name="f2_inertial" params="xyz rpy">
+    <xacro:mesh_inertial mass="${f2_mass}" xyz="${xyz}" rpy="${rpy}"
+      unit_ixx="4.469e-4" unit_iyy="3.936e-4" unit_izz="1.725e-4"/>
+  </xacro:macro>
+
+  <xacro:macro name="f3_inertial" params="xyz rpy">
+    <xacro:mesh_inertial mass="${f3_mass}" xyz="${xyz}" rpy="${rpy}"
+      unit_ixx="1.454e-4" unit_iyy="2.018e-4" unit_izz="6.305e-5"/>
+  </xacro:macro>
+
+  <xacro:macro name="tibia_inertial" params="xyz rpy">
+    <xacro:mesh_inertial mass="${tibia_mass}" xyz="${xyz}" rpy="${rpy}"
+      unit_ixx="1.0978e-3" unit_iyy="1.2162e-3" unit_izz="4.925e-4" unit_ixz="4.102e-4"/>
+  </xacro:macro>
+</robot>
