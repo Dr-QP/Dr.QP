@@ -10,10 +10,11 @@ from types import ModuleType
 
 import a1_16
 import body_plates
-from build123d import Cylinder, Location, Part, Plane, Vector
+from build123d import Box, Cylinder, Location, Part, Plane, Vector
 import f1
 import f2
 import f3
+import head
 import m2_hardware as m2
 import part_io
 import pytest
@@ -29,6 +30,9 @@ PARTS = {
     'Tibia-second': tibia.build_second,
     'Bottom-plate': body_plates.build_bottom,
     'Top-plate': body_plates.build_top,
+    'Head': head.build,
+    'Horn-left': head.build_horn_left,
+    'Horn-right': head.build_horn_right,
 }
 URDF_DIR = Path(__file__).resolve().parents[2] / 'packages/runtime/drqp_control/urdf'
 LEG_URDF = URDF_DIR / 'leg.urdf.xacro'
@@ -627,7 +631,7 @@ def test_body_plates_export_their_connectors(tmp_path: Path) -> None:
         (body_plates.build_top, 'bottom_plate', -1),
     ):
         connectors = exported_connectors(build(), tmp_path)
-        assert set(connectors) == {name, *(f'coxa_{leg}' for leg in body_plates.LEGS)}
+        assert set(connectors) == {name, 'head', *(f'coxa_{leg}' for leg in body_plates.LEGS)}
         assert connectors[name] == {
             'origin': [0, 0, 18.5],
             'x_axis': [1, 0, 0],
@@ -710,3 +714,115 @@ def test_servo_screws_pass_through_the_body_plates() -> None:
             screw = Cylinder(1.0, 7).moved(Location((place.position.X, place.position.Y, z)))
             assert overlap_volume(plate, screw) == pytest.approx(0, abs=1e-6)
             assert overlap_volume(servo, screw) == pytest.approx(0, abs=1e-6)
+
+
+def test_head_exports_its_connectors(tmp_path: Path) -> None:
+    """Pin the names and frames of the head, which mates in Onshape depend on."""
+    connectors = exported_connectors(head.build(), tmp_path)
+    assert set(connectors) == {'bottom_plate', 'top_plate', 'camera', 'horn_left', 'horn_right'}
+    along_x = {'x_axis': [1, 0, 0]}
+    assert connectors['bottom_plate'] == {**along_x, 'origin': [98.9, 0, 0], 'z_axis': [0, 0, 1]}
+    assert connectors['top_plate'] == {**along_x, 'origin': [98.9, 0, 37], 'z_axis': [0, 0, -1]}
+    assert connectors['camera'] == {
+        'origin': [131.763, 0, 18.5],
+        'x_axis': [0, 1, 0],
+        'z_axis': [1, 0, 0],
+    }
+
+
+def test_horns_export_their_connectors(tmp_path: Path) -> None:
+    """Pin the frames where the horns meet the head."""
+    on_head = exported_connectors(head.build(), tmp_path)
+    slope, up = 0.5, 0.5**0.5
+    for build, name, side in (
+        (head.build_horn_left, 'horn_left', 1),
+        (head.build_horn_right, 'horn_right', -1),
+    ):
+        on_horn = exported_connectors(build(), tmp_path)
+        assert set(on_horn) == {'head'}
+        for connector, facing in ((on_head[name], 1), (on_horn['head'], -1)):
+            assert connector['origin'] == [119.16, side * 17.336, 35.705]
+            assert connector['x_axis'] == pytest.approx([-side * up, up, 0])
+            assert connector['z_axis'] == pytest.approx(
+                [facing * slope, facing * side * slope, facing * up]
+            )
+
+
+def test_head_has_a_recess_for_the_lens() -> None:
+    """Find the square recess behind the lens hole."""
+    shape = head.build_part(high_fidelity=True)
+    place = Location((129.513, 0, 18.5))
+    inside, around, wide = (Box(1.4, size, size) for size in (8.5, 8.7, 10))
+    assert overlap_volume(shape, inside.moved(place)) == pytest.approx(0, abs=1e-6)
+    ring = wide - around
+    assert overlap_volume(shape, ring.moved(place)) == pytest.approx(ring.volume, rel=1e-3)
+
+
+def test_head_fits_the_plates() -> None:
+    """Join the head to both plates, and look for overlap and the screw holes."""
+    shape = head.build_part(high_fidelity=True)
+    x, y = body_plates.HEAD_HOLE
+    screws = [Cylinder(1.05, 60).moved(Location((x, side * y, 18.5))) for side in (-1, 1)]
+    for plate, name in zip(PLATES, ('bottom_plate', 'top_plate'), strict=True):
+        connectors = (body_plates.BOTTOM_CONNECTORS, body_plates.TOP_CONNECTORS)[plate]
+        location = part_io.join(connectors['head'], head.CONNECTORS[name])
+        # All parts of the body share one frame.
+        assert location.position.length == pytest.approx(0, abs=1e-9)
+        assert location.orientation.length == pytest.approx(0, abs=1e-9)
+
+        plate_shape = body_plates.build_part(plate, high_fidelity=True)
+        assert overlap_volume(plate_shape, shape) == pytest.approx(0, abs=1e-6)
+        assert plate_shape.distance_to(shape) == pytest.approx(0, abs=1e-6)
+        for screw in screws:
+            assert overlap_volume(plate_shape, screw) == pytest.approx(0, abs=1e-6)
+            assert overlap_volume(shape, screw) == pytest.approx(0, abs=1e-6)
+
+
+@pytest.mark.parametrize('high_fidelity', [False, True])
+def test_head_holes_are_in_place(high_fidelity: bool) -> None:
+    """Find the holes for the plates, the camera board and the lens."""
+    shape = head.build_part(high_fidelity=high_fidelity)
+    along_x = (0, 90, 0)
+    x, y = body_plates.HEAD_HOLE
+    holes = [
+        *(((x, side * y, z), (0, 0, 0), 2.2, 2.0) for side in (-1, 1) for z in (-1, 38)),
+        *(((127.863, *center), along_x, 1.8, 1.8) for center in head.CAMERA_HOLES),
+        # In front of the recess for the lens
+        ((131.013, 0, 18.5), along_x, 7.8, 1.5),
+    ]
+    assert len(holes) == 9
+    for position, rotation, diameter, length in holes:
+        place = Location(position, rotation)
+        pin = Cylinder(diameter / 2 - 0.05, length)
+        ring = Cylinder(diameter / 2 + 0.3, length) - Cylinder(diameter / 2 + 0.05, length)
+        assert overlap_volume(shape, pin.moved(place)) == pytest.approx(0, abs=1e-6)
+        assert overlap_volume(shape, ring.moved(place)) == pytest.approx(ring.volume, rel=1e-3)
+
+
+def test_camera_looks_out_where_the_urdf_has_it(body_height_mm: float) -> None:
+    """Compare the center of the lens hole with the camera link."""
+    joint = re.search(
+        r'name="base_bottom_to_camera" type="fixed">\s*<origin rpy="0 0 0" xyz="([^"]*)"',
+        BODY_URDF.read_text(),
+    )
+    assert joint is not None
+    link = Vector(*(1000 * float(value) for value in joint[1].split()))
+    link += Vector(0, 0, body_height_mm / 2)
+    lens = head.CONNECTORS['camera'].position
+    assert lens.Y == pytest.approx(link.Y)
+    assert lens.Z == pytest.approx(link.Z)
+    # The URDF rounds this to whole millimetres.
+    assert lens.X == pytest.approx(link.X, abs=0.5)
+
+
+@pytest.mark.parametrize(('side', 'name'), [(head.LEFT, 'horn_left'), (head.RIGHT, 'horn_right')])
+def test_horn_fits_its_recess(side: int, name: str) -> None:
+    """Join a horn to the head, and look for overlap."""
+    location = part_io.join(head.CONNECTORS[name], head.HORN_CONNECTORS[side]['head'])
+    assert location.position.length == pytest.approx(0, abs=1e-6)
+    horn = head.build_horn_part(side)
+    assert head.build_part(high_fidelity=True).distance_to(horn) == pytest.approx(0, abs=1e-6)
+    assert overlap_volume(head.build_part(high_fidelity=True), horn) == pytest.approx(0, abs=1e-6)
+    # The recess holds the horn on all sides.
+    pushed = horn.moved(Location((0, 0, 0.5)))
+    assert overlap_volume(head.build_part(high_fidelity=True), pushed) > 0.1

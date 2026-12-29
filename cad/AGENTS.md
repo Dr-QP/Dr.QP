@@ -110,6 +110,8 @@ the same frame:
 - Each version contains the more detailed one, and all share one bounding box. So the low-fidelity
   version only fills in: it leaves out notches, pockets, recesses, chamfers and tapers, and draws
   what sticks out at its full size.
+- A small part with fewer than 100 triangles may use one shape for all three. Say so in its
+  docstring.
 - Connectors and hole positions are the same in the high- and low-fidelity versions.
 - Leave out of both what nothing attaches to, such as labels and small fillets. Name it in the
   docstring of the file.

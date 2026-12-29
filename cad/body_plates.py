@@ -93,9 +93,10 @@ SERVO_HOLES = (
 
 # Holes for M3 screws and standoffs
 STANDOFF_HOLE_DIAMETER = 3.4
+HEAD_HOLE = (98.90, 18.29)  # the head has its screws here
 STANDOFF_HOLES = tuple(
     (side_x * x, side_y * y)
-    for x, y in ((24.12, 59.54), (70.33, 44.83), (98.90, 18.29))
+    for x, y in ((24.12, 59.54), (70.33, 44.83), HEAD_HOLE)
     for side_x in (-1, 1)
     for side_y in (-1, 1)
 )
@@ -150,11 +151,16 @@ BOTTOM_CONNECTORS = {
     **COXA_CONNECTORS,
     # Halfway between the plates, at the center of the body
     'top_plate': Location(Plane(origin=(0, 0, BODY_HEIGHT / 2), x_dir=(1, 0, 0), z_dir=(0, 0, 1))),
+    # The flanges of the head are on the outer faces of both plates.
+    'head': Location(Plane(origin=(HEAD_HOLE[0], 0, 0), x_dir=(1, 0, 0), z_dir=(0, 0, -1))),
 }
 TOP_CONNECTORS = {
     **COXA_CONNECTORS,
     'bottom_plate': Location(
         Plane(origin=(0, 0, BODY_HEIGHT / 2), x_dir=(1, 0, 0), z_dir=(0, 0, -1))
+    ),
+    'head': Location(
+        Plane(origin=(HEAD_HOLE[0], 0, BODY_HEIGHT), x_dir=(1, 0, 0), z_dir=(0, 0, 1))
     ),
 }
 
