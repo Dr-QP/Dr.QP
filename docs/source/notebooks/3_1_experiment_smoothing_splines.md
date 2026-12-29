@@ -864,9 +864,9 @@ spline_x, spline_y = plot_spline(
 )
 
 for x, y, t in trajectory_points:
-    ax[0].text(x, y + 0.2, f'{t=}')
+    ax[0].text(x, y + 0.2, f't={t}')
 
-ax[0].text(spline_x(current_t), spline_y(current_t) + 0.2, f'{current_t=}', color='green')
+ax[0].text(spline_x(current_t), spline_y(current_t) + 0.2, f'current_t={current_t}', color='green')
 
 ax[0].legend()
 ax[1].legend()

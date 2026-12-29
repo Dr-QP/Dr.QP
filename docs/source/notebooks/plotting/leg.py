@@ -21,11 +21,11 @@
 from typing import Literal
 
 from drqp_kinematics.geometry import Leg3D, Line, Line3D, Point
-from inline_labels import add_inline_labels
 import matplotlib.pyplot as plt
 import numpy as np
 
 from .angle_annotation import AngleAnnotation
+from .inline_labels import add_inline_labels
 
 link_labels_type = Literal['inline', 'legend', 'label', 'none']
 joint_labels_type = Literal['annotated', 'points', 'none']
@@ -69,7 +69,7 @@ def plot_leg_links(
     if link_labels == 'legend':
         axes.legend(bbox_to_anchor=(1.0, 0.97), loc='upper right')
     elif link_labels == 'inline':
-        add_inline_labels(axes, with_overall_progress=False, fontsize='medium')
+        add_inline_labels(axes)
 
     if joint_labels == 'annotated':
         for i in range(len(model) - 1):
@@ -248,9 +248,7 @@ def plot_ik_lines(ax, femur, tibia):
         text_kw={'fontsize': 10, 'color': 'm'},
     )
 
-    add_inline_labels(ax, with_overall_progress=False, fontsize='medium')
-    if hasattr(ax, '_legend'):
-        ax._legend.remove()  # remove legend as labels are added inline
+    add_inline_labels(ax)
 
 
 def plot_update_leg3d_lines(leg: Leg3D, leg_plot_data: LegPlotData):

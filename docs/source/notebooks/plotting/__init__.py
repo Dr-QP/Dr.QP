@@ -21,6 +21,7 @@
 from .animation import animate_plot
 from .gaits import GaitsVisualizer
 from .hexapod import animate_hexapod_gait, HexapodPlotData, plot_hexapod, update_hexapod_plot
+from .inline_labels import add_inline_labels
 from .leg import (
     LegPlotData,
     plot_ik_lines,

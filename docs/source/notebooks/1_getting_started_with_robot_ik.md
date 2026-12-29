@@ -341,7 +341,7 @@ display_and_close(plt.gcf())
 Finding angle $\alpha$ is a trivial problem, since we are dealing with a right triangle.
 
 ```{code-cell} ipython3
-from inline_labels import add_inline_labels
+from plotting import add_inline_labels
 
 
 def plot_leg_with_points_xy_ik(model: list[Line], title: str):
@@ -352,8 +352,8 @@ def plot_leg_with_points_xy_ik(model: list[Line], title: str):
     ax.plot(*zip(foot, x_projection), 'm--', label=r'$target_y$')
     ax.plot(*zip(start, x_projection), 'm--', label=r'$target_x$')
     ax.plot(*zip(start, foot), 'm:', label="X'")
-    add_inline_labels(ax, with_overall_progress=False, fontsize='medium')
-    ax.legend().remove()
+    # Off the midpoint, where the label would cover the tibia joint
+    add_inline_labels(ax, positions={"X'": 0.57})
     return ax
 
 
