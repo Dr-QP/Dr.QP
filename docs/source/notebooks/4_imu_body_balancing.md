@@ -63,7 +63,7 @@ the captured target while stationary posture mode is active.
   unclamped analytic IK for all six stationary foot targets. Workspace and URDF
   joint limits are checked first; the normal MoveIt state validator still checks
   the resulting complete state for self-collision.
-- For the default `0°, -35°, 130°` stance and production URDF limits, the
+- For the default `0°, -15°, 110°` stance and production URDF limits, the
   hardware-safe correction envelope (including margin) is **±0.10 rad on either
   pure roll or pure pitch axis**, or **±0.06 rad per axis for simultaneous roll
   and pitch**. These are body-correction angles, not a promise about terrain

@@ -310,9 +310,6 @@ def test_f2_exports_its_connectors(tmp_path: Path) -> None:
 
 
 PLATE_HOLES = [(x, z) for x in (-8, 0, 8) for z in (-16, -8, 0, 8, 16) if x or abs(z) == 8]
-# The tabs of the tibia servo touch F1 beyond this angle, within the travel in
-# the URDF: docs/knowledge/data/bugs/tibia-servo-touches-f1.md.
-F1_FREE_ANGLE = 104
 HORN_BRACKETS = [
     pytest.param(f1, (15, -23), [(16, -8)], id='F1'),
     pytest.param(f2, (0, -26.5), [(-8, -16), (8, -16)], id='F2'),
@@ -380,7 +377,7 @@ def coxa_limits(leg: str) -> tuple[int, int]:
         (f2, 'horn_top', 'coxa', (-85, 85)),
         # The Z axes of F2 and of the femur joint are opposite.
         (f2, 'horn_bottom', 'femur', (-98, 90)),
-        (f1, 'horn', 'tibia', (-80, 110)),
+        (f1, 'horn', 'tibia', (-80, 98)),
     ],
     ids=['coxa', 'femur', 'tibia'],
 )
@@ -405,8 +402,7 @@ def test_servo_turns_in_its_bracket_without_overlap(
     seat = part_io.join(module.CONNECTORS[connector], a1_16.CONNECTORS['horn'])
     # The horn of each servo points along the axis of its joint, so a positive
     # angle of the joint is one of the servo.
-    end = min(limits[1], F1_FREE_ANGLE) if module is f1 else limits[1]
-    for angle in (*range(limits[0], end, 15), end):
+    for angle in (*range(limits[0], limits[1], 15), limits[1]):
         turned = servo.moved(seat * Location((0, 0, 0), (0, 0, angle)))
         for bracket in brackets:
             assert overlap_volume(bracket, turned) == pytest.approx(0, abs=1e-6), angle
