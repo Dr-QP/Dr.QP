@@ -26,6 +26,7 @@ dev = [
 cad = [
   "build123d==0.15.0",
   "nanocct==8.0.2.2",
+  "pytest>=7.0.0",
 ]
 docs = [
   { include-group = "notebooks" },

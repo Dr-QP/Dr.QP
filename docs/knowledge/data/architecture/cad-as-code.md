@@ -18,7 +18,12 @@ sources:
 
 Robot parts are redesigned from scratch as parametric Python models with
 build123d, in `cad/`. The Fusion design is a reference for dimensions only.
-Models of bought parts, such as servos and boards, are imported as STEP.
+Bought parts, such as servos and boards, are imported as STEP when their license
+allows committing it, and modeled from their dimensions when not.
+
+Every part has a low-fidelity collision model for simulation, built from the
+same parameters. The simulated robot collides with itself, so each one is tight
+and contains the part.
 
 build123d is a dependency group of the one workspace project. It has no project,
 lockfile, or environment of its own.

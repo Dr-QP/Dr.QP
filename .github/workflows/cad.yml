@@ -1,0 +1,58 @@
+name: CAD
+
+on:
+  pull_request:
+    paths: &paths
+      - .github/workflows/cad.yml
+      - cad/**
+      - packages/runtime/drqp_control/urdf/**
+      - pyproject.toml
+      - uv.lock
+  push:
+    branches:
+      - main
+    paths: *paths
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Check CAD parts
+    runs-on: ${{ vars.AMD_ONLY == '1' && 'ubuntu-24.04' || 'ubuntu-24.04-arm' }}
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install libraries the geometry kernel loads
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libgl1 libx11-6
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: '0.14.0'
+
+      - name: Check parts, collision models and fit
+        run: uv run --locked --only-group cad pytest cad/tests
+
+      - name: Export parts
+        run: |
+          for part in cad/*.py; do
+            uv run --locked --only-group cad python "$part"
+          done
+
+      - name: Upload exports
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: cad
+          path: cad/build

@@ -11,7 +11,8 @@ in the root `uv.lock`. Do not create a second project or lockfile. Run scripts f
 root:
 
 ```bash
-uv run --only-group cad python cad/<part>.py
+uv run --only-group cad python cad/<part>.py   # check and export one part
+uv run --only-group cad pytest cad/tests       # check all parts
 ```
 
 The geometry kernel, `nanocct`, loads the system libraries `libX11.so.6` and `libGL.so.1`, also when
@@ -22,7 +23,8 @@ no window opens. On Ubuntu, the packages `libx11-6` and `libgl1` provide them.
 - **Python source** is the source of truth for every part we design.
 - **`cad/vendor/`** holds STEP models of bought parts (servos, boards, cameras, batteries). They are
   inputs: commit them unmodified, and record the source and license of each in
-  `cad/vendor/README.md`.
+  `cad/vendor/README.md`. When the license does not allow that, model the part in Python from its
+  dimensions and link the source.
 - **`cad/build/`** holds exported STEP and STL files. They are build outputs: Git ignores them, and
   nobody edits them by hand.
 - **Robot meshes** in `packages/runtime/drqp_control/meshes/` are committed, because the URDF loads
@@ -42,6 +44,21 @@ no window opens. On Ubuntu, the packages `libx11-6` and `libgl1` provide them.
   compares the CAD value with the URDF.
 - Every part script runs headless, asserts that the result is valid, asserts its volume and bounding
   box within a tolerance stated in the file, and exports STEP.
+
+- A builder links to its parent only inside one function. In a helper function, pass the sketch on:
+  `extrude(sketch.sketch, amount=...)`.
+
+## Collision Models
+
+Every part has a low-fidelity collision model for simulation, built in the same file:
+`build_part()`, `build_collision()`, and `build()`, which returns both as a `CadPart`.
+`cad/part_io.py` checks and exports them, as `<name>.stl` and `<name>-collision.stl`.
+
+- Build it from boxes and prisms, from the same named parameters as the part, in the same frame.
+- It contains the whole part, has the same bounding box, and has at most 150 triangles.
+- Keep it tight where another link moves past: the robot simulates self-collision, so a loose shape
+  blocks a joint.
+- List a new part in `PARTS` in `cad/tests/test_parts.py`.
 
 ## Version Policy
 

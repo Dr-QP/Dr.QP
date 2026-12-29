@@ -1,0 +1,117 @@
+"""Check every CAD part, its collision model, and how the parts fit together."""
+
+from functools import partial
+from pathlib import Path
+import re
+import struct
+
+import a1_16
+from build123d import Cylinder, Location, Part
+import f3
+import part_io
+import pytest
+
+PARTS = {
+    'a1_16': a1_16.build,
+    'a1_16-original': partial(a1_16.build, cable_hooks=True),
+    'F3': f3.build,
+}
+LEG_URDF = (
+    Path(__file__).resolve().parents[2] / 'packages/runtime/drqp_control/urdf/leg.urdf.xacro'
+)
+
+
+@pytest.fixture(params=PARTS.values(), ids=PARTS.keys())
+def cad_part(request: pytest.FixtureRequest) -> part_io.CadPart:
+    """Return each part in turn."""
+    return request.param()
+
+
+@pytest.fixture
+def mounted_servo() -> Part:
+    """Return the servo where F3 holds it."""
+    return a1_16.build_part().moved(f3.SERVO_LOCATION)
+
+
+def test_part_and_collision_match_the_specification(cad_part: part_io.CadPart) -> None:
+    """Check shape, volume, size, and coverage by the collision model."""
+    part_io.check(cad_part)
+
+
+def test_check_rejects_a_collision_model_that_leaves_the_part_out() -> None:
+    """Catch a part that sticks out of its collision model."""
+    bracket = f3.build()
+    holed = bracket.collision - Cylinder(2, 40).moved(Location((8, 5.5, 0)))
+    broken = part_io.CadPart(**{**vars(bracket), 'collision': holed})
+
+    with pytest.raises(ValueError, match='outside the collision model'):
+        part_io.check(broken)
+
+
+def test_exported_meshes_are_in_metres(cad_part: part_io.CadPart, tmp_path: Path) -> None:
+    """Compare the size of the STL files, which ROS reads, with the part."""
+    part_io.export(cad_part, tmp_path)
+
+    assert (tmp_path / f'{cad_part.name}.step').stat().st_size > 0
+    expected = [part_io.MM_TO_M * v for v in (*cad_part.bbox_min, *cad_part.bbox_max)]
+    for name in (cad_part.name, f'{cad_part.name}-collision'):
+        data = (tmp_path / f'{name}.stl').read_bytes()
+        vertices = [
+            struct.unpack_from('<3f', data, offset + 12 * corner)
+            for offset in range(84 + 12, len(data), 50)
+            for corner in range(3)
+        ]
+        axes = list(zip(*vertices, strict=True))
+        actual = [*map(min, axes), *map(max, axes)]
+        assert actual == pytest.approx(expected, abs=1e-5)
+        # The volume inside the mesh is positive only when it faces outward.
+        volume = sum(
+            ax * (by * cz - bz * cy) + ay * (bz * cx - bx * cz) + az * (bx * cy - by * cx)
+            for (ax, ay, az), (bx, by, bz), (cx, cy, cz) in zip(
+                vertices[::3], vertices[1::3], vertices[2::3], strict=True
+            )
+        )
+        shape = cad_part.part if name == cad_part.name else cad_part.collision
+        assert volume / 6 == pytest.approx(shape.volume * part_io.MM_TO_M**3, rel=0.01)
+
+
+def overlap_volume(first: Part, second: Part) -> float:
+    """Return the volume two shapes share."""
+    shared = first & second
+    return sum(solid.volume for solid in shared.solids()) if shared else 0.0
+
+
+def test_only_the_original_servo_has_cable_hooks() -> None:
+    """Find material above the cable channel of the original servo only."""
+    x = (a1_16.HOOK_CORNER_X[0] + a1_16.HOOK_CORNER_POST_X) / 2
+    probe = Cylinder(1, 1.0).moved(Location((x, 10, sum(a1_16.HOOK_Z) / 2)))
+
+    assert overlap_volume(a1_16.build_part(), probe) == 0
+    assert overlap_volume(a1_16.build_part(cable_hooks=True), probe) > 0
+
+
+def test_f3_does_not_overlap_the_servo(mounted_servo: Part) -> None:
+    """Keep the bracket out of the servo, whose seating faces it touches."""
+    assert overlap_volume(f3.build_part(), mounted_servo) == pytest.approx(0, abs=1e-6)
+
+
+@pytest.mark.parametrize('x', [-f3.LUG_HOLE_X, f3.LUG_HOLE_X])
+@pytest.mark.parametrize('side', [-1, 1])
+def test_screw_passes_through_f3_and_the_servo(mounted_servo: Part, x: float, side: int) -> None:
+    """Push an M2 screw through each lug and the flange behind it."""
+    length = f3.HALF_LENGTH - a1_16.FLANGE_INNER_Z
+    center_z = side * (f3.HALF_LENGTH + a1_16.FLANGE_INNER_Z) / 2
+    screw = Cylinder(1.0, length).moved(Location((x, f3.LUG_HOLE_Y, center_z)))
+
+    assert overlap_volume(f3.build_part(), screw) == pytest.approx(0, abs=1e-6)
+    assert overlap_volume(mounted_servo, screw) == pytest.approx(0, abs=1e-6)
+
+
+def test_f3_offset_matches_the_robot_model() -> None:
+    """Compare the distance from the servo axis to F3 with the URDF."""
+    urdf = LEG_URDF.read_text()
+    joint = re.search(r'_femur_inner_1" type="fixed">\s*<origin [^>]*xyz="\$\{([^}]*)\}', urdf)
+    assert joint is not None
+    offset_mm = 1000 * sum(float(term) for term in joint[1].split('+'))
+
+    assert f3.SERVO_LOCATION.position.Y == pytest.approx(offset_mm)

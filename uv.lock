@@ -1030,6 +1030,7 @@ agent-files = [
 cad = [
     { name = "build123d" },
     { name = "nanocct" },
+    { name = "pytest" },
 ]
 dev = [
     { name = "ansible" },
@@ -1094,6 +1095,7 @@ agent-files = [{ name = "validate-agent-files", git = "https://github.com/plume-
 cad = [
     { name = "build123d", specifier = "==0.15.0" },
     { name = "nanocct", specifier = "==8.0.2.2" },
+    { name = "pytest", specifier = ">=7.0.0" },
 ]
 dev = [
     { name = "ansible", specifier = ">=11.4" },
