@@ -1,5 +1,7 @@
 ---
 type: bug
+stage: pending
+severity: medium
 description: The robot model lets the tibia turn to 110°, but the mounting tabs of its servo touch the slanted wall of F1 beyond 104°.
 sources:
 - id: leg
@@ -31,7 +33,7 @@ The tibia joint in the URDF has an upper limit of 110°. The slanted wall of F1
 is in the way before that. F1 has the shape of the Fusion design. With the hole
 sizes of Fusion, its volume is within 0.1 %.
 
-## Fix
+## Potential solution
 
 Not decided. The options:
 
@@ -43,11 +45,8 @@ First measure on the robot at which angle the parts touch.
 
 ## Key references
 
-Verified anchor points (line numbers as of 2026-12-29):
-
-- `packages/runtime/drqp_control/urdf/leg.urdf.xacro:178` — the limits of the
-  tibia
-- `cad/f1.py:75` — the length of the slanted wall
-- `cad/a1_16.py:62` — the mounting tabs of the servo
-- `cad/tests/test_parts.py` — `F1_FREE_ANGLE`, the angle that the test uses
-  instead
+- `packages/runtime/drqp_control/urdf/leg.urdf.xacro › "${radians(110)}"` — the
+  upper limit of the tibia
+- `cad/f1.py@WALL_LENGTHS` — the length of the slanted wall
+- `cad/a1_16.py@TAB_HALF_WIDTH` — the mounting tabs of the servo
+- `cad/tests/test_parts.py@F1_FREE_ANGLE` — the angle that the test uses instead

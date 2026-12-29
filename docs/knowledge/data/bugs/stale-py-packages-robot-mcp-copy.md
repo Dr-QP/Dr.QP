@@ -1,5 +1,7 @@
 ---
 type: bug
+stage: pending
+severity: low
 description: py_packages/drqp_robot_mcp is an older, manifest-less copy of the MCP server that nothing installs and that ruff still formats.
 sources:
 - id: copy
@@ -34,19 +36,17 @@ it for the live implementation.
 When the server moved into the ROS package in #368, the older copy under
 `py_packages/` was left behind. It has not changed since.
 
-## Fix
+## Potential solution
 
 Run `git rm -r py_packages/drqp_robot_mcp`. Its tests already skip themselves as
 superseded, so no coverage is lost.
 
 ## Key references
 
-Verified anchor points (line numbers as of 2026-09-26):
-
 - `py_packages/drqp_robot_mcp/drqp_robot_mcp/server.py` — old flat tool names
-- `py_packages/drqp_robot_mcp/drqp_robot_mcp/controller.py:13` — imports the
-  missing `.runtime`
-- `py_packages/drqp_robot_mcp/tests/test_runtime.py:8` — module-level legacy
-  skip
-- `pyproject.toml:63` — root `pytest` `testpaths` includes `py_packages`
-- `pyproject.toml:70` — installed source is `packages/simulation/drqp_robot_mcp`
+- `py_packages/drqp_robot_mcp/drqp_robot_mcp/controller.py › "from . import runtime"`
+  — imports the missing module
+- `py_packages/drqp_robot_mcp/tests/test_runtime.py › "pytest.skip("` —
+  module-level legacy skip
+- `pyproject.toml#tool.pytest.ini_options.testpaths` — includes `py_packages`
+- `pyproject.toml#tool.uv.sources.drqp_robot_mcp` — the installed source

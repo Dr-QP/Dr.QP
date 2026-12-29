@@ -1,5 +1,7 @@
 ---
 type: bug
+stage: pending
+severity: low
 description: drqp_robot_state sometimes exits with code 1 when its launch test tears down, because the KeyboardInterrupt is lost in a destructor and rclpy then spins on an invalid context.
 sources:
 - id: test
@@ -65,7 +67,7 @@ does not match it either. [Bug: joystick translator exits on SIGINT in launch
 teardown](joystick-translator-exits-on-sigint-in-launch-teardown.md) is a
 different failure: there the interrupt escapes, with exit code -2.
 
-## Fix
+## Potential solution
 
 Unfixed. The options, in order of preference:
 
@@ -81,23 +83,13 @@ Unfixed. The options, in order of preference:
 
 ## Key references
 
-Verified anchor points (line numbers as of 2026-12-29):
-
-- `packages/runtime/drqp_brain/drqp_brain/robot_state/robot_state_node.py:78` —
-  `rclpy.spin(node)`
-- `packages/runtime/drqp_brain/drqp_brain/robot_state/robot_state_node.py:79` —
-  `except KeyboardInterrupt, ExternalShutdownException`
-- `packages/runtime/drqp_brain/test/test_robot_state_node.py:83` —
-  `test_processes_events_and_publishes_state`
-- `packages/runtime/drqp_brain/test/test_robot_state_node.py:115` —
-  `assert_processes_exited_cleanly(proc_info)`
-- `packages/runtime/drqp_launch_testing/drqp_launch_testing/process_exit_codes.py:62`
-  — `DEFAULT_SHUTDOWN_KILLED_PROCESSES`
-- `packages/runtime/drqp_brain/drqp_brain/imu_node.py:237` — same `except`
-- `packages/runtime/drqp_brain/drqp_brain/joystick_translator_node.py:278` —
-  same `except`
-- `packages/runtime/drqp_brain/drqp_brain/brain_node.py:1081` —
-  `executor.spin()`
-- `packages/runtime/drqp_brain/drqp_brain/brain_node.py:1082` — same `except`
-- `packages/runtime/drqp_brain/test/test_brain_node.py:540` —
-  `assert_processes_exited_cleanly(proc_info)`
+- `packages/runtime/drqp_brain/drqp_brain/robot_state/robot_state_node.py@main`
+  — `rclpy.spin(node)` and the `except` around it
+- `packages/runtime/drqp_brain/test/test_robot_state_node.py@test_processes_events_and_publishes_state`
+- `packages/runtime/drqp_launch_testing/drqp_launch_testing/process_exit_codes.py@DEFAULT_SHUTDOWN_KILLED_PROCESSES`
+- `packages/runtime/drqp_brain/drqp_brain/imu_node.py@main`,
+  `packages/runtime/drqp_brain/drqp_brain/joystick_translator_node.py@main`, and
+  `packages/runtime/drqp_brain/drqp_brain/brain_node.py@main` — the same
+  `except`
+- `packages/runtime/drqp_brain/test/test_brain_node.py@test_movement_command_processing`
+  — the launch test of the brain node

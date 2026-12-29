@@ -1,5 +1,7 @@
 ---
 type: bug
+stage: pending
+severity: medium
 description: The robot model lets the back legs turn to ±90° at the coxa, but beyond 80° the F2 bracket hits a post of the battery mount at the back.
 sources:
 - id: leg
@@ -34,7 +36,7 @@ The posts are 19.8 mm from the coxa axes, at the height of the upper arm of F2.
 The plate of the bracket is 26.5 mm from the axis, so the arm sweeps over the
 post.
 
-## Fix
+## Potential solution
 
 Not decided. The options:
 
@@ -44,10 +46,8 @@ Not decided. The options:
 
 ## Key references
 
-Verified anchor points (line numbers as of 2026-12-29):
-
-- `packages/runtime/drqp_control/urdf/leg.urdf.xacro:33` — the limits of the
-  coxa
-- `cad/pi5_deck.py` — `BACK_POSTS`, the positions of the posts
-- `cad/tests/test_parts.py` — `F2_FREE_ANGLE_AT_POST`, the angle that the test
-  uses instead
+- `packages/runtime/drqp_control/urdf/leg.urdf.xacro › "${prefix}_coxa"` — the
+  joint whose limits are ±90°
+- `cad/pi5_deck.py@BACK_POSTS` — the positions of the posts
+- `cad/tests/test_parts.py@F2_FREE_ANGLE_AT_POST` — the angle that the test uses
+  instead

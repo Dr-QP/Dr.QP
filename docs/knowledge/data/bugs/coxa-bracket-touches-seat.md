@@ -1,5 +1,7 @@
 ---
 type: bug
+stage: pending
+severity: low
 description: The robot model lets the coxa turn to ±90°, but its F2 bracket touches the rims of the servo seat in the body plates beyond 88°.
 sources:
 - id: leg
@@ -31,7 +33,7 @@ high. Wear or a loose joint can hide it.
 The chamfer at the end of a seat leaves room for the straight part of the rim of
 F2. The curve at the ends of that rim comes closer to the servo.
 
-## Fix
+## Potential solution
 
 Not decided. The options:
 
@@ -40,11 +42,8 @@ Not decided. The options:
 
 ## Key references
 
-Verified anchor points (line numbers as of 2026-12-29):
-
-- `packages/runtime/drqp_control/urdf/leg.urdf.xacro:33` — the limits of the
-  coxa
-- `cad/body_plates.py` — `RIM_END_CHAMFER`, the chamfer at the end of a seat
-- `cad/f2.py` — `RIM_CURVE_RADIUS`, the curve of the rim of F2
-- `cad/tests/test_parts.py` — `F2_FREE_ANGLE`, the angle that the test uses
-  instead
+- `packages/runtime/drqp_control/urdf/leg.urdf.xacro › "${prefix}_coxa"` — the
+  joint whose limits are ±90°
+- `cad/body_plates.py@RIM_END_CHAMFER` — the chamfer at the end of a seat
+- `cad/f2.py@RIM_CURVE_RADIUS` — the curve of the rim of F2
+- `cad/tests/test_parts.py@F2_FREE_ANGLE` — the angle that the test uses instead

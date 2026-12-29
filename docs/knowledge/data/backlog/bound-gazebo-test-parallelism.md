@@ -1,8 +1,9 @@
 ---
 type: task
 description: Gazebo launch tests run with unlimited CTest parallelism, which makes physics timing and measured motion unstable.
-stage: planned
+stage: pending
 priority: medium
+rank: 300
 created: 2026-12-24
 sources:
 - id: ci
