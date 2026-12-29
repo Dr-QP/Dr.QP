@@ -32,8 +32,8 @@ lint commands run by an agent.
 ## Development tooling environment
 
 The repository's development tools use `.venv`; ROS runtime commands use the
-system interpreter selected by ROS. The project requires Python **3.14 or
-newer** for `.venv`:
+system interpreter selected by ROS. The project requires Python **3.14**, the
+version ROS 2 Lyrical runs on, for `.venv`:
 
 ```bash
 uv sync
