@@ -18,8 +18,8 @@ of the brackets, where Fusion has 2.2 mm. They are where the servo has its holes
 which moves some by 0.27 mm. The chamfers of 0.3 mm at the holes and pegs, and
 the rounded edges of the slope at the tip are left out.
 
-The low-fidelity model leaves out the slope at the tip, the pockets of the nuts
-and the screw heads, and the recesses. The widened base of each column is a step.
+The low-fidelity model leaves out the slope at the tip, the chamfers of the
+arms, the pockets of the nuts and the screw heads, and the recesses. The widened base of each column is a step.
 """
 
 from dataclasses import dataclass
@@ -90,22 +90,6 @@ ROUNDINGS = (
     (LEG_CORNER, 4.0),
     (LOWER_CORNER, 3.0),
 )
-OUTLINE = (
-    (0, SLOT_HALF_WIDTH),
-    (ARM_END_X, SLOT_HALF_WIDTH),
-    (ARM_END_X, ARM_HALF_WIDTH - ARM_CHAMFER),
-    (ARM_END_X + ARM_CHAMFER, ARM_HALF_WIDTH),
-    UPPER_CORNER,
-    KNEE_CORNER,
-    TIP_FRONT_CORNER,
-    TIP_BACK_CORNER,
-    LEG_CORNER,
-    LOWER_CORNER,
-    (ARM_END_X + ARM_CHAMFER, -ARM_HALF_WIDTH),
-    (ARM_END_X, ARM_CHAMFER - ARM_HALF_WIDTH),
-    (ARM_END_X, -SLOT_HALF_WIDTH),
-    (0, -SLOT_HALF_WIDTH),
-)
 
 # The outermost points of the rounded tip
 TIP_FRONT_X = 56.10
@@ -117,10 +101,13 @@ FOOT = (52.73, -88.39)
 # The tip is sloped on the outside. Points are (distance along the leg, Y).
 TIP_SLOPE = ((102.84, 5.0), (95.62, PLATE_OUTER_Y))
 
-# Columns. The base is wider, at 45 degrees.
+# Columns. The base is wider by the same amount as it is high, so its slope is at 45
+# degrees.
 COLUMN_RADIUS = 5.0
 COLUMN_BASE = 3.0
+COLUMN_BASE_SLOPE = 45.0
 FOOT_BLOCK_START = 84.84  # distance along the leg
+PAST_THE_EDGE = 40.0  # longer than from any section to the edge of the plate
 
 # M3 hardware
 SCREW_DIAMETER = 3.35
@@ -170,7 +157,7 @@ CONNECTORS_SECOND = {
 
 # Expected volumes in mm^3
 HIGH_FIDELITY_VOLUMES = (11_767.0, 11_566.0)
-LOW_FIDELITY_VOLUMES = (13_115.6, 12_872.8)
+LOW_FIDELITY_VOLUMES = (13_125.6, 12_882.8)
 FIRST, SECOND = -1, 1  # the side of each half along Y
 
 
@@ -196,7 +183,7 @@ def _extrude_section(
     plane = Plane(origin=(center[0], 0, center[1]), x_dir=(z, 0, -x), z_dir=(x, 0, z))
     with BuildSketch(plane) as sketch:
         Polygon(*points, align=None)
-    extrude(sketch.sketch, amount=40, both=both, mode=mode)
+    extrude(sketch.sketch, amount=PAST_THE_EDGE, both=both, mode=mode)
 
 
 def _extrude_along_leg(side: int, points: tuple[Point, ...], mode: Mode = Mode.ADD) -> None:
@@ -255,10 +242,35 @@ def _add_collision_outline(y: tuple[float, float], mode: Mode = Mode.ADD) -> Non
     _extrude_y(sketch.sketch, y, mode)
 
 
-def _add_outline(y: tuple[float, float], mode: Mode = Mode.ADD) -> None:
+def _outline(arm_chamfer: float) -> tuple[Point, ...]:
+    """Return the outline of the plate, before rounding."""
+    arm_corner = (
+        ((ARM_END_X, ARM_HALF_WIDTH - arm_chamfer), (ARM_END_X + arm_chamfer, ARM_HALF_WIDTH))
+        if arm_chamfer
+        else ((ARM_END_X, ARM_HALF_WIDTH),)
+    )
+    return (
+        (0, SLOT_HALF_WIDTH),
+        (ARM_END_X, SLOT_HALF_WIDTH),
+        *arm_corner,
+        UPPER_CORNER,
+        KNEE_CORNER,
+        TIP_FRONT_CORNER,
+        TIP_BACK_CORNER,
+        LEG_CORNER,
+        LOWER_CORNER,
+        *((x, -z) for x, z in reversed(arm_corner)),
+        (ARM_END_X, -SLOT_HALF_WIDTH),
+        (0, -SLOT_HALF_WIDTH),
+    )
+
+
+def _add_outline(
+    y: tuple[float, float], mode: Mode = Mode.ADD, *, arm_chamfer: float = ARM_CHAMFER
+) -> None:
     """Extrude the outline of the plate, with its rounded corners."""
     with BuildSketch(_plane(y[0])) as sketch:
-        Polygon(*OUTLINE, align=None)
+        Polygon(*_outline(arm_chamfer), align=None)
         for corner, radius in ROUNDINGS:
             vertex = min(sketch.vertices(), key=lambda v: hypot(v.X - corner[0], v.Z - corner[1]))
             fillet(vertex, radius)
@@ -283,7 +295,9 @@ def _build_columns(side: int, *, sloped: bool) -> Part:
             with BuildSketch(_plane(side * PLATE_INNER_Y)) as sketch:
                 with Locations(column.center):
                     Circle(wide)
-            extrude(sketch.sketch, amount=side * COLUMN_BASE, taper=45 if sloped else 0)
+            extrude(
+                sketch.sketch, amount=side * COLUMN_BASE, taper=COLUMN_BASE_SLOPE if sloped else 0
+            )
         end = 2 * FOOT_BLOCK_START
         start = FOOT_BLOCK_START
         base_start = start - COLUMN_BASE
@@ -300,7 +314,9 @@ def build_part(side: int, *, high_fidelity: bool) -> Part:
     """Build one half."""
     outer_y = side * PLATE_OUTER_Y
     with BuildPart() as half:
-        _add_outline((side * PLATE_INNER_Y, outer_y))
+        _add_outline(
+            (side * PLATE_INNER_Y, outer_y), arm_chamfer=ARM_CHAMFER if high_fidelity else 0
+        )
         add(_build_columns(side, sloped=high_fidelity))
         if high_fidelity:
             (start, start_y), (end, end_y) = TIP_SLOPE
