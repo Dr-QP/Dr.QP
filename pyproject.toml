@@ -2,7 +2,7 @@
 name = "drqp-workspace"
 version = "0.0.0"
 # The version ROS 2 Lyrical runs on.
-requires-python = "==3.14.*"
+requires-python = "==3.15.*"
 description = "Workspace-level development dependencies for the Dr.QP monorepo."
 
 [dependency-groups]
