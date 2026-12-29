@@ -232,7 +232,7 @@
         <mesh filename="package://drqp_control/meshes/Tibia-collision.stl" />
       </geometry>
     </collision>
-    <xacro:tibia_inertial xyz="0.028411 0.000118 -0.034901" rpy="0 0 0" />
+    <xacro:tibia_inertial xyz="0.028615 0.000118 -0.035233" rpy="0 0 0" />
   </link>
 
   <joint name="${robot_name}/${prefix}_foot" type="fixed">
