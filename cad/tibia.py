@@ -74,7 +74,6 @@ ARM_CHAMFER = 2.0
 
 # The leg goes down from the plate, at this angle to the X axis.
 LEG_ANGLE = 56.89
-LEG_DIRECTION = (cos(radians(LEG_ANGLE)), -sin(radians(LEG_ANGLE)))
 
 # Where the edges of the plate meet, before rounding, and the radius there
 UPPER_CORNER = (6.889, ARM_HALF_WIDTH)
@@ -107,9 +106,6 @@ OUTLINE = (
     (ARM_END_X, -SLOT_HALF_WIDTH),
     (0, -SLOT_HALF_WIDTH),
 )
-
-TIP_FRONT_X = 56.10
-TIP_BOTTOM_Z = -88.877
 
 # The outermost points of the rounded tip
 TIP_FRONT_X = 56.10
@@ -174,7 +170,7 @@ CONNECTORS_SECOND = {
 
 # Expected volumes in mm^3
 HIGH_FIDELITY_VOLUMES = (11_767.0, 11_566.0)
-LOW_FIDELITY_VOLUMES = (13_115.6, 12_952.1)
+LOW_FIDELITY_VOLUMES = (13_115.6, 12_872.8)
 FIRST, SECOND = -1, 1  # the side of each half along Y
 
 
@@ -318,7 +314,8 @@ def build_part(side: int, *, high_fidelity: bool) -> Part:
             _circles(centers, PEG_DIAMETER, (0, PEG_LENGTH))
         if high_fidelity:
             _cut_pockets(side)
-        _circles(centers, SCREW_DIAMETER, (outer_y, PEG_LENGTH), Mode.SUBTRACT)
+        inner_y = PEG_LENGTH if side == FIRST else 0
+        _circles(centers, SCREW_DIAMETER, (outer_y, inner_y), Mode.SUBTRACT)
         _circles(SERVO_HOLES, SCREW_HOLE_DIAMETER, (outer_y, side * PLATE_INNER_Y), Mode.SUBTRACT)
     return half.part
 
