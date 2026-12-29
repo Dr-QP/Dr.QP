@@ -28,11 +28,15 @@ For someone who knows Fusion:
 ## Documents
 
 - [Project folder](https://cad.onshape.com/documents?nodeId=10ef055f0501aecf45da52ed&resourceType=folder)
-- [Parts folder](https://cad.onshape.com/documents?nodeId=45aa8bd4624f54f44f1121aa&resourceType=folder),
-  inside the project
-- [A1-16 servo](https://cad.onshape.com/documents/5eb3f1f1b938b4c4f7f16309), in the parts folder. It
-  holds a servo written in FeatureScript, from a trial of the MCP server, not the export of
-  `cad/a1_16.py`.
+- [Dr.QP Robot](https://cad.onshape.com/documents/c09a72e61fcd69955eb932a7), in the project folder
+
+`Dr.QP Robot` holds everything: the imported parts, the **Part connector** feature, and the assembly.
+Each part has its own Part Studio tab, next to the tabs of its STEP file and connectors file. A part
+used several times is imported once and inserted as often as needed.
+
+One document keeps updates simple. A new export of a part reaches the assembly at once, while a part
+in another document needs a new version there and an updated reference. Git keeps the history of the
+parts.
 
 The account is on the Free plan, which only allows public documents. Do not upload files whose
 license does not clearly allow sharing them, such as the manufacturer's STEP model of the servo.
@@ -41,7 +45,8 @@ license does not clearly allow sharing them, such as the manufacturer's STEP mod
 
 1. In Onshape, open the account menu, then **My account**, **Developer**, **API keys**, and
    **Create new API key**.
-2. Allow reading and writing documents only. Leave deleting, sharing, and purchases off.
+2. Allow reading and writing documents only. Leave deleting, sharing, and purchases off. Tabs and
+   documents are then deleted in the browser only.
 3. Turn on **Enable TTL** and pick an expiry date.
 4. Copy both keys into a 1Password item of the type _API Credential_: the access key into
    `username`, the secret key into `credential`. Onshape shows the secret key only once.
@@ -78,11 +83,11 @@ onshape() {
 ```
 
 The key goes to `curl` through a pipe, so it does not show in the process list. Check the setup by
-listing the tabs of the servo document. Take the IDs from the address of a document, which has the
+listing the tabs of the robot document. Take the IDs from the address of a document, which has the
 form `/documents/<did>/w/<wid>/e/<eid>`:
 
 ```bash
-onshape GET /documents/d/5eb3f1f1b938b4c4f7f16309/w/7f73a2fce0ebdda55a8437d1/elements | jq -r '.[].name'
+onshape GET /documents/d/c09a72e61fcd69955eb932a7/w/d7a9a1e793e8b3efed46a2e6/elements | jq -r '.[].name'
 ```
 
 ## Useful API calls
