@@ -616,6 +616,29 @@ def test_coxa_servos_match_the_urdf(
         assert difference.orientation.length == pytest.approx(0, abs=1e-6)
 
 
+def test_body_plates_export_their_connectors(tmp_path: Path) -> None:
+    """Pin the names and frames, which mates in Onshape depend on."""
+    half = pytest.approx(0.5**0.5)
+    seats = {
+        'coxa_left_middle': {'origin': [0, 67, 18.5], 'x_axis': [1, 0, 0]},
+        'coxa_right_middle': {'origin': [0, -67, 18.5], 'x_axis': [-1, 0, 0]},
+    }
+    for build, name, up in (
+        (body_plates.build_bottom, 'top_plate', 1),
+        (body_plates.build_top, 'bottom_plate', -1),
+    ):
+        connectors = exported_connectors(build(), tmp_path)
+        assert set(connectors) == {name, *(f'coxa_{leg}' for leg in body_plates.LEGS)}
+        assert connectors[name] == {
+            'origin': [0, 0, 18.5],
+            'x_axis': [1, 0, 0],
+            'z_axis': [0, 0, up],
+        }
+        for seat, frame in seats.items():
+            assert connectors[seat] == {**frame, 'z_axis': [0, 0, -1]}
+        assert connectors['coxa_left_front']['x_axis'] == [half, -half, 0]
+
+
 def test_body_plates_join_in_the_frame_of_the_body() -> None:
     """Keep both plates where the assembled robot has them."""
     location = part_io.join(
@@ -643,13 +666,14 @@ def test_servo_and_f2_fit_between_the_body_plates(leg: str) -> None:
         assert overlap_volume(plate, servo) == pytest.approx(0, abs=1e-6)
         assert plate.distance_to(servo) == pytest.approx(0, abs=1e-6)
 
+    # The simulation turns the collision models past each other.
     plates += [body_plates.build_collision(plate) for plate in PLATES]
     on_horn = part_io.join(a1_16.CONNECTORS['horn'], f2.CONNECTORS['horn_top'])
-    bracket = f2.build_part(high_fidelity=True)
-    for angle in (-F2_FREE_ANGLE, -45, 0, 45, F2_FREE_ANGLE):
-        turned = bracket.moved(seat * Location((0, 0, 0), (0, 0, angle)) * on_horn)
-        for plate in plates:
-            assert overlap_volume(plate, turned) == pytest.approx(0, abs=1e-6), angle
+    for bracket in (f2.build_part(high_fidelity=True), f2.build_collision()):
+        for angle in (-F2_FREE_ANGLE, -45, 0, 45, F2_FREE_ANGLE):
+            turned = bracket.moved(seat * Location((0, 0, 0), (0, 0, angle)) * on_horn)
+            for plate in plates:
+                assert overlap_volume(plate, turned) == pytest.approx(0, abs=1e-6), angle
 
 
 @pytest.mark.parametrize('high_fidelity', [False, True])

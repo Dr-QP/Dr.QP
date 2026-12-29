@@ -18,7 +18,8 @@ rings around the head recesses, 0.25 mm high, are left out, so the part is
 The low-fidelity model leaves out the chamfers, the nut pockets, the recesses,
 the openings and notches of the cable slots, and the tapers of the arms. It fills the
 corners between the plate and the arms. The walls beside the cable slots keep
-their slope, so the collision model around them can stay clear of the servo.
+their slope, and the rims their curve, so the collision model around them can stay
+clear of the servo and of the body plates.
 """
 
 from build123d import (
@@ -39,6 +40,7 @@ from horn_bracket import (
     add_collision_corners,
     add_corner_fill,
     add_nut_bosses,
+    add_side_profile,
     add_stiffeners,
     ARM_END_RADIUS,
     ARM_INNER_Z,
@@ -93,7 +95,7 @@ CONNECTORS = {
 
 # Expected volumes in mm^3
 HIGH_FIDELITY_VOLUME = 7_061.7
-LOW_FIDELITY_VOLUME = 8_622.2
+LOW_FIDELITY_VOLUME = 8_504.4
 
 
 def _mirrored(half: tuple[Point, ...]) -> tuple[Point, ...]:
@@ -114,7 +116,7 @@ def build_part(*, high_fidelity: bool) -> Part:
         add_arms(_mirrored(half))
         if high_fidelity:
             cut_outer_chamfers(BRACKET, x)
-        _add_rims(curved=high_fidelity)
+        _add_rims()
         for fill_x in ((-RIM_INNER_X, -WALL_X), (WALL_X, RIM_INNER_X)):
             add_corner_fill(BRACKET, fill_x, sloped=high_fidelity)
         add_stiffeners(BRACKET)
@@ -129,7 +131,7 @@ def build_part(*, high_fidelity: bool) -> Part:
     return bracket.part
 
 
-def _add_rims(*, curved: bool) -> None:
+def _add_rims() -> None:
     for x in ((-HALF_WIDTH, -RIM_INNER_X), (RIM_INNER_X, HALF_WIDTH)):
         add_box(x, (PLATE_INNER_Y, RIM_TOP_Y), (-ARM_INNER_Z, ARM_INNER_Z))
         for side in (-1, 1):
@@ -142,9 +144,8 @@ def _add_rims(*, curved: bool) -> None:
                     (RIM_TOP_Y, z[1]),
                     align=None,
                 )
-                if curved:
-                    with Locations((RIM_CURVE_TOP_Y, side * RIM_CURVE_Z)):
-                        Circle(RIM_CURVE_RADIUS, mode=Mode.SUBTRACT)
+                with Locations((RIM_CURVE_TOP_Y, side * RIM_CURVE_Z)):
+                    Circle(RIM_CURVE_RADIUS, mode=Mode.SUBTRACT)
             extrude(sketch.sketch, amount=x[1] - x[0])
 
 
@@ -157,10 +158,21 @@ def build_collision() -> Part:
         (ARM_END_RADIUS, END_OCTAGON_CORNER),
         (END_OCTAGON_CORNER, ARM_END_RADIUS),
     )
+    # Two chords follow the curve of the rims, which move past the body plates.
+    middle = RIM_CURVE_RADIUS / 2**0.5
+    rim_curve = (
+        (RIM_CURVE_Z, RIM_TOP_Y),
+        (RIM_CURVE_Z + middle, RIM_CURVE_TOP_Y - middle),
+        (ARM_INNER_Z, RIM_CURVE_TOP_Y),
+        (ARM_INNER_Z, RIM_TOP_Y),
+    )
     with BuildPart() as collision:
         add_box(x, (PLATE_Y, RIM_TOP_Y), (-ARM_OUTER_Z, ARM_OUTER_Z))
         add_collision_arms(_mirrored(half))
-        add_collision_corners(BRACKET, x, RIM_TOP_Y - PLATE_Y, RIM_CURVE_TOP_Y - PLATE_Y)
+        add_side_profile(rim_curve, x)
+        add_collision_corners(
+            BRACKET, (-WALL_X, WALL_X), RIM_TOP_Y - PLATE_Y, RIM_CURVE_TOP_Y - PLATE_Y
+        )
     return collision.part
 
 
