@@ -79,8 +79,9 @@ def test_leg_matches_the_urdf(leg: str, angles: tuple[float, float, float]) -> N
     coxa, femur, tibia = angles
     actual = robot.place_leg(leg, coxa=coxa, femur=femur, tibia_angle=tibia)
     expected = urdf_leg(leg, {'coxa': coxa, 'femur': femur, 'tibia': tibia})
-    # The URDF has both halves of the tibia as one link.
-    assert set(actual) == {*expected, 'tibia_leg_second'}
+    # The URDF has both halves of the tibia as one link, so they share its frame.
+    expected['tibia_leg_second'] = expected['tibia_leg']
+    assert set(actual) == set(expected)
     for link, place in expected.items():
         difference = actual[link].inverse() * place
         assert difference.position.length < TOLERANCE, link
@@ -118,8 +119,15 @@ def test_neutral_robot_does_not_overlap() -> None:
     for (first_name, first), (second_name, second) in combinations(shapes.items(), 2):
         # The tibia bends around its servo:
         # docs/knowledge/data/bugs/tibia-is-narrower-than-its-servo.md.
-        links = {first_name.rpartition('/')[2], second_name.rpartition('/')[2]}
-        if 'tibia_servo' in links and links & {'tibia_leg', 'tibia_leg_second'}:
+        (first_leg, _, first_link), (second_leg, _, second_link) = (
+            name.rpartition('/') for name in (first_name, second_name)
+        )
+        links = {first_link, second_link}
+        if (
+            first_leg == second_leg
+            and 'tibia_servo' in links
+            and links & {'tibia_leg', 'tibia_leg_second'}
+        ):
             continue
         if boxes_touch(first, second):
             checked += 1
@@ -151,15 +159,22 @@ def test_meshes_fit_the_urdf_frames(tmp_path: Path) -> None:
         'F2': [leg['coxa_f2_link_1']],
         'F3': [leg['femur_link_f3']],
         'Tibia': [leg['tibia_leg'], leg['tibia_leg_second']],
-        'body': [body[name][0] for name in ('Bottom-plate', 'Top-plate', 'Head', 'Horn-left')],
+        'body': [
+            body[name][0]
+            for name in ('Bottom-plate', 'Top-plate', 'Head', 'Horn-left', 'Horn-right')
+        ],
     }
     files = {f'{name}{suffix}.stl' for name in expected for suffix in ('', '-collision')}
     assert {path.name for path in tmp_path.iterdir()} == files
     for name, parts in expected.items():
         low = [min(values) for values in zip(*(part.bbox_min for part in parts), strict=True)]
         high = [max(values) for values in zip(*(part.bbox_max for part in parts), strict=True)]
-        for suffix in ('', '-collision'):
-            axes = list(zip(*read_stl(tmp_path / f'{name}{suffix}.stl'), strict=True))
+        for suffix, version in (('', 'low_fidelity'), ('-collision', 'collision')):
+            corners = read_stl(tmp_path / f'{name}{suffix}.stl')
+            # All versions share one box, so the triangles tell which one this is.
+            count = sum(part_io.triangle_count(getattr(part, version)) for part in parts)
+            assert len(corners) == 3 * count, name + suffix
+            axes = list(zip(*corners, strict=True))
             size = [*map(min, axes), *map(max, axes)]
             assert size == pytest.approx(
                 [part_io.MM_TO_M * value for value in (*low, *high)],
