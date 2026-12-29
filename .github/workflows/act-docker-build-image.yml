@@ -55,11 +55,11 @@ jobs:
           - 24.04
           - 22.04
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Force SLUG to lowercase
-        uses: actions/github-script@v9.0.0
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           github-token: n/a
           script: |
@@ -104,13 +104,13 @@ jobs:
           - 22.04
     steps:
       - name: Force SLUG to lowercase
-        uses: actions/github-script@v9.0.0
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           github-token: n/a
           script: |
             core.exportVariable('SLUG', process.env.SLUG.toLowerCase());
 
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Merge and push act docker image
@@ -149,14 +149,14 @@ jobs:
           - 22.04
     steps:
       - name: Checkout nektos/act repo
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: ${{ env.RUN_TESTS == 'true' }}
         with:
           repository: nektos/act
           ref: v0.2.75
           persist-credentials: false
 
-      - uses: actions/setup-go@v7.1.0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         if: ${{ env.RUN_TESTS == 'true' }}
         with:
           go-version-file: go.mod
@@ -168,7 +168,7 @@ jobs:
         run: go run main.go -P "ubuntu-latest=${ACT_TEST_IMAGE}" -C ./pkg/runner/testdata/ -W ./basic/push.yml
 
       - name: Set up QEMU
-        uses: docker/setup-qemu-action@v4.4.0
+        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
 
       - name: Run Tests
         if: ${{ env.RUN_TESTS == 'true' }}
@@ -179,7 +179,7 @@ jobs:
         shell: bash
 
       - name: Test Summary
-        uses: test-summary/action@v2.6
+        uses: test-summary/action@37b508cfee6d4d080eedd00b5bb240a6a784a6a5 # v2.6
         if: ${{ env.RUN_TESTS == 'true' && always() || false}}
         continue-on-error: true
         with:
@@ -187,7 +187,7 @@ jobs:
 
       - name: Checkout repository
         if: ${{ always() }}
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
@@ -215,20 +215,20 @@ jobs:
           - 22.04
     steps:
       - name: Force SLUG to lowercase
-        uses: actions/github-script@v9.0.0
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           github-token: n/a
           script: |
             core.exportVariable('SLUG', process.env.SLUG.toLowerCase());
 
       # Full history, so the promote action can tell whether a tag names a newer commit.
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 0
 
-      - uses: docker/setup-buildx-action@v4.4.1
-      - uses: docker/login-action@v4.8.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ${{ env.REGISTRY }}
           username: ${{ env.REGISTRY_USERNAME }}

@@ -51,7 +51,7 @@ runs:
         INPUTS_PREFIX: ${{ inputs.prefix }}
         INPUTS_ARCH: ${{ inputs.arch }}
 
-    - uses: docker/metadata-action@v6.2.0
+    - uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
       id: meta
       with:
         images: ${{ inputs.images }}
