@@ -30,6 +30,8 @@ no window opens. On Ubuntu, the packages `libx11-6` and `libgl1` provide them.
   dimensions and link the source.
 - **`cad/build/`** holds exported STEP and STL files. They are build outputs: Git ignores them, and
   nobody edits them by hand.
+- **`cad/onshape/`** holds the FeatureScript that Onshape assemblies need. Git is the source; the
+  copy in Onshape is pasted from it.
 - **Robot meshes** in `packages/runtime/drqp_control/meshes/` are committed, because the URDF loads
   them. Export them from the CAD source in metres, with the origin and orientation the URDF expects.
 
@@ -51,6 +53,45 @@ no window opens. On Ubuntu, the packages `libx11-6` and `libgl1` provide them.
 - The volume does not show a hole that moved. Probe the position of each hole pattern in a test.
 - A builder links to its parent only inside one function. In a helper function, pass the sketch on:
   `extrude(sketch.sketch, amount=...)`.
+
+## Connectors and Assemblies
+
+Parts are assembled in Onshape, which only receives exports.
+[The decision record](../docs/knowledge/data/architecture/onshape-assemblies.md) gives the reasons.
+[The Onshape guide](../docs/source/Howto/onshape.md) covers the account, API key, and agent tools.
+A connector is a named frame where another part attaches. Mates use connectors, so a part can change
+shape without breaking an assembly.
+
+- Give every part a `CONNECTORS` dictionary, built from its named parameters. Never repeat a number.
+- Joined connectors face each other: their origins and X axes coincide, and their Z axes are
+  opposite. In Python, place parts with `join()` from `cad/part_io.py`, so the fit tests check the
+  frames that Onshape uses.
+- Point Z out of the seating face. On a turning joint, that is also the axis. When a part is held
+  from both sides, put Z along the screws, in opposite directions on the two parts.
+- Test every joint for overlap. A test that only compares frames passes when Z points the wrong way.
+- Put X where the joint is at angle zero.
+- Treat the names as an interface. Moving a connector is safe. Renaming or removing one breaks the
+  mates that use it, so a
+  test pins the names and frames.
+- Keep each part a single solid: the **Part connector** feature accepts only one.
+
+`export()` writes the connectors to `<name>-connectors.json`, next to the STEP file.
+
+### Add a Part to Onshape
+
+1. Import `<name>.step` and `<name>-connectors.json` into the document of the part. Name the part in
+   its Part Studio: Onshape does not take the name from the file.
+2. Once per document, create a Feature Studio and paste `cad/onshape/part_connector.fs` into it.
+3. In the Part Studio, add one **Part connector** feature for each connector: select the JSON file
+   and type the name.
+4. In the assembly, mate these connectors, not faces, edges, or holes. When the parts overlap
+   instead of facing each other, flip the primary axis of the mate.
+
+### Update a Part in Onshape
+
+Update both files in their existing tabs. Do not import them as new tabs: mates stay with the old
+ones. The part, its connectors, and the mates in the same document follow without further steps. An
+assembly in another document follows once it moves to a new version of the part.
 
 ## Collision Models
 

@@ -1,13 +1,9 @@
 {
   "name": "Dr.QP ROS 2 lyrical",
   "initializeCommand": ".devcontainer/devcontainer-init.sh",
-  // devcontainer-compose-pins.yml overrides the devcontainer service image with the digest pin
-  // Renovate manages; see the comment at the top of that file for why it lives at the
-  // repository root instead of here.
-  "dockerComposeFile": [
-    "docker-compose.yml",
-    "../devcontainer-compose-pins.yml"
-  ],
+  // docker-compose.pins.yml overrides the devcontainer service image with the digest pin that
+  // Renovate manages.
+  "dockerComposeFile": ["docker-compose.yml", "docker-compose.pins.yml"],
   "service": "devcontainer",
   // The image is built on agentdev-devcontainer, whose image metadata supplies its own lifecycle
   // commands, waitFor, the `dev` remote user, privileged mode, and the volumes for /home/dev,

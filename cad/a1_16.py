@@ -21,6 +21,7 @@ from build123d import (
     Cylinder,
     extrude,
     GridLocations,
+    Location,
     Locations,
     Mode,
     Part,
@@ -87,6 +88,14 @@ HOOK_CORNER_Y = 8.0
 HOOK_CORNER_CHAMFER = 2.0
 
 COLLISION_HORN_SIDES = 8
+
+# Where other parts attach
+CONNECTORS = {
+    # The turning axis, on the face of the horn
+    'horn': Location((0, 0, HORN_TOP_Z)),
+    # Between the four rear mounting holes, halfway between the mounting faces
+    'rear_mount': Location((0, REAR_HOLE_Y, 0)),
+}
 
 VOLUME = 43_981.8  # mm^3
 VOLUME_WITH_HOOKS = 44_085.0  # mm^3
@@ -235,6 +244,7 @@ def build(cable_hooks: bool = False) -> CadPart:
         volume=VOLUME_WITH_HOOKS if cable_hooks else VOLUME,
         bbox_min=(-FLANGE_HALF_WIDTH, REAR_Y, BACK_Z),
         bbox_max=(FLANGE_HALF_WIDTH, FRONT_Y, HORN_TOP_Z),
+        connectors=CONNECTORS,
     )
 
 

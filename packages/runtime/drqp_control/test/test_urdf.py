@@ -21,6 +21,7 @@
 import os
 import subprocess
 import tempfile
+import xml.etree.ElementTree as ET
 
 from ament_index_python.packages import get_package_share_directory
 import pytest
@@ -59,3 +60,55 @@ def test_urdf_file_is_valid(urdf_file):
         finally:
             if os.path.exists(temp_file.name):
                 os.remove(temp_file.name)
+
+
+@pytest.fixture
+def robot(urdf_file):
+    """Expand the robot model."""
+    result = subprocess.run(['xacro', urdf_file], capture_output=True, check=True, text=True)
+    return ET.fromstring(result.stdout)
+
+
+def test_robot_mass_matches_scale(robot):
+    """Compare the sum of all links with the weight of the robot, batteries included."""
+    masses = [float(mass.get('value')) for mass in robot.iterfind('link/inertial/mass')]
+
+    assert min(masses) > 0
+    assert sum(masses) == pytest.approx(2.550, abs=0.001)
+
+
+def leg_links(robot, suffix):
+    """Find the same link in each of the legs."""
+    links = [link for link in robot.iter('link') if link.get('name').endswith(suffix)]
+    assert len(links) == 6
+    return links
+
+
+@pytest.mark.parametrize('suffix', ['_coxa_servo', '_femur_servo', '_tibia_servo'])
+def test_servo_mass_matches_scale(robot, suffix):
+    """Compare the mass of each servo with the weight of a real one."""
+    for link in leg_links(robot, suffix):
+        assert float(link.find('inertial/mass').get('value')) == pytest.approx(0.0545)
+
+
+@pytest.mark.parametrize(
+    ('suffix', 'center_of_mass'),
+    # The center of mass of the mesh, turned by its rotation in the link.
+    [
+        ('_coxa_servo', (-0.012579, 0, 0.000525)),
+        ('_coxa_f2_link_1', (0.015408, 0, 0)),
+        ('_coxa_f2_link_2', (-0.015408, 0, 0)),
+        ('_femur_servo', (0.012579, 0.000525, 0)),
+        ('_femur_link_f3', (-0.002404, 0, 0)),
+        ('_femur_link_f1', (-0.012366, 0, 0.010938)),
+        ('_tibia_servo', (0.012579, 0.000525, 0)),
+        ('_tibia_leg', (0.028203, 0.000108, -0.034611)),
+    ],
+)
+def test_leg_inertial_matches_mesh(robot, suffix, center_of_mass):
+    """Check that the center of mass and the inertia of each leg part are where its mesh is."""
+    for link in leg_links(robot, suffix):
+        origin = link.find('inertial/origin')
+        xyz = [float(value) for value in origin.get('xyz').split()]
+        assert xyz == pytest.approx(center_of_mass, abs=1e-6)
+        assert origin.get('rpy') == link.find('visual/origin').get('rpy')

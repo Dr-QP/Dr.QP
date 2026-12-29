@@ -38,8 +38,7 @@ GitHub App token with write access, and a pinned Renovate release.
 - An iwe bump that changes the normalized form fails CI until its branch holds
   the result of `iwe normalize`, run with the bumped iwe.
 - Renovate stops updating a branch that carries such a commit. Each formatter
-  and iwe therefore has a pull request of its own, outside the `mise tools`
-  group.
+  and iwe therefore has a pull request of its own.
 - A new pin with a checksum must be one that a Renovate manager or datasource
   updates by itself.
 - The hosted app picks its own Renovate release. The `renovate-config-validator`
