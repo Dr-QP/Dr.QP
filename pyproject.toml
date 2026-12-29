@@ -1,7 +1,8 @@
 [project]
 name = "drqp-workspace"
 version = "0.0.0"
-requires-python = ">=3.14"
+# The version ROS 2 Lyrical runs on.
+requires-python = "==3.14.*"
 description = "Workspace-level development dependencies for the Dr.QP monorepo."
 
 [dependency-groups]
@@ -21,6 +22,12 @@ dev = [
   "pytest-cov>=7.0.0",
   "pytest-xdist>=3.8.0",
   "drqp_robot_mcp",
+]
+# Exact pins, moved only on request: see cad/AGENTS.md.
+cad = [
+  "build123d==0.15.0",
+  "nanocct==8.0.2.2",
+  "pytest>=7.0.0",
 ]
 docs = [
   { include-group = "notebooks" },

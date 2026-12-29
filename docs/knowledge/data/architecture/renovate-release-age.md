@@ -27,7 +27,7 @@ Two shared decisions of `plume-works/agent-main` set the wait:
   `pyproject.toml`. It covers every package from PyPI, for Renovate and for a
   person who runs `uv lock`. Git and path sources are not affected.
 
-The one rule of this repository keeps `lyrical-ros-desktop` without a digest in
+A rule of this repository keeps `lyrical-ros-desktop` without a digest in
 `.devcontainer/docker-compose.yml`. A change to that file builds the image, so a
 digest there would start the build that replaces it, without end.
 `.devcontainer/docker-compose.pins.yml` holds the digest, and the `ros` path

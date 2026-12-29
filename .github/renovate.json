@@ -7,6 +7,12 @@
       "matchFileNames": [".devcontainer/docker-compose.yml"],
       "matchPackageNames": ["ghcr.io/dr-qp/lyrical-ros-desktop"],
       "pinDigests": false
+    },
+    {
+      "description": "build123d and its geometry kernel move only when a person asks, because a bump can change part geometry (docs/knowledge/data/architecture/cad-as-code.md). Their exact pins in pyproject.toml also hold them during lock file maintenance.",
+      "matchManagers": ["pep621"],
+      "matchPackageNames": ["build123d", "nanocct"],
+      "enabled": false
     }
   ]
 }
