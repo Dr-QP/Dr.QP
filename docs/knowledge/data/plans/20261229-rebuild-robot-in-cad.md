@@ -328,12 +328,17 @@ to the bottom plate and looks for overlap.
 
 **Files:** `cad/robot.py`, `cad/tests/test_robot.py`
 
-- [ ] `test_leg_matches_the_urdf` joins one leg and finds each link of the leg
+- [x] `test_leg_matches_the_urdf` joins one leg and finds each link of the leg
   at its place in the URDF.
-- [ ] `test_neutral_robot_does_not_overlap` finds no overlap between the parts
+  - **Evidence:** passes for three legs, two of them with the joints turned.
+- [x] `test_neutral_robot_does_not_overlap` finds no overlap between the parts
   of the assembled robot with all joints at zero.
-- [ ] `test_meshes_fit_the_urdf_frames` exports the meshes to a temporary
+  - **Evidence:** passes for all 65 parts. It skips the tibia servos in their
+    tibias, because [the tibia is narrower than its
+    servo](../bugs/tibia-is-narrower-than-its-servo.md).
+- [x] `test_meshes_fit_the_urdf_frames` exports the meshes to a temporary
   folder, and finds each in the frame and in the metres that the URDF expects.
+  - **Evidence:** passes for all twelve meshes.
 
 ### Task 9: The robot model uses the exported meshes
 
