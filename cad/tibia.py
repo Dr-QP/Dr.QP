@@ -67,7 +67,7 @@ SERVO_HOLES = (
         for i in range(1, a1_16.SIDE_HOLE_COUNT)
     ),
 )
-SLOT_HALF_WIDTH = 10.0  # for the covers of the servo
+SLOT_HALF_WIDTH = a1_16.COVER_HALF_WIDTH
 ARM_END_X = -21.73
 ARM_HALF_WIDTH = 17.85
 ARM_CHAMFER = 2.0
