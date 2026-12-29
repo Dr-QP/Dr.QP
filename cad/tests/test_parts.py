@@ -152,9 +152,10 @@ def test_servo_holes_are_in_place(
 
 
 def test_servo_nut_slots_open_at_the_edge_of_the_tabs() -> None:
-    """Slide an M2 nut from outside each tab to its screw hole."""
+    """Slide an M2 nut from outside each tab to its hole, past the screw relief."""
     servo = a1_16.build_part()
     low, high = a1_16.NUT_SLOT_Z
+    relief_z = (a1_16.FLANGE_INNER_Z + low) / 2
     for side in (-1, 1):
         z = side * (low + high) / 2
         paths = [
@@ -166,6 +167,9 @@ def test_servo_nut_slots_open_at_the_edge_of_the_tabs() -> None:
                 place = Location((x + distance * out_x, y + distance * out_y, center_z))
                 nut = Cylinder(2.0, 1.4).moved(place)
                 assert overlap_volume(servo, nut) == pytest.approx(0, abs=1e-6)
+            place = Location((x + 2 * out_x, y + 2 * out_y, side * relief_z))
+            screw_end = Cylinder(1.0, 1.4).moved(place)
+            assert overlap_volume(servo, screw_end) == pytest.approx(0, abs=1e-6)
             # The walls of the slot keep the nut from turning.
             wall = Cylinder(2.2, 1.4).moved(Location((x, y, center_z)))
             assert overlap_volume(servo, wall) > 0
