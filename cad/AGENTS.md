@@ -55,6 +55,7 @@ no window opens. On Ubuntu, the packages `libx11-6` and `libgl1` provide them.
 
 Parts are assembled in Onshape, which only receives exports.
 [The decision record](../docs/knowledge/data/architecture/onshape-assemblies.md) gives the reasons.
+[The Onshape guide](../docs/source/Howto/onshape.md) covers the account, API key, and agent tools.
 A connector is a named frame where another part attaches. Mates use connectors, so a part can change
 shape without breaking an assembly.
 
