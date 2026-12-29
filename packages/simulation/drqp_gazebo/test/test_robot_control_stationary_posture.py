@@ -42,12 +42,10 @@ from robot_control_test_support import create_balance_board_launch_description
 # pitch lifts the back pair; on a diagonal the corner leg between them takes both
 # displacements, so its per-axis budget is 60% of the single-axis budget.
 #
-# Staying inside the envelope is necessary but not sufficient. At 0.025 rad per
-# axis the hold still fails, and it fails the other way: the body reaches roughly
-# three times the board tilt instead of falling short of it, so the loop is
-# diverging rather than running out of reach. See Dr-QP/Dr.QP#453.
-_PURE_PITCH_TILT = 0.10  # past both bounds on purpose; symmetric binding converges
-_REACHABLE_TWO_AXIS_TILT = 0.025  # under half of the 0.0577 diagonal bound
+# This is the tilt of the body, not of the board. The gain of 2.0 leaves a third
+# of the board tilt, so the hold also settles on a board beyond the envelope.
+_PURE_PITCH_TILT = 0.10
+_TWO_AXIS_TILT = 0.06
 
 
 @launch_pytest.fixture
@@ -85,7 +83,6 @@ def test_stationary_posture_levels_body_on_pure_pitch(
     assert_processes_exited_cleanly(proc_info)
 
 
-@pytest.mark.skip(reason='Two-axis hold diverges, envelope is not the cause: Dr-QP/Dr.QP#453')
 @pytest.mark.slow
 @pytest.mark.launch(fixture=launch_test_description)
 def test_stationary_posture_ignores_stale_and_concurrent_motion(
@@ -94,8 +91,8 @@ def test_stationary_posture_ignores_stale_and_concurrent_motion(
 ):
     """Hold a reachable diagonal posture without replaying operator motion."""
     robot.assert_stationary_balance_ignores_movement(
-        board_roll=_REACHABLE_TWO_AXIS_TILT,
-        board_pitch=_REACHABLE_TWO_AXIS_TILT,
+        board_roll=_TWO_AXIS_TILT,
+        board_pitch=_TWO_AXIS_TILT,
     )
 
     # This case requires Gazebo for the odometry and persistent-contact contract;

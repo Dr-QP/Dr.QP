@@ -24,6 +24,7 @@ from drqp_brain.balance_controller import (
     apply_imu_balance,
     BASE_CENTER_TO_IMU_ROTATION,
     body_tilt_from_imu,
+    smooth_balance_correction,
 )
 from drqp_kinematics.geometry import Point3D
 from geometry_msgs.msg import Quaternion
@@ -154,3 +155,26 @@ def test_stationary_correction_covers_axes_diagonals_and_signs(roll, pitch):
     assert R.from_rotvec(correction.numpy()).as_matrix() == pytest.approx(
         expected.as_matrix(), abs=1e-7
     )
+
+
+@pytest.mark.parametrize('board', [(0.10, 0.0), (0.0, 0.10), (0.06, 0.06)])
+def test_smoothed_correction_settles_with_a_delay(board):
+    """Close the loop through a delay of a few ticks, as the servos cause."""
+    level = Point3D([0.0, 0.0, 0.0])
+    correction = level
+    delayed = [level] * 3
+    body = Point3D([*board, 0.0])
+    history = []
+    for _ in range(100):
+        body = Point3D([*board, 0.0]) + delayed.pop(0)
+        requested = apply_imu_balance(level, body, gain=2.0, max_tilt_rad=0.15)
+        correction = smooth_balance_correction(
+            correction, requested, dt=0.04, time_constant_sec=0.5
+        )
+        delayed.append(correction)
+        history.append((float(body.x), float(body.y)))
+
+    # A proportional gain of 2 leaves a third of the tilt.
+    for roll, pitch in history[-50:]:
+        assert roll == pytest.approx(board[0] / 3, abs=0.002)
+        assert pitch == pytest.approx(board[1] / 3, abs=0.002)

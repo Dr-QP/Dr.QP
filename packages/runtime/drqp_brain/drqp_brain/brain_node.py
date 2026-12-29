@@ -34,6 +34,7 @@ from control_msgs.action import FollowJointTrajectory
 from drqp_brain.balance_controller import (
     apply_imu_balance,
     body_tilt_from_imu,
+    smooth_balance_correction,
 )
 from drqp_brain.instance_guard import domain_instance_guard, InstanceAlreadyRunningError
 from drqp_brain.joint_trajectory_builder import JointTrajectoryBuilder
@@ -165,6 +166,7 @@ class HexapodBrain(rclpy.node.Node):
         self.declare_parameter('enable_imu_balance', True)
         self.declare_parameter('imu_balance_gain', 2.0)
         self.declare_parameter('imu_balance_max_tilt_rad', 0.15)
+        self.declare_parameter('imu_balance_time_constant_sec', 0.5)
         self.declare_parameter('imu_balance_timeout_sec', 1.0)
         self.declare_parameter('kinematics_backend', 'analytic')
         self.declare_parameter('omega_max_rad_sec', 0.0)
@@ -172,6 +174,11 @@ class HexapodBrain(rclpy.node.Node):
         self.enable_imu_balance = self.get_parameter('enable_imu_balance').value
         self.imu_balance_gain = self.get_parameter('imu_balance_gain').value
         self.imu_balance_max_tilt_rad = self.get_parameter('imu_balance_max_tilt_rad').value
+        self.imu_balance_time_constant_sec = float(
+            self.get_parameter('imu_balance_time_constant_sec').value
+        )
+        if self.imu_balance_time_constant_sec <= 0.0:
+            raise ValueError('imu_balance_time_constant_sec must be positive')
         self.imu_balance_timeout = Duration(
             seconds=self.get_parameter('imu_balance_timeout_sec').value
         )
@@ -234,6 +241,7 @@ class HexapodBrain(rclpy.node.Node):
         self.robot_state = None
         self.current_body_tilt = None
         self.target_body_tilt = None
+        self.balance_correction = Point3D([0.0, 0.0, 0.0])
         self.balance_mode_enabled = False
         self.last_imu_update = None
 
@@ -440,6 +448,7 @@ class HexapodBrain(rclpy.node.Node):
 
         self._clear_semantic_movement()
         self.balance_mode_enabled = True
+        self.balance_correction = Point3D([0.0, 0.0, 0.0])
         self.target_body_tilt = target_body_tilt
 
     def _disable_balance_mode(self) -> None:
@@ -499,13 +508,20 @@ class HexapodBrain(rclpy.node.Node):
         if self.balance_mode_enabled:
             stride_direction = Point3D([0.0, 0.0, 0.0])
             body_translation = Point3D([0.0, 0.0, 0.0])
-            body_rotation = apply_imu_balance(
+            requested_rotation = apply_imu_balance(
                 Point3D([0.0, 0.0, 0.0]),
                 imu_body_tilt,
                 target_body_tilt=self.target_body_tilt,
                 gain=self.imu_balance_gain,
                 max_tilt_rad=self.imu_balance_max_tilt_rad,
             )
+            body_rotation = smooth_balance_correction(
+                self.balance_correction,
+                requested_rotation,
+                dt,
+                self.imu_balance_time_constant_sec,
+            )
+            self.balance_correction = body_rotation
             rotation_direction = 0.0
         else:
             stride_direction = Point3D(
@@ -554,6 +570,7 @@ class HexapodBrain(rclpy.node.Node):
                 body_rotation,
                 feet_target_window[0],
             )
+            self.balance_correction = body_rotation
             body_transform = self.walker.body_transform(
                 Point3D([0.0, 0.0, 0.0]),
                 body_rotation,
