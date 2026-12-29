@@ -209,11 +209,17 @@ without overlap over the travel of the coxa and the femur, and two joined F2.
 Write first: `test_f1_axis_matches_the_urdf`, which joins F1 to F3 and compares
 the offset.
 
-- [ ] `cad/f1.py` exports F1, and `part_io.check()` passes for it.
-- [ ] F1 joined to the plate of F3 has its axis at the offset in the URDF.
-- [ ] The tibia servo turns in F1 without overlap, from −80° to 104°. The joint
+- [x] `cad/f1.py` exports F1, and `part_io.check()` passes for it.
+  - **Evidence:** commit 7464bf5,
+    `cad/tests/test_parts.py@test_all_versions_match_the_specification`.
+- [x] F1 joined to the plate of F3 has its axis at the offset in the URDF.
+  - **Evidence:** commit 7464bf5,
+    `cad/tests/test_parts.py@test_f1_axis_matches_the_urdf`.
+- [x] The tibia servo turns in F1 without overlap, from −80° to 104°. The joint
   in the URDF goes on to 110°, where [the servo touches
   F1](../bugs/tibia-servo-touches-f1.md).
+  - **Evidence:** commit 7464bf5,
+    `cad/tests/test_parts.py@test_servo_turns_in_its_bracket_without_overlap`.
 
 ### Task 3: The tibia is CAD code
 
