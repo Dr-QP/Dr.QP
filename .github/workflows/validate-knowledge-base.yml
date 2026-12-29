@@ -37,6 +37,7 @@ jobs:
           extra-filter: |
             - docs/knowledge/**
             - .iwe/**
+            - .pre-commit-config.yaml
             - mise.toml
             - mise.lock
             - .github/actions/setup-mise-tools/**
@@ -75,11 +76,12 @@ jobs:
           iwe normalize
           git diff --exit-code
 
-      - name: Set up the Python environment
-        uses: ./.github/actions/setup-python-venv
-
-      - name: Check that ticked plan checkboxes carry evidence
-        run: uv run pytest docs/knowledge/tests
+      # completion-evidence is not here: it reads the message of the commit being made.
+      - name: Check ship records, frontmatter keys, anchors, and ranks
+        run: |
+          for hook in ship-records banned-frontmatter-keys check-anchors shared-ranks; do
+            pre-commit run "$hook" --all-files
+          done
 
       - name: Log debug stats
         if: ${{ always() }}
