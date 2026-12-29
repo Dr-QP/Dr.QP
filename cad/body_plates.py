@@ -119,11 +119,12 @@ BOTTOM_OPENINGS = (
         for side_y in (-1, 1)
     ),
 )
-TOP_OPENINGS = (
+# These go on through the Raspberry Pi 5 deck.
+DECK_OPENINGS = (
     *(Opening((0, side * 41.3), (21.0, 11.0)) for side in (-1, 1)),
     Opening((-77.85, 0), (13.0, 28.0)),
-    Opening((90.9, 13.59), (6.0, 16.0)),
 )
+TOP_OPENINGS = (*DECK_OPENINGS, Opening((90.9, 13.59), (6.0, 16.0)))
 
 
 def _coxa_connector(axis: Point, angle: float) -> Location:
@@ -162,6 +163,7 @@ TOP_CONNECTORS = {
     'head': Location(
         Plane(origin=(HEAD_HOLE[0], 0, BODY_HEIGHT), x_dir=(1, 0, 0), z_dir=(0, 0, 1))
     ),
+    'deck_standoff': Location(Plane(origin=(0, 0, BODY_HEIGHT), x_dir=(1, 0, 0), z_dir=(0, 0, 1))),
 }
 
 # Expected volumes in mm^3, of the bottom and the top plate
@@ -265,10 +267,16 @@ def _cut_openings(plate: int) -> None:
     extrude(sketch.sketch, amount=RIM_HEIGHT, mode=Mode.SUBTRACT)
 
 
+def servo_hole_center(leg: str, hole: Point) -> Point:
+    """Return where a hole of the servo of a leg is in the body."""
+    axis, angle = LEGS[leg]
+    place = Location((*axis, 0), (0, 0, angle)) * Location(hole)
+    return place.position.X, place.position.Y
+
+
 def servo_hole_centers() -> list[Point]:
     """Return the holes for the screws of all six servos."""
-    places = [location * Location(hole) for location in SEAT_LOCATIONS for hole in SERVO_HOLES]
-    return [(place.position.X, place.position.Y) for place in places]
+    return [servo_hole_center(leg, hole) for leg in LEGS for hole in SERVO_HOLES]
 
 
 def build_part(plate: int, *, high_fidelity: bool) -> Part:
