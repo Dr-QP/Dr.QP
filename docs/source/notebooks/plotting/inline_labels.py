@@ -22,8 +22,18 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 
-def add_inline_labels(axes: plt.Axes, fontsize: str = 'medium') -> None:
-    """Write the label of each labelled straight line at its midpoint, along the line."""
+def add_inline_labels(
+    axes: plt.Axes,
+    fontsize: str = 'medium',
+    positions: dict[str, float] | None = None,
+) -> None:
+    """
+    Write the label of each labelled straight line on the line, along its direction.
+
+    Labels sit at the midpoint, unless `positions` maps the label to another
+    fraction of the line's length. Lines without length are not labelled.
+    """
+    positions = positions or {}
     for line in axes.get_lines():
         label = str(line.get_label())
         if label.startswith('_'):  # Matplotlib's marker for lines without a label
@@ -31,13 +41,16 @@ def add_inline_labels(axes: plt.Axes, fontsize: str = 'medium') -> None:
 
         points = np.column_stack(line.get_data()).astype(float)
         start, end = points[0], points[-1]
+        if np.allclose(start, end):
+            continue
+
         dx, dy = end - start
         angle = np.degrees(np.arctan2(dy, dx))
         # Keep the text upright whichever way the line is drawn
         angle = (angle + 90) % 180 - 90
 
         axes.text(
-            *(start + end) / 2,
+            *(start + positions.get(label, 0.5) * (end - start)),
             label,
             color=line.get_color(),
             fontsize=fontsize,

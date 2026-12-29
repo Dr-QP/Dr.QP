@@ -352,7 +352,8 @@ def plot_leg_with_points_xy_ik(model: list[Line], title: str):
     ax.plot(*zip(foot, x_projection), 'm--', label=r'$target_y$')
     ax.plot(*zip(start, x_projection), 'm--', label=r'$target_x$')
     ax.plot(*zip(start, foot), 'm:', label="X'")
-    add_inline_labels(ax)
+    # Off the midpoint, where the label would cover the tibia joint
+    add_inline_labels(ax, positions={"X'": 0.57})
     return ax
 
 
