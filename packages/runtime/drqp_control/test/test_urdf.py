@@ -77,26 +77,38 @@ def test_robot_mass_matches_scale(robot):
     assert sum(masses) == pytest.approx(2.550, abs=0.001)
 
 
+def leg_links(robot, suffix):
+    """Find the same link in each of the legs."""
+    links = [link for link in robot.iter('link') if link.get('name').endswith(suffix)]
+    assert len(links) == 6
+    return links
+
+
+@pytest.mark.parametrize('suffix', ['_coxa_servo', '_femur_servo', '_tibia_servo'])
+def test_servo_mass_matches_scale(robot, suffix):
+    """Compare the mass of each servo with the weight of a real one."""
+    for link in leg_links(robot, suffix):
+        assert float(link.find('inertial/mass').get('value')) == pytest.approx(0.0545)
+
+
 @pytest.mark.parametrize(
-    ('joint', 'center_of_mass'),
+    ('suffix', 'center_of_mass'),
     # The center of mass of the mesh, turned by its rotation in the link.
-    # The coxa servo points into the body, the others along the leg.
     [
-        ('coxa', (-0.012579, 0, 0.000525)),
-        ('femur', (0.012579, 0.000525, 0)),
-        ('tibia', (0.012579, 0.000525, 0)),
+        ('_coxa_servo', (-0.012579, 0, 0.000525)),
+        ('_coxa_f2_link_1', (0.015408, 0, 0)),
+        ('_coxa_f2_link_2', (-0.015408, 0, 0)),
+        ('_femur_servo', (0.012579, 0.000525, 0)),
+        ('_femur_link_f3', (-0.002404, 0, 0)),
+        ('_femur_link_f1', (-0.012366, 0, 0.010938)),
+        ('_tibia_servo', (0.012579, 0.000525, 0)),
+        ('_tibia_leg', (0.028203, 0.000108, -0.034611)),
     ],
 )
-def test_servo_inertial_matches_scale_and_mesh(robot, joint, center_of_mass):
-    """Check the servo mass, and that its center of mass is where its mesh is."""
-    links = [link for link in robot.iter('link') if link.get('name').endswith(f'_{joint}_servo')]
-    assert len(links) == 6
-
-    for link in links:
-        inertial = link.find('inertial')
-        assert float(inertial.find('mass').get('value')) == pytest.approx(0.0545)
-
-        origin = inertial.find('origin')
+def test_leg_inertial_matches_mesh(robot, suffix, center_of_mass):
+    """Check that the center of mass and the inertia of each leg part are where its mesh is."""
+    for link in leg_links(robot, suffix):
+        origin = link.find('inertial/origin')
         xyz = [float(value) for value in origin.get('xyz').split()]
         assert xyz == pytest.approx(center_of_mass, abs=1e-6)
         assert origin.get('rpy') == link.find('visual/origin').get('rpy')
