@@ -33,6 +33,14 @@ For someone who knows Fusion:
 - [A1-16 servo](https://cad.onshape.com/documents/5eb3f1f1b938b4c4f7f16309), in the parts folder. It
   holds the export of `cad/a1_16.py`, with the `horn` and `rear_mount` connectors.
 
+Keep each part that is used in several places in a document of its own, in the parts folder. Such a
+document only supplies the part: nothing is assembled in it. The robot is assembled in one robot
+document, in the project folder.
+
+The robot document inserts a part from a **version** of the part's document. After an update of a
+part, create a new version there, then update the reference in the robot document. Until then, the
+robot keeps the old part.
+
 The account is on the Free plan, which only allows public documents. Do not upload files whose
 license does not clearly allow sharing them, such as the manufacturer's STEP model of the servo.
 
@@ -40,8 +48,8 @@ license does not clearly allow sharing them, such as the manufacturer's STEP mod
 
 1. In Onshape, open the account menu, then **My account**, **Developer**, **API keys**, and
    **Create new API key**.
-2. Allow reading and writing documents only. Leave deleting, sharing, and purchases off. Tabs and documents are then
-   deleted in the browser only.
+2. Allow reading and writing documents only. Leave deleting, sharing, and purchases off. Tabs and
+   documents are then deleted in the browser only.
 3. Turn on **Enable TTL** and pick an expiry date.
 4. Copy both keys into a 1Password item of the type _API Credential_: the access key into
    `username`, the secret key into `credential`. Onshape shows the secret key only once.

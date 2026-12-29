@@ -81,8 +81,8 @@ shape without breaking an assembly.
 2. Once per document, create a Feature Studio and paste `cad/onshape/part_connector.fs` into it.
 3. In the Part Studio, add one **Part connector** feature for each connector: select the JSON file
    and type the name.
-4. In the assembly, mate these connectors, not faces, edges, or holes. When the parts overlap
-   instead of facing each other, flip the primary axis of the mate.
+4. In the assembly of the robot document, mate these connectors, not faces, edges, or holes. When
+   the parts overlap instead of facing each other, flip the primary axis of the mate.
 
 ### Update a Part in Onshape
 
