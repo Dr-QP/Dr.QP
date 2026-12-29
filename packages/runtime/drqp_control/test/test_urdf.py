@@ -62,26 +62,36 @@ def test_urdf_file_is_valid(urdf_file):
                 os.remove(temp_file.name)
 
 
+@pytest.fixture
+def robot(urdf_file):
+    """Expand the robot model."""
+    result = subprocess.run(['xacro', urdf_file], capture_output=True, check=True, text=True)
+    return ET.fromstring(result.stdout)
+
+
+def test_robot_mass_matches_scale(robot):
+    """Compare the sum of all links with the weight of the robot, batteries included."""
+    masses = [float(mass.get('value')) for mass in robot.iterfind('link/inertial/mass')]
+
+    assert min(masses) > 0
+    assert sum(masses) == pytest.approx(2.550, abs=0.001)
+
+
 @pytest.mark.parametrize(
     ('joint', 'com_x_sign'),
     # The coxa servo points into the body, the others along the leg.
     [('coxa', -1), ('femur', 1), ('tibia', 1)],
 )
-def test_servo_inertial_matches_datasheet_and_mesh(urdf_file, joint, com_x_sign):
+def test_servo_inertial_matches_scale_and_mesh(robot, joint, com_x_sign):
     """Check the servo mass, and that its center of mass is inside its mesh."""
-    urdf = subprocess.run(['xacro', urdf_file], capture_output=True, check=True, text=True).stdout
-    links = [
-        link
-        for link in ET.fromstring(urdf).iter('link')
-        if link.get('name').endswith(f'_{joint}_servo')
-    ]
+    links = [link for link in robot.iter('link') if link.get('name').endswith(f'_{joint}_servo')]
     assert len(links) == 6
 
     for link in links:
         inertial = link.find('inertial')
-        assert float(inertial.find('mass').get('value')) == pytest.approx(0.060, abs=0.002)
+        assert float(inertial.find('mass').get('value')) == pytest.approx(0.0545)
 
-        # Along the servo, the mesh spans 11.5 mm and 38.5 mm from the output axis.
+        # Along the servo, the mesh reaches 38.5 mm from the output axis.
         com_x = float(inertial.find('origin').get('xyz').split()[0])
         assert 0 < com_x * com_x_sign < 0.0385
         assert inertial.find('origin').get('rpy') == link.find('visual/origin').get('rpy')

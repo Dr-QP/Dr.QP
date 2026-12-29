@@ -1,30 +1,6 @@
 <?xml version="1.0"?>
 <robot xmlns:xacro="http://ros.org/wiki/xacro">
-  <xacro:include filename="$(find drqp_control)/urdf/inertial_macros.xacro"/>
-  <xacro:macro name="inertial_stub" params="">
-    <xacro:property name="tiny_value" value="0.01"/>
-    <xacro:inertial_box mass="${tiny_value}" x="${tiny_value}" y="${tiny_value}" z="${tiny_value}">
-      <origin xyz="0 0 0" rpy="0 0 0"/>
-    </xacro:inertial_box>
-  </xacro:macro>
-
-  <!--
-    A1-16 servo. The mass is from the datasheet, 60 g +/- 2 g:
-    https://www.pololu.com/file/0J1212/A1-16_datasheet_20151229.pdf
-    The center of mass and the inertia assume a uniform density over the outline of the servo.
-    They are in the frame of servo.stl, so rpy is the rotation of the mesh in the link, and
-    xyz the center of mass turned by it.
-  -->
-  <xacro:property name="servo_mass" value="0.060"/>
-  <xacro:property name="servo_com_y" value="-0.012579"/>
-  <xacro:property name="servo_com_z" value="0.000525"/>
-  <xacro:macro name="servo_inertial" params="xyz rpy">
-    <inertial>
-      <origin xyz="${xyz}" rpy="${rpy}"/>
-      <mass value="${servo_mass}"/>
-      <inertia ixx="1.7746e-5" iyy="1.0188e-5" izz="1.4370e-5" ixy="0" ixz="0" iyz="-5.261e-7"/>
-    </inertial>
-  </xacro:macro>
+  <xacro:include filename="$(find drqp_control)/urdf/mass_properties.xacro"/>
 
   <xacro:macro name="leg" params="robot_name prefix x y yaw">
 
@@ -48,7 +24,7 @@
         <mesh filename="package://drqp_control/meshes/servo-collision.stl" />
       </geometry>
     </collision>
-    <xacro:servo_inertial xyz="${servo_com_y} 0 ${servo_com_z}" rpy="0 0 ${-pi/2}" />
+    <xacro:servo_inertial xyz="-0.012579 0 0.000525" rpy="0 0 ${-pi/2}" />
   </link>
 
 
@@ -80,7 +56,7 @@
         <mesh filename="package://drqp_control/meshes/F2-collision.stl" />
       </geometry>
     </collision>
-    <xacro:inertial_stub />
+    <xacro:f2_inertial xyz="0.015408 0 0" rpy="0 0 ${pi/2}" />
   </link>
   <joint name="${robot_name}/${prefix}_coxa_inner" type="fixed">
     <origin rpy="0 0 0" xyz="${0.0265 * 2} 0 0"/>
@@ -103,7 +79,7 @@
         <mesh filename="package://drqp_control/meshes/F2-collision.stl" />
       </geometry>
     </collision>
-    <xacro:inertial_stub />
+    <xacro:f2_inertial xyz="-0.015408 0 0" rpy="0 ${pi/2} ${-pi/2}" />
   </link>
 
   <joint name="${robot_name}/${prefix}_femur" type="revolute">
@@ -139,7 +115,7 @@
         <mesh filename="package://drqp_control/meshes/servo-collision.stl" />
       </geometry>
     </collision>
-    <xacro:servo_inertial xyz="${-servo_com_y} ${servo_com_z} 0" rpy="0 ${pi/2} ${pi/2}" />
+    <xacro:servo_inertial xyz="0.012579 0.000525 0" rpy="0 ${pi/2} ${pi/2}" />
   </link>
 
   <joint name="${robot_name}/${prefix}_femur_inner_1" type="fixed">
@@ -166,7 +142,7 @@
         <mesh filename="package://drqp_control/meshes/F3-collision.stl" />
       </geometry>
     </collision>
-    <xacro:inertial_stub />
+    <xacro:f3_inertial xyz="-0.002404 0 0" rpy="0 ${pi/2} ${pi/2}" />
   </link>
 
   <joint name="${robot_name}/${prefix}_femur_inner_2" type="fixed">
@@ -194,7 +170,7 @@
         <mesh filename="package://drqp_control/meshes/F1-collision.stl" />
       </geometry>
     </collision>
-    <xacro:inertial_stub />
+    <xacro:f1_inertial xyz="-0.012366 0 0.010938" rpy="${pi} ${-pi/2} ${pi/2}" />
   </link>
 
   <joint name="${robot_name}/${prefix}_tibia" type="revolute">
@@ -226,7 +202,7 @@
         <mesh filename="package://drqp_control/meshes/servo-collision.stl" />
       </geometry>
     </collision>
-    <xacro:servo_inertial xyz="${-servo_com_y} ${servo_com_z} 0" rpy="0 ${pi/2} ${pi/2}" />
+    <xacro:servo_inertial xyz="0.012579 0.000525 0" rpy="0 ${pi/2} ${pi/2}" />
   </link>
 
   <joint name="${robot_name}/${prefix}_tibia_leg_joint" type="fixed">
@@ -252,7 +228,7 @@
         <mesh filename="package://drqp_control/meshes/Tibia-collision.stl" />
       </geometry>
     </collision>
-    <xacro:inertial_stub />
+    <xacro:tibia_inertial xyz="0.028203 0.000108 -0.034611" rpy="0 0 0" />
   </link>
 
   <joint name="${robot_name}/${prefix}_foot" type="fixed">
