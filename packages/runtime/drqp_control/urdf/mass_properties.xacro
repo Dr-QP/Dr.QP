@@ -5,11 +5,11 @@
   <xacro:property name="servo_mass" value="0.0545"/>
   <xacro:property name="battery_mass" value="0.198"/>
 
-  <!-- Estimates of the printed leg parts: the volume of each mesh, as solid PLA (1240 kg/m^3). -->
-  <xacro:property name="f1_mass" value="${8.136e-6 * 1240}"/>
-  <xacro:property name="f2_mass" value="${7.343e-6 * 1240}"/>
-  <xacro:property name="f3_mass" value="${3.232e-6 * 1240}"/>
-  <xacro:property name="tibia_mass" value="${23.334e-6 * 1240}"/>
+  <!-- Estimates of the printed leg parts: the volume of each part in cad/, as solid PLA (1240 kg/m^3). -->
+  <xacro:property name="f1_mass" value="${7.701e-6 * 1240}"/>
+  <xacro:property name="f2_mass" value="${7.062e-6 * 1240}"/>
+  <xacro:property name="f3_mass" value="${3.1595e-6 * 1240}"/>
+  <xacro:property name="tibia_mass" value="${23.333e-6 * 1240}"/>
 
   <!-- The body has the rest: printed plates, electronics, the batteries of the UPS, screws. -->
   <xacro:property name="leg_mass"
@@ -39,21 +39,21 @@
 
   <xacro:macro name="f1_inertial" params="xyz rpy">
     <xacro:mesh_inertial mass="${f1_mass}" xyz="${xyz}" rpy="${rpy}"
-      unit_ixx="4.335e-4" unit_iyy="4.442e-4" unit_izz="1.849e-4" unit_ixy="3.938e-5"/>
+      unit_ixx="4.283e-4" unit_iyy="4.402e-4" unit_izz="1.854e-4" unit_ixy="3.806e-5"/>
   </xacro:macro>
 
   <xacro:macro name="f2_inertial" params="xyz rpy">
     <xacro:mesh_inertial mass="${f2_mass}" xyz="${xyz}" rpy="${rpy}"
-      unit_ixx="4.469e-4" unit_iyy="3.936e-4" unit_izz="1.725e-4"/>
+      unit_ixx="4.425e-4" unit_iyy="3.921e-4" unit_izz="1.708e-4"/>
   </xacro:macro>
 
   <xacro:macro name="f3_inertial" params="xyz rpy">
     <xacro:mesh_inertial mass="${f3_mass}" xyz="${xyz}" rpy="${rpy}"
-      unit_ixx="1.454e-4" unit_iyy="2.018e-4" unit_izz="6.305e-5"/>
+      unit_ixx="1.425e-4" unit_iyy="1.970e-4" unit_izz="5.977e-5"/>
   </xacro:macro>
 
   <xacro:macro name="tibia_inertial" params="xyz rpy">
     <xacro:mesh_inertial mass="${tibia_mass}" xyz="${xyz}" rpy="${rpy}"
-      unit_ixx="1.0978e-3" unit_iyy="1.2162e-3" unit_izz="4.925e-4" unit_ixz="4.102e-4"/>
+      unit_ixx="1.1006e-3" unit_iyy="1.2161e-3" unit_izz="4.887e-4" unit_ixz="4.093e-4"/>
   </xacro:macro>
 </robot>

@@ -56,7 +56,7 @@
         <mesh filename="package://drqp_control/meshes/F2-collision.stl" />
       </geometry>
     </collision>
-    <xacro:f2_inertial xyz="0.015408 0 0" rpy="0 0 ${pi/2}" />
+    <xacro:f2_inertial xyz="0.015587 0 0" rpy="0 0 ${pi/2}" />
   </link>
   <joint name="${robot_name}/${prefix}_coxa_inner" type="fixed">
     <origin rpy="0 0 0" xyz="${0.0265 * 2} 0 0"/>
@@ -79,7 +79,7 @@
         <mesh filename="package://drqp_control/meshes/F2-collision.stl" />
       </geometry>
     </collision>
-    <xacro:f2_inertial xyz="-0.015408 0 0" rpy="0 ${pi/2} ${-pi/2}" />
+    <xacro:f2_inertial xyz="-0.015587 0 0" rpy="0 ${pi/2} ${-pi/2}" />
   </link>
 
   <joint name="${robot_name}/${prefix}_femur" type="revolute">
@@ -142,7 +142,7 @@
         <mesh filename="package://drqp_control/meshes/F3-collision.stl" />
       </geometry>
     </collision>
-    <xacro:f3_inertial xyz="-0.002404 0 0" rpy="0 ${pi/2} ${pi/2}" />
+    <xacro:f3_inertial xyz="-0.002266 0 0" rpy="0 ${pi/2} ${pi/2}" />
   </link>
 
   <joint name="${robot_name}/${prefix}_femur_inner_2" type="fixed">
@@ -170,7 +170,7 @@
         <mesh filename="package://drqp_control/meshes/F1-collision.stl" />
       </geometry>
     </collision>
-    <xacro:f1_inertial xyz="-0.012366 0 0.010938" rpy="${pi} ${-pi/2} ${pi/2}" />
+    <xacro:f1_inertial xyz="-0.012470 0 0.011018" rpy="${pi} ${-pi/2} ${pi/2}" />
   </link>
 
   <joint name="${robot_name}/${prefix}_tibia" type="revolute">
@@ -228,7 +228,7 @@
         <mesh filename="package://drqp_control/meshes/Tibia-collision.stl" />
       </geometry>
     </collision>
-    <xacro:tibia_inertial xyz="0.028203 0.000108 -0.034611" rpy="0 0 0" />
+    <xacro:tibia_inertial xyz="0.028411 0.000118 -0.034901" rpy="0 0 0" />
   </link>
 
   <joint name="${robot_name}/${prefix}_foot" type="fixed">

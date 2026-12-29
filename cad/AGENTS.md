@@ -33,7 +33,9 @@ no window opens. On Ubuntu, the packages `libx11-6` and `libgl1` provide them.
 - **`cad/onshape/`** holds the FeatureScript that Onshape assemblies need. Git is the source; the
   copy in Onshape is pasted from it.
 - **Robot meshes** in `packages/runtime/drqp_control/meshes/` are committed, because the URDF loads
-  them. Export them from the CAD source in metres, with the origin and orientation the URDF expects.
+  them. After a change to a part, export them again with
+  `uv run --only-group cad python cad/robot.py packages/runtime/drqp_control/meshes`. A test
+  compares the meshes, and the masses of the leg parts in the URDF, with the parts.
 
 ## Writing Code
 

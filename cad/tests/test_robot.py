@@ -7,12 +7,14 @@ import re
 import struct
 import xml.etree.ElementTree as ET
 
-from build123d import Location, Part
+from build123d import CenterOf, Compound, Location, Part, Vector
 import part_io
 import pytest
 import robot
 
-URDF_DIR = Path(__file__).resolve().parents[2] / 'packages/runtime/drqp_control/urdf'
+PACKAGE_DIR = Path(__file__).resolve().parents[2] / 'packages/runtime/drqp_control'
+URDF_DIR = PACKAGE_DIR / 'urdf'
+MESH_DIR = PACKAGE_DIR / 'meshes'
 XACRO = '{http://ros.org/wiki/xacro}'
 TOLERANCE = 0.01  # mm
 
@@ -165,3 +167,57 @@ def test_meshes_fit_the_urdf_frames(tmp_path: Path) -> None:
                 [part_io.MM_TO_M * value for value in (*low, *high)],
                 abs=part_io.MM_TO_M * part_io.MESH_TOLERANCE,
             )
+
+
+@pytest.mark.parametrize(
+    ('name', 'links', 'parts'),
+    [
+        ('f1', ('femur_link_f1',), ('femur_link_f1',)),
+        ('f2', ('coxa_f2_link_1', 'coxa_f2_link_2'), ('coxa_f2_link_1',)),
+        ('f3', ('femur_link_f3',), ('femur_link_f3',)),
+        ('tibia', ('tibia_leg',), ('tibia_leg', 'tibia_leg_second')),
+    ],
+)
+def test_leg_masses_match_the_urdf(
+    name: str, links: tuple[str, ...], parts: tuple[str, ...]
+) -> None:
+    """Compare the mass, the center of mass and the inertia of the printed leg parts."""
+    leg_parts = robot.build_leg_parts()
+    shape = Compound([leg_parts[part].high_fidelity for part in parts])
+    masses = ET.parse(URDF_DIR / 'mass_properties.xacro').getroot()
+
+    # The mass is the volume in m^3 times the density of PLA in kg/m^3.
+    mass = evaluate(masses.find(f'{XACRO}property[@name="{name}_mass"]').get('value'), {})[0]
+    assert mass == pytest.approx(1240e-9 * shape.volume, rel=1e-3)
+
+    macro = masses.find(f'{XACRO}macro[@name="{name}_inertial"]/{XACRO}mesh_inertial')
+    per_mass = 1e-6 / shape.volume  # to m^2
+    for i, j in ((0, 0), (1, 1), (2, 2), (0, 1), (0, 2), (1, 2)):
+        unit = float(macro.get(f'unit_i{"xyz"[i]}{"xyz"[j]}', 0))
+        assert unit == pytest.approx(per_mass * shape.matrix_of_inertia[i][j], abs=1e-6)
+
+    center = Location(shape.center(CenterOf.MASS))
+    leg = ET.parse(URDF_DIR / 'leg.urdf.xacro').getroot().find(f'{XACRO}macro')
+    for link in links:
+        element = leg.find(f'link[@name="${{robot_name}}/${{prefix}}_{link}"]')
+        mesh = urdf_location(element.find('visual/origin'), {})
+        inertial = element.find(f'{XACRO}{name}_inertial')
+        assert inertial.get('rpy') == element.find('visual/origin').get('rpy')
+        expected = (mesh * center).position
+        actual = Vector(*(1000 * value for value in evaluate(inertial.get('xyz'), {})))
+        assert (actual - expected).length < 0.05, link
+
+
+def test_committed_meshes_are_up_to_date(tmp_path: Path) -> None:
+    """Compare the meshes that the robot model loads with a new export."""
+    robot.export_meshes(tmp_path)
+    names = {path.name for path in tmp_path.iterdir()}
+    assert {path.name for path in MESH_DIR.glob('*.stl')} == names
+    for name in names:
+        corners, committed = read_stl(tmp_path / name), read_stl(MESH_DIR / name)
+        assert len(committed) == len(corners), name
+        for actual, expected in (
+            (map(f, zip(*committed, strict=True)), map(f, zip(*corners, strict=True)))
+            for f in (min, max, sum)
+        ):
+            assert [*actual] == pytest.approx([*expected], abs=1e-4), name
