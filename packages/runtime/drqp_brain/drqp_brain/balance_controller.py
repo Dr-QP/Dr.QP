@@ -82,3 +82,20 @@ def apply_imu_balance(
         degrees=False,
     )
     return Point3D((balance_correction * requested_rotation).as_rotvec())
+
+
+def smooth_balance_correction(
+    previous: Point3D,
+    requested: Point3D,
+    dt: float,
+    time_constant_sec: float,
+) -> Point3D:
+    """
+    Move the applied correction towards the requested one with a first-order lag.
+
+    The requested correction follows from the tilt that the IMU measures, which
+    already contains the applied correction after the delay of the servos. With a
+    gain above one, applying the request at once makes the body rock.
+    """
+    alpha = 1.0 - np.exp(-dt / time_constant_sec)
+    return Point3D(previous.numpy() + alpha * (requested.numpy() - previous.numpy()))

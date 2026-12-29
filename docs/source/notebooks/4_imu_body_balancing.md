@@ -112,6 +112,9 @@ body_tilt_from_imu(Quaternion(x=qx, y=qy, z=qz, w=qw))
 
 - `imu_balance_gain` and `imu_balance_max_tilt_rad` bound the requested
   correction, but the six-leg reachability check is the final authority.
+- `imu_balance_time_constant_sec` smooths the correction. The measured tilt already
+  contains the last correction, after the delay of the servos, so with a short time
+  constant the body rocks. A gain of 2 leaves a third of the tilt of the surface.
 - The validated envelope assumes the documented default stance. A translated
   body or a different stance can have less margin, so the runtime recomputes the
   scalar bound from the current stationary targets every tick.

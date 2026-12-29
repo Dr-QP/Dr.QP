@@ -461,6 +461,7 @@ def test_loop_uses_imu_balance_correction(rclpy_context):  # noqa: ARG001 (needs
             # covered separately in test_balance_controller.py.
             brain.imu_balance_gain = 1.0
             brain.imu_balance_max_tilt_rad = 1.0
+            brain.imu_balance_time_constant_sec = 1e-6
             brain.walker.targets_at = mock.Mock(return_value=[])
             brain._ik_ready = mock.Mock(return_value=False)
             brain.current_movement.stride_direction = Vector3(x=0.0, y=0.0, z=0.0)

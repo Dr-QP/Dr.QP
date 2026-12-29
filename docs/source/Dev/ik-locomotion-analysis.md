@@ -251,12 +251,10 @@ are sensible, and the stride-backoff coupling is a genuinely good idea (graceful
 instead of repeated IK failure). See also the
 [IMU body balancing notebook](../notebooks/4_imu_body_balancing.md).
 
-- {bdg-warning}`F18` **P-only, unfiltered, at 8 Hz.** Gain 2.0 with a 0.15 rad clamp on a
-  proportional loop with no derivative term, no deadband, and no smoothing of the measurement
-  will oscillate on hardware where the IMU is noisy and the plant has servo lag — Gazebo's clean
-  quaternions hide this. Minimum viable: low-pass the tilt estimate, add a
-  derivative-on-measurement term, and rate-limit the correction. The correction should also be
-  slewed when balance mode toggles, so engagement doesn't step the body pose.
+- {bdg-warning}`F18` **Proportional only.** Gain 2.0 with a 0.15 rad clamp, and a first-order
+  lag of 0.5 s on the correction. The lag stops the body from rocking through the servo delay,
+  and slews the engagement of balance mode. A third of the tilt remains, because nothing
+  integrates the error. The measurement itself has no filter, which a noisy IMU may need.
 - {bdg-warning}`F19` **Attitude-only balance can't see the feet.** Rotating the body frame
   re-levels the torso but assumes all six feet stay planted; on uneven ground the actual need is
   per-leg height adaptation, which requires contact information. The current controller is a
@@ -449,7 +447,7 @@ Each item is independently shippable.
 | F15 | {bdg-warning}`medium`  | Per-tick 0.3 exponential smoothing — time constant welded to fps                                                                                               | `walk_controller.py:117–121`                                 |
 | F16 | {bdg-success}`fixed`   | Euclidean twist magnitude makes joystick steering isotropic ([PR #442](https://github.com/Dr-QP/Dr.QP/pull/442))                                               | `walk_controller.py`                                         |
 | F17 | {bdg-warning}`medium`  | Stop snaps all feet to neutral in one tick; start resets phase blindly                                                                                         | `walk_controller.py:138–143, 183`                            |
-| F18 | {bdg-warning}`medium`  | Stationary posture is P-only, unfiltered, and un-slewed — oscillation risk on hardware                                                                         | `balance_controller.py`, `brain_node.py`                     |
+| F18 | {bdg-warning}`partial` | Stationary posture has a lag against oscillation, but is P-only and does not filter the measurement                                                            | `balance_controller.py`, `brain_node.py`                     |
 | F19 | {bdg-warning}`medium`  | Stationary attitude-only correction; no support-polygon/contact awareness                                                                                      | `balance_controller.py`                                      |
 | F20 | {bdg-success}`fixed`   | The walking-plus-balance stride-backoff ramp was retired with the stationary posture contract                                                                  | `balance_controller.py`, `brain_node.py`                     |
 | F21 | {bdg-secondary}`low`   | No fusion fallback when an IMU backend lacks on-chip orientation                                                                                               | `imu_node.py`                                                |
