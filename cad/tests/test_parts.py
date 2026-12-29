@@ -184,8 +184,11 @@ def test_servo_nut_slots_open_at_the_edge_of_the_tabs() -> None:
             screw_end = Cylinder(1.0, 1.4).moved(place)
             assert overlap_volume(servo, screw_end) == pytest.approx(0, abs=1e-6)
             # The walls of the slot keep the nut from turning.
-            wall = Cylinder(2.2, 1.4).moved(Location((x, y, center_z)))
-            assert overlap_volume(servo, wall) > 0
+            # A 4 mm nut needs 2.31 mm to turn.
+            probe = Cylinder(0.1, 1.4)
+            for sideways in (-2.25, 2.25):
+                place = Location((x + sideways * out_y, y + sideways * out_x, center_z))
+                assert overlap_volume(servo, probe.moved(place)) == pytest.approx(probe.volume)
 
 
 def test_servo_tabs_have_notches_between_them() -> None:
