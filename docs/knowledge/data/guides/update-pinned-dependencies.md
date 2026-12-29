@@ -19,8 +19,7 @@ sources:
 The Mend-hosted Renovate app updates the pins, the lock files, and the digests.
 It runs no command of this repository, because few updates need one, and a bot
 of our own costs a workflow, a token with write access, and a pinned Renovate
-release. Two shared decisions set how long a release waits before it merges on
-its own: [ADR-0001 of
+release. The rules for waiting, merging, and pinning are shared: [ADR-0001 of
 agent-main](https://github.com/plume-works/agent-main/blob/main/docs/knowledge/data/adr/0001-one-renovate-standard-for-every-repository.md)
 for Renovate, and [ADR-0002 of
 agent-main](https://github.com/plume-works/agent-main/blob/main/docs/knowledge/data/adr/0002-uv-and-bun-hold-lock-files-for-3-days.md)
@@ -43,27 +42,20 @@ The new version changes the normalized form.
 1. Check out the branch, and run `mise install` to get the new iwe.
 2. Run `iwe normalize`, and commit the result.
 
-## A Python security fix is less than 3 days old
+## A Python security fix is newer than the wait of uv
 
-uv fails or keeps the old version without an error.
-
-1. Set `exclude-newer-package = { <name> = false }` next to
-   `pyproject.toml#tool.uv.exclude-newer`, and lock again.
-2. Remove it once the release is 3 days old. Removed earlier, uv moves the
-   package back.
-
-uv has one wait for all versions, so lock file maintenance takes an `x.y.0`
-release after 3 days, not 10.
+uv fails or keeps the old version without an error. The comment at
+`pyproject.toml#tool.uv.exclude-newer` gives the setting that lets one package
+through, and when to remove it. Lock again after both changes.
 
 ## A new pin
 
 - A pin with a checksum must be one that a Renovate manager or datasource
   updates by itself.
-- Never add a digest for `lyrical-ros-desktop` to
-  `.devcontainer/docker-compose.yml`. A change to that file builds the image, so
-  the digest would start the build that replaces it, without end.
-  `.devcontainer/docker-compose.pins.yml` holds the digest, and the `ros` path
-  filter leaves it out.
+- The digest of `lyrical-ros-desktop` goes in
+  `.devcontainer/docker-compose.pins.yml`, never in
+  `.devcontainer/docker-compose.yml`: this is the image that the repository
+  builds itself, which ADR-0001 of agent-main excepts from pinning.
 
 ## A change to the Renovate configuration
 

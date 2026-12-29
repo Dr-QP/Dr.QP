@@ -55,7 +55,7 @@ repos:
       - id: actionlint
 
   # The knowledge graph checks: docs/knowledge/schema/. They need `uv` on PATH, from mise.toml.
-  # No release of agent-devcontainer publishes all five yet, so the pin is a commit of its main branch.
+  # The shared Renovate preset moves this pin along the main branch of agent-devcontainer.
   - repo: https://github.com/plume-works/agent-devcontainer
     rev: fedd42e581fc66905c6bb0bf6c965080c3e1803d
     hooks:

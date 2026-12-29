@@ -23,7 +23,9 @@ notebooks and `drqp_kinematics` in one environment. `build123d` and its geometry
 kernel, `nanocct`, are pinned to exact versions and move only when a person
 asks: build123d is before 1.0, Renovate merges updates on its own once the
 checks pass, and a bump could change the geometry of a part with no person
-looking at it.
+looking at it. This is an exception to [ADR-0001 of
+agent-main](https://github.com/plume-works/agent-main/blob/main/docs/knowledge/data/adr/0001-one-renovate-standard-for-every-repository.md),
+by which updates of any size merge on their own.
 
 ## Considered Options
 
