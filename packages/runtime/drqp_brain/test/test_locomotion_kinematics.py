@@ -18,6 +18,7 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 # THE SOFTWARE.
 
+import math
 from time import perf_counter
 from unittest.mock import Mock
 
@@ -32,9 +33,15 @@ from drqp_brain.locomotion_kinematics import (
     MoveItPyStateValidator,
     WALKING_TRAJECTORY_POINTS,
 )
+from drqp_brain.parametric_gait_generator import GaitType
+from drqp_brain.walk_controller import WalkController
 from drqp_kinematics.geometry import AffineTransform, Point3D
 from drqp_kinematics.models import HexapodModel
-from drqp_kinematics.urdf_limits import model_to_urdf_angles
+from drqp_kinematics.urdf_limits import (
+    model_joint_limits_from_urdf,
+    model_to_urdf_angles,
+    parse_joint_limits,
+)
 import numpy as np
 import pytest
 from scipy.spatial.transform import Rotation
@@ -237,6 +244,60 @@ def test_documented_stationary_tilt_envelope_is_reachable(hexapod, roll, pitch):
     )
 
     assert helper.unreachable_legs(targets, body_transform) == ()
+
+
+WALK_DIRECTIONS = [
+    (math.cos(angle), math.sin(angle), rotation)
+    for angle in np.linspace(0, 2 * math.pi, 8, endpoint=False)
+    for rotation in (-1.0, 0.0, 1.0)
+] + [(0.0, 0.0, -1.0), (0.0, 0.0, 1.0)]
+
+
+@pytest.fixture
+def robot_model():
+    """Return the hexapod in meters, with the dimensions that the brain uses."""
+    model = HexapodModel(
+        coxa_len=0.053,
+        femur_len=0.066225,
+        tibia_len=0.123,
+        front_offset=0.116924,
+        middle_offset=0.103,
+        side_offset=0.063871,
+        leg_rotation=[0, 0, 45],
+    )
+    model.forward_kinematics(0, -35, 130)
+    return model
+
+
+def _full_stride_twists(hexapod, gait):
+    """Return the saturated twist for each direction, with the settings of the brain."""
+    walker = WalkController(
+        hexapod, step_length=0.10, step_height=0.01, rotation_speed_degrees=45, gait=gait
+    )
+    twists = []
+    for x, y, rotation in WALK_DIRECTIONS:
+        walker.reset()
+        # A long step settles the smoothing on the command.
+        walker.advance(60.0, Point3D([x, y, 0.0]), rotation)
+        linear = walker.steering.linear_velocity
+        twists.append((float(linear.x), float(linear.y), walker.steering.angular_velocity))
+    return np.array(twists)
+
+
+@pytest.mark.parametrize('gait', list(GaitType))
+def test_coxa_limits_do_not_slow_walking(robot_model, gait):
+    """Compare walking within the coxa limits with walking within ±90°."""
+    limits = parse_joint_limits(_robot_description_with_production_joint_limits(robot_model))
+    for leg in robot_model.legs:
+        names = tuple(f'drqp/{leg.label.name}_{joint}' for joint in ('coxa', 'femur', 'tibia'))
+        leg.joint_limits_rad = model_joint_limits_from_urdf(limits, names)
+    twists = _full_stride_twists(robot_model, gait)
+
+    for leg in robot_model.legs:
+        leg.joint_limits_rad = ((-math.pi / 2, math.pi / 2), *leg.joint_limits_rad[1:])
+
+    assert np.abs(twists).max() > 0
+    np.testing.assert_allclose(twists, _full_stride_twists(robot_model, gait))
 
 
 def test_analytic_solver_preserves_collision_validation_failure(hexapod):

@@ -63,8 +63,8 @@ The first row is the present stance and limit.
 
 Verified anchor points (line numbers as of 2026-12-29):
 
-- `packages/runtime/drqp_control/urdf/leg.urdf.xacro:178` — the limits of the
-  tibia
+- `packages/runtime/drqp_control/urdf/leg.urdf.xacro` — the `limit` of the
+  `_tibia` joint
 - `cad/f1.py:75` — the length of the slanted wall
 - `cad/a1_16.py:62` — the mounting tabs of the servo
 - `cad/tests/test_parts.py` — `F1_FREE_ANGLE`, the angle that the test uses
