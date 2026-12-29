@@ -1,7 +1,8 @@
-"""Check and export CAD parts together with their collision models."""
+"""Check and export the three versions of each CAD part."""
 
 from collections.abc import Iterable
 from dataclasses import dataclass
+from itertools import pairwise
 import json
 from pathlib import Path
 import struct
@@ -27,7 +28,7 @@ MESH_ANGULAR_TOLERANCE = 0.3
 
 BBOX_TOLERANCE = 0.01  # mm
 VOLUME_TOLERANCE = 1.0  # mm^3, well below the smallest screw hole
-# Volume of the part that may stick out of its collision model, in mm^3.
+# Volume of a version that may stick out of the next simpler one, in mm^3.
 UNCOVERED_TOLERANCE = 0.01
 MAX_COLLISION_TRIANGLES = 150
 CONNECTOR_DECIMALS = 9  # hides the rounding noise of the kernel
@@ -37,18 +38,29 @@ FACE_TO_FACE = Location((0, 0, 0), (180, 0, 0))  # half a turn around X
 @dataclass(frozen=True)
 class CadPart:
     """
-    A part, its collision model, and the measurements both must keep.
+    The three versions of a part, and the measurements they must keep.
 
+    Each version contains the more detailed one, and all share one bounding box.
     The connectors are the named frames where other parts attach.
     """
 
     name: str
-    part: Part
+    high_fidelity: Part
+    low_fidelity: Part
     collision: Part
-    volume: float
+    high_fidelity_volume: float
+    low_fidelity_volume: float
     bbox_min: tuple[float, float, float]
     bbox_max: tuple[float, float, float]
     connectors: dict[str, Location]
+
+    def versions(self) -> dict[str, Part]:
+        """Return the versions by file name, from the most detailed one."""
+        return {
+            self.name: self.high_fidelity,
+            f'{self.name}-low': self.low_fidelity,
+            f'{self.name}-collision': self.collision,
+        }
 
 
 def add_box(
@@ -121,9 +133,9 @@ def write_connectors(connectors: dict[str, Location], path: Path) -> None:
     path.write_text(json.dumps(data, indent=2) + '\n')
 
 
-def uncovered_volume(part: Part, collision: Part) -> float:
-    """Return the volume of the part that its collision model leaves out."""
-    rest = part - collision
+def uncovered_volume(part: Part, cover: Part) -> float:
+    """Return the volume of a part that sticks out of another shape."""
+    rest = part - cover
     return sum(solid.volume for solid in rest.solids())
 
 
@@ -136,31 +148,38 @@ def _check_bbox(label: str, shape: Part, expected: CadPart) -> None:
 
 
 def check(cad_part: CadPart) -> None:
-    """Raise ValueError when a part or its collision model is not as specified."""
-    name, part, collision = cad_part.name, cad_part.part, cad_part.collision
-    for label, shape in ((name, part), (f'{name}-collision', collision)):
+    """Raise ValueError when a version of a part is not as specified."""
+    versions = cad_part.versions()
+    for label, shape in versions.items():
         if not shape.is_valid or not shape.is_manifold:
             raise ValueError(f'{label}: not a valid closed solid')
         if len(shape.solids()) != 1:
             raise ValueError(f'{label}: {len(shape.solids())} solids, expected 1')
         _check_bbox(label, shape, cad_part)
-    if abs(part.volume - cad_part.volume) > VOLUME_TOLERANCE:
-        raise ValueError(f'{name}: volume {part.volume:.1f}, expected {cad_part.volume}')
-    uncovered = uncovered_volume(part, collision)
-    if uncovered > UNCOVERED_TOLERANCE:
-        raise ValueError(f'{name}: {uncovered:.2f} mm^3 outside the collision model')
-    triangles = triangle_count(collision)
+    volumes = (cad_part.high_fidelity_volume, cad_part.low_fidelity_volume)
+    for (label, shape), volume in zip(versions.items(), volumes, strict=False):
+        if abs(shape.volume - volume) > VOLUME_TOLERANCE:
+            raise ValueError(f'{label}: volume {shape.volume:.1f}, expected {volume}')
+    for (label, shape), (cover_label, cover) in pairwise(versions.items()):
+        uncovered = uncovered_volume(shape, cover)
+        if uncovered > UNCOVERED_TOLERANCE:
+            raise ValueError(f'{label}: {uncovered:.2f} mm^3 outside {cover_label}')
+    triangles = triangle_count(cad_part.collision)
     if triangles > MAX_COLLISION_TRIANGLES:
-        raise ValueError(f'{name}-collision: {triangles} triangles')
+        raise ValueError(f'{cad_part.name}-collision: {triangles} triangles')
 
 
 def export(cad_part: CadPart, directory: Path = BUILD_DIR) -> None:
-    """Check a part, then write its STEP file, connectors, and two STL meshes."""
+    """
+    Check a part, then write its STEP file, connectors, and STL meshes.
+
+    The STEP file holds the high-fidelity version. Each version has a mesh.
+    """
     check(cad_part)
     directory.mkdir(parents=True, exist_ok=True)
     name = cad_part.name
-    export_step(cad_part.part, directory / f'{name}.step')
+    export_step(cad_part.high_fidelity, directory / f'{name}.step')
     write_connectors(cad_part.connectors, directory / f'{name}-connectors.json')
-    for label, shape in ((name, cad_part.part), (f'{name}-collision', cad_part.collision)):
+    for label, shape in cad_part.versions().items():
         write_ros_mesh(shape, directory / f'{label}.stl')
         print(f'{label}: {shape.volume:.1f} mm^3, {triangle_count(shape)} triangles')

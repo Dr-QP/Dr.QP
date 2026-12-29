@@ -1,10 +1,11 @@
 """
 XYZrobot A1-16 smart servo.
 
-A model for fitting brackets. The outer shape follows the original: mounting
-tabs with their holes and nut slots, output horn, covers and rear pivot. The
-cooling ribs are drawn as one flat wall at their full height. Connectors,
-labels, cover screws with their pockets, and edge fillets are left out.
+The high-fidelity model follows the outer shape of the original: mounting tabs
+with their nut slots, output horn, covers and rear pivot. The low-fidelity model
+draws these as plain blocks, with the holes in place. Both show the cooling ribs
+as one flat wall at their full height, and leave out the connectors, labels,
+cover screws with their pockets, and edge fillets.
 Dimensions come from the drawing and the 3D model of the manufacturer, linked at
 https://www.pololu.com/product/3400/resources.
 
@@ -139,25 +140,33 @@ CONNECTORS = {
     'rear_mount': Location((0, REAR_HOLE_Y, 0)),
 }
 
-VOLUME = 43_320.7  # mm^3
-VOLUME_WITH_HOOKS = 43_427.5  # mm^3
+# Expected volumes in mm^3
+HIGH_FIDELITY_VOLUME = 43_320.7
+LOW_FIDELITY_VOLUME = 45_156.2
+HIGH_FIDELITY_VOLUME_WITH_HOOKS = 43_427.5
+LOW_FIDELITY_VOLUME_WITH_HOOKS = 45_256.8
 
 
-def build_part(cable_hooks: bool = False) -> Part:
+def build_part(*, high_fidelity: bool, cable_hooks: bool = False) -> Part:
     """Build the servo, with the cable hooks of the original on request."""
     with BuildPart() as servo:
-        _add_core()
-        _add_flange()
-        mirror(about=Plane.XY)
-        _add_cover()
-        _add_housing()
-        _add_pivot()
-        _add_horn()
+        if high_fidelity:
+            _add_core(CORE_RIM_CHAMFER)
+            _add_flange()
+            mirror(about=Plane.XY)
+            _add_cover()
+            _add_housing()
+            _add_pivot()
+            _add_horn()
+        else:
+            _add_core()
+            _add_plain_blocks()
         if cable_hooks:
             _add_cable_hooks()
 
         _cut_mounting_holes()
-        _cut_nut_slots()
+        if high_fidelity:
+            _cut_nut_slots()
         with Locations((0, 0, HORN_TOP_Z)):
             with PolarLocations(HORN_HOLE_CIRCLE_RADIUS, HORN_HOLE_COUNT):
                 Cylinder(
@@ -180,15 +189,40 @@ def _side_hole_y() -> list[float]:
     return [SIDE_HOLE_FIRST_Y - i * SIDE_HOLE_PITCH for i in range(SIDE_HOLE_COUNT)]
 
 
-def _add_core() -> None:
+def _add_core(rim_chamfer: float = 0) -> None:
     """Add the block between the mounting faces, with its corners cut off."""
     with BuildSketch(Plane.XY.offset(-FACE_Z)) as sketch:
         with Locations((0, (FRONT_Y + CORE_REAR_Y) / 2)):
             outline = Rectangle(2 * CORE_HALF_WIDTH, FRONT_Y - CORE_REAR_Y)
         chamfer(outline.vertices(), CORNER_CHAMFER)
     core = extrude(sketch.sketch, amount=2 * FACE_Z)
-    ends = core.faces().sort_by(Axis.Z)
-    chamfer([*ends[0].edges(), *ends[-1].edges()], CORE_RIM_CHAMFER)
+    if rim_chamfer:
+        ends = core.faces().sort_by(Axis.Z)
+        chamfer([*ends[0].edges(), *ends[-1].edges()], rim_chamfer)
+
+
+def _add_plain_blocks() -> None:
+    """Add the flanges, covers, pivot and horn without their details."""
+    for z in ((FLANGE_INNER_Z, FACE_Z), (-FACE_Z, -FLANGE_INNER_Z)):
+        add_box((-FLANGE_HALF_WIDTH, FLANGE_HALF_WIDTH), FLANGE_BASE_Y, z)
+        add_box(
+            (-FLANGE_REAR_HALF_WIDTH, FLANGE_REAR_HALF_WIDTH),
+            (FLANGE_REAR_Y, FLANGE_BASE_Y[0]),
+            z,
+        )
+        for x in (-REAR_HOLE_X, REAR_HOLE_X):
+            tab_x = (x - TAB_HALF_WIDTH, x + TAB_HALF_WIDTH)
+            add_box(tab_x, (REAR_Y, FLANGE_BASE_Y[0]), z)
+
+    cover_x = (-COVER_HALF_WIDTH, COVER_HALF_WIDTH)
+    add_box(cover_x, COVER_Y, (FACE_Z, COVER_TOP_Z))
+    add_box(cover_x, HOUSING_Y, (BACK_Z, -FACE_Z))
+    for radius, low, high in (
+        (HORN_RADIUS, FACE_Z, HORN_TOP_Z),
+        (PIVOT_RADIUS, BACK_Z, -FACE_Z),
+    ):
+        with Locations((0, 0, low)):
+            Cylinder(radius, high - low, align=(Align.CENTER, Align.CENTER, Align.MIN))
 
 
 def _add_flange() -> None:
@@ -409,12 +443,18 @@ def build_collision(cable_hooks: bool = False) -> Part:
 
 
 def build(cable_hooks: bool = False) -> CadPart:
-    """Return the servo with its collision model: trimmed, or the original."""
+    """Return all versions of the servo: trimmed, or the original."""
     return CadPart(
         name='a1_16-original' if cable_hooks else 'a1_16',
-        part=build_part(cable_hooks),
+        high_fidelity=build_part(high_fidelity=True, cable_hooks=cable_hooks),
+        low_fidelity=build_part(high_fidelity=False, cable_hooks=cable_hooks),
         collision=build_collision(cable_hooks),
-        volume=VOLUME_WITH_HOOKS if cable_hooks else VOLUME,
+        high_fidelity_volume=(
+            HIGH_FIDELITY_VOLUME_WITH_HOOKS if cable_hooks else HIGH_FIDELITY_VOLUME
+        ),
+        low_fidelity_volume=(
+            LOW_FIDELITY_VOLUME_WITH_HOOKS if cable_hooks else LOW_FIDELITY_VOLUME
+        ),
         bbox_min=(-FLANGE_HALF_WIDTH, REAR_Y, BACK_Z),
         bbox_max=(FLANGE_HALF_WIDTH, FRONT_Y, HORN_TOP_Z),
         connectors=CONNECTORS,
