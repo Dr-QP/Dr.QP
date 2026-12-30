@@ -239,7 +239,7 @@
               [Unit]
               Description=Prune unused Docker resources after Dr.QP services start
               After={{ control_service_name }}.service {{ joystick_service_name }}.service
-              Requires={{ control_service_name }}.service {{ joystick_service_name }}.service
+              # No Requires= or Wants= here: they would start a service that the user disabled.
 
               [Service]
               Type=oneshot

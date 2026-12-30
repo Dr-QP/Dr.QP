@@ -261,7 +261,7 @@ systemctl --user start drqp-control-service drqp-joystick-service
 journalctl --user -u drqp-control-service -f
 ```
 
-A stopped service starts again at the next boot, or when the playbook runs again. Use `systemctl --user disable --now <service>` to keep it off across reboots. Stopping the container with `docker stop` is not enough, because systemd starts it again.
+A stopped service starts again at the next boot, or when the playbook runs again. Use `systemctl --user disable --now <service>` to keep it off across reboots. Stopping a container with `docker stop` does not stop its service: systemd restarts the control container, and the joystick service starts its container again when the input devices change.
 
 ### SSH Agent Authentication
 
