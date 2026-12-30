@@ -53,7 +53,7 @@ from build123d import (
     RegularPolygon,
     Torus,
 )
-from electronics import MAIN_BATTERY_SIZE
+from electronics import HOLE_PITCH, MAIN_BATTERY_SIZE
 from part_io import add_box, CadPart, Corner, export, rounded_polygon
 
 Point = tuple[float, float]
@@ -160,9 +160,8 @@ VENTS = tuple(
 
 # Raspberry Pi 5. The screws come from below, through the holder.
 PI_CENTER = (38.698, 0.142)
-PI_HOLE_PITCH = (58.0, 49.0)
 PI_HOLES = tuple(
-    (PI_CENTER[0] + x * PI_HOLE_PITCH[0] / 2, PI_CENTER[1] + y * PI_HOLE_PITCH[1] / 2)
+    (PI_CENTER[0] + x * HOLE_PITCH[0] / 2, PI_CENTER[1] + y * HOLE_PITCH[1] / 2)
     for x in (-1, 1)
     for y in (-1, 1)
 )

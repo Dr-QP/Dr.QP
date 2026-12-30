@@ -33,6 +33,7 @@ The low-fidelity models have square corners, no notches in the boards, and one b
 the pins. The collision models are one box for each part.
 """
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from functools import partial
 
@@ -52,6 +53,7 @@ from build123d import (
     Rectangle,
     RectangleRounded,
 )
+import head
 from part_io import add_box, CadPart, export
 
 Point = tuple[float, float]
@@ -99,8 +101,11 @@ HEADER_HOLES = tuple(hole for hole in STACK_HOLES if hole[1] < 0)
 SPACER_DIAMETER = 5.0
 
 HEADER_PITCH = 2.54
-HEADER_X = (-10 * HEADER_PITCH, 10 * HEADER_PITCH)
-HEADER_Y = (-HOLE_PITCH[1] / 2 - HEADER_PITCH, -HOLE_PITCH[1] / 2 + HEADER_PITCH)
+HEADER_PINS = (20, 2)  # along X and Y
+HEADER_CENTER_Y = -HOLE_PITCH[1] / 2
+HEADER_HALF_SIZE = tuple(count * HEADER_PITCH / 2 for count in HEADER_PINS)
+HEADER_X = (-HEADER_HALF_SIZE[0], HEADER_HALF_SIZE[0])
+HEADER_Y = (HEADER_CENTER_Y - HEADER_HALF_SIZE[1], HEADER_CENTER_Y + HEADER_HALF_SIZE[1])
 HEADER_BASE = 2.5  # plastic at the foot of the pins
 
 # Space between the boards
@@ -286,7 +291,7 @@ CAMERA_TOP = 14.48  # above the lens
 CAMERA_THICKNESS = 1.0
 CAMERA_CORNER_RADIUS = 2.0
 CAMERA_FACE_Z = -4.8  # rests on the posts of the head
-CAMERA_HOLES = tuple((x, y) for x in (-10.5, 10.5) for y in (-0.1, 12.48))
+CAMERA_HOLES = tuple((x, z - head.CENTER_Z) for x, z in head.CAMERA_HOLES)  # on its posts
 CAMERA_HOLE_DIAMETER = 2.1
 CAMERA_SOCKET = Block((-10.95, 10.95), (CAMERA_TOP - 24.0, CAMERA_TOP - 18.5), (-8.2, -5.8))
 SENSOR_HALF_WIDTH = 4.0
@@ -341,6 +346,19 @@ VOLUMES = {
     'Main-battery': (95_641.1, 96_460.0),
 }
 
+# Expected bounding boxes in mm, as the lowest and the highest corner
+BOUNDS = {
+    'UPS-board': ((-53.5, -40.05, 0), (37.2, 29.5, 13)),
+    'Raspberry-Pi-5': ((-55.5, -28, 0), (32.5, 30, 17.6)),
+    'M2-HAT': ((-32.5, -28, -13.5), (32.5, 28.5, 13.6)),
+    'Serial-HAT': ((-32.5, -28, -12), (32.5, 2, 7.6)),
+    'IMU-HAT': ((-32.5, -28, -8.5), (32.5, 28, 12.6)),
+    'Motors-board': ((-50, -40, 0), (50, 40, 1.5)),
+    'Camera': ((-12.5, -9.52, -8.2), (12.5, 14.48, 0.7)),
+    'UPS-battery': ((-45, -30, 0), (45, 30, 9)),
+    'Main-battery': ((-17.5, -53, 0), (17.5, 53, 26)),
+}
+
 
 def _middle(span: Range) -> float:
     return sum(span) / 2
@@ -380,14 +398,15 @@ def build_board_part(board: Board, *, high_fidelity: bool, pins_top: float = 0) 
             half = PIN_WIDTH / 2
             if high_fidelity:
                 with BuildSketch(Plane.XY.offset(top)) as pins:
-                    with Locations((0, _middle(HEADER_Y))):
-                        with GridLocations(HEADER_PITCH, HEADER_PITCH, 20, 2):
+                    with Locations((0, HEADER_CENTER_Y)):
+                        with GridLocations(HEADER_PITCH, HEADER_PITCH, *HEADER_PINS):
                             Rectangle(PIN_WIDTH, PIN_WIDTH)
                 extrude(pins.sketch, amount=pins_top)
             else:
-                x, y = 9.5 * HEADER_PITCH + half, HEADER_PITCH / 2 + half
-                center = _middle(HEADER_Y)
-                add_box((-x, x), (center - y, center + y), (top, top + pins_top))
+                # Around the outer pins
+                x, y = (size - HEADER_PITCH / 2 + half for size in HEADER_HALF_SIZE)
+                outer_y = (HEADER_CENTER_Y - y, HEADER_CENTER_Y + y)
+                add_box((-x, x), outer_y, (top, top + pins_top))
         if board.holes:
             _cut_holes(board.holes, board.hole_diameter, (0, top + board.spacer_length))
     return part.part
@@ -432,16 +451,14 @@ def build_battery_part(
     return part.part
 
 
-def _cad_part(name: str, build: partial, connectors: dict[str, Location]) -> CadPart:
+def _cad_part(name: str, build: Callable[..., Part], connectors: dict[str, Location]) -> CadPart:
     """Return all versions of a part, with a box around it for contact."""
-    high_fidelity = build(high_fidelity=True)
-    box = high_fidelity.bounding_box()
-    low, high = tuple(box.min), tuple(box.max)
+    low, high = BOUNDS[name]
     with BuildPart() as collision:
         add_box(*zip(low, high, strict=True))
     return CadPart(
         name=name,
-        high_fidelity=high_fidelity,
+        high_fidelity=build(high_fidelity=True),
         low_fidelity=build(high_fidelity=False),
         collision=collision.part,
         high_fidelity_volume=VOLUMES[name][0],
@@ -479,7 +496,7 @@ def build_imu_hat() -> CadPart:
 
 
 def build_motors_board() -> CadPart:
-    """Return all versions of the Motors Board."""
+    """Return the Motors Board. It is a plain box, the same in all three versions."""
     return _cad_part('Motors-board', partial(build_board_part, MOTORS_BOARD), MOTORS_CONNECTORS)
 
 

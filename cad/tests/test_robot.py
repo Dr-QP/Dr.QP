@@ -143,6 +143,25 @@ def test_imu_is_where_the_urdf_has_it() -> None:
     assert part.high_fidelity.bounding_box().max.Z > module.z[1]
 
 
+def test_main_battery_matches_the_urdf() -> None:
+    """Compare the size and the place of the main battery with its box in the URDF."""
+    body = ET.parse(URDF_DIR / 'body.urdf.xacro').getroot()
+    values = {
+        element.get('name'): float(element.get('value'))
+        for element in body.iter(f'{XACRO}property')
+        if element.get('name') in {'body_height', 'battery_x', 'battery_y', 'battery_z'}
+    }
+    size = [1000 * values[f'battery_{axis}'] for axis in 'xyz']
+    joint = body.find('.//joint[@name="base_center_to_battery"]')
+    center = Location((0, 0, 1000 * values['body_height'] / 2))
+    center *= urdf_location(joint.find('origin'), {})
+
+    part, place = robot.place_electronics()['Main-battery']
+    box = part.high_fidelity.moved(place).bounding_box()
+    assert tuple(box.size) == pytest.approx(size, abs=TOLERANCE)
+    assert tuple(box.center()) == pytest.approx(tuple(center.position), abs=TOLERANCE)
+
+
 def read_stl(path: Path) -> list[tuple[float, float, float]]:
     """Return the corners of all triangles of a binary STL file."""
     data = path.read_bytes()
