@@ -8,7 +8,7 @@
     <texture filename="package://drqp_control/meshes/drqp_black.png"/>
   </material>
 
-  <xacro:property name="robot_height" value="0.085" />
+  <xacro:property name="robot_height" value="0.105" />
 
   <xacro:include filename="$(find drqp_control)/urdf/body.urdf.xacro"/>
   <xacro:include filename="$(find drqp_control)/urdf/leg.urdf.xacro"/>

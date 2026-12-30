@@ -107,5 +107,5 @@ balance mode whenever it leaves `torque_on`.
 
 - **GIVEN** the state is `torque_off`
 - **WHEN** `initialize` is received
-- **THEN** the robot plays the stand-up sequence (about 3.2 s), the state
+- **THEN** the robot plays the stand-up sequence (about 3.4 s), the state
   reaches `torque_on`, and the walking loop starts

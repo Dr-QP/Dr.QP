@@ -1,7 +1,7 @@
 ---
 type: bug
 stage: done
-description: The robot model let the back legs turn to ±90° at the coxa, but beyond 80° the F2 bracket hits a post of the battery mount at the back. The limit towards the tail is now 75°.
+description: The robot model let the back legs turn to ±90° at the coxa, but beyond 80° the F2 bracket hits a post of the battery mount, so the limit towards the tail is now 75°.
 sources:
 - id: leg
   resource: packages/runtime/drqp_control/urdf/leg.urdf.xacro

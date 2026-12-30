@@ -48,7 +48,7 @@ from drqp_brain.locomotion_kinematics import (
     RCLPY_SHUTDOWN_ERRORS,
     WALKING_TRAJECTORY_POINTS,
 )
-from drqp_brain.walk_controller import GaitType, WalkController
+from drqp_brain.walk_controller import DEFAULT_STANCE_DEG, GaitType, WalkController
 from drqp_interfaces.msg import MovementCommand, MovementCommandConstants
 from drqp_kinematics.geometry import AffineTransform, Point3D
 from drqp_kinematics.models import HexapodModel
@@ -359,10 +359,7 @@ class HexapodBrain(rclpy.node.Node):
         # step_length = 0.10  # in meters
         # step_height = 0.06  # in meters
 
-        # self.hexapod.forward_kinematics(0, -25, 110)  # default sim
-        self.hexapod.forward_kinematics(
-            0, -35, 130
-        )  # reasonable hexa, servos out of reach for 0.06 height
+        self.hexapod.forward_kinematics(*DEFAULT_STANCE_DEG)
         step_length = 0.10  # in meters
         step_height = 0.01  # in meters
 
@@ -857,9 +854,9 @@ class HexapodBrain(rclpy.node.Node):
         )
 
         # Get into default stance for walk controller to take from here
-        self.hexapod.forward_kinematics(0, -35, 130)
+        self.hexapod.forward_kinematics(*DEFAULT_STANCE_DEG)
         trajectory.add_point_from_joint_targets(
-            self._model_joint_targets(), reach_in_seconds_from_start=3.2
+            self._model_joint_targets(), reach_in_seconds_from_start=3.4
         )
 
         trajectory.publish_action(
