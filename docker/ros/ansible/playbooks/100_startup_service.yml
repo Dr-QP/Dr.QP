@@ -28,6 +28,11 @@
 # An alternative to shared memory DDS is to force DDS to use UDPv4 by using
 # Environment=FASTDDS_BUILTIN_TRANSPORTS=UDPv4
 # These options are discussed in detail at https://robotics.stackexchange.com/a/114955/38643
+#
+# The services are systemd user units of robot_user, so that user controls them without sudo:
+#   systemctl --user stop drqp-control-service
+# Lingering starts them at boot, without a login. A user unit cannot depend on docker.service,
+# which belongs to the system manager, so each service waits for the Docker daemon itself.
 - name: Setup startup service to bring ROS nodes up in docker container
   hosts: all
   become: true
@@ -39,6 +44,9 @@
     container_user: 1000
     dialout_group: 20
     input_group: 995
+    robot_user: "{{ ansible_user | default(lookup('ansible.builtin.env', 'USER')) }}"
+    robot_user_uid: "{{ ansible_facts['getent_passwd'][robot_user][1] }}"
+    robot_user_unit_dir: "{{ ansible_facts['getent_passwd'][robot_user][4] }}/.config/systemd/user"
   roles:
     - { role: extra_facts, tags: ["extra_facts"] }
     - { role: install_docker, tags: ["install_docker"] }
@@ -50,121 +58,207 @@
         pull: always
         platform: arm64
 
-    - name: Create Dr.QP control systemd service
-      register: control_service_file
-      ansible.builtin.copy:
-        mode: "0644"
-        dest: "/etc/systemd/system/{{ control_service_name }}.service"
-        content: |
-          [Unit]
-          Description=Dr.QP control service
-          After=docker.service
-          Requires=docker.service
+    - name: Look up the robot user
+      ansible.builtin.getent:
+        database: passwd
+        key: "{{ robot_user }}"
 
-          [Service]
-          Restart=always
-          # Force network mode for DDS network https://robotics.stackexchange.com/a/114955/38643
-          # Environment=FASTDDS_BUILTIN_TRANSPORTS=UDPv4
-          ExecStart=/bin/bash -c '/usr/bin/docker run --pull=always \
-            --network host \
-            --ipc host \
-            --pid host \
-            --user {{ container_user }} \
-            --group-add {{ dialout_group }} \
-            --log-opt max-size=10m \
-            --log-opt max-file=3 \
-            $(find /dev/ -name "ttySC*" | xargs -I{} echo --device {}) \
-            --rm \
-            --name {{ control_service_name }} \
-             {{ container_image }}'
-          ExecStop=/usr/bin/docker stop {{ control_service_name }}
+    - name: Enable lingering so user services start at boot
+      ansible.builtin.command: loginctl enable-linger {{ robot_user }}
+      args:
+        creates: "/var/lib/systemd/linger/{{ robot_user }}"
 
-          [Install]
-          WantedBy=multi-user.target
-
-    - name: Enable and start autorun service {{ control_service_name }}
+    - name: Ensure the robot user's service manager is running
       ansible.builtin.systemd_service:
-        daemon_reload: "{{ control_service_file.changed }}"
-        name: "{{ control_service_name }}"
-        enabled: true
-        state: "{{ 'restarted' if control_service_file.changed else 'started' }}"
+        name: "user@{{ robot_user_uid }}.service"
+        state: started
 
-    - name: Create Dr.QP joystick systemd service
-      register: joystick_service_file
-      ansible.builtin.copy:
-        mode: "0644"
-        dest: "/etc/systemd/system/{{ joystick_service_name }}.service"
-        content: |
-          [Unit]
-          Description=Dr.QP joystick service
-          After=docker.service
-          Requires=docker.service
+    # A manager that started before its user joined the docker group has no access until it restarts.
+    # Check before the system services are removed, so a failure leaves the robot as it was.
+    - name: Check that user services can reach Docker
+      become: true
+      become_user: "{{ robot_user }}"
+      environment:
+        XDG_RUNTIME_DIR: "/run/user/{{ robot_user_uid }}"
+      ansible.builtin.command: systemd-run --user --wait --quiet /usr/bin/docker info
+      register: user_docker_access
+      changed_when: false
+      failed_when: false
 
-          [Service]
-          Restart=always
-          # Force network mode for DDS network https://robotics.stackexchange.com/a/114955/38643
-          # Environment=FASTDDS_BUILTIN_TRANSPORTS=UDPv4
-          ExecStart=/bin/bash -c 'PREV_DEVICES=""; while true; do \
-            DEVICES=$(find /dev/input/ -name "event*" | sort | paste -sd,); \
-            if [ "$DEVICES" != "$PREV_DEVICES" ]; then \
-              [ ! -z "$PREV_DEVICES" ] && /usr/bin/docker stop {{ joystick_service_name }} 2>/dev/null || true; \
-              PREV_DEVICES="$DEVICES"; \
-              DEVICE_ARGS=$(echo "$DEVICES" | tr "," "\n" | xargs -I{} echo --device {}); \
-              /usr/bin/docker run --pull=always \
+    - name: Require Docker access for user services
+      ansible.builtin.assert:
+        that: user_docker_access.rc == 0
+        fail_msg: >-
+          User services of {{ robot_user }} cannot reach Docker. If the user was just added
+          to the docker group, reboot the robot and run this playbook again.
+
+    # The system units have the same container names, so they must be gone before the user units start.
+    - name: Find system services from earlier deployments
+      ansible.builtin.stat:
+        path: "/etc/systemd/system/{{ item }}.service"
+      loop:
+        - "{{ docker_prune_service_name }}"
+        - "{{ joystick_service_name }}"
+        - "{{ control_service_name }}"
+      register: system_service_files
+
+    - name: Stop and disable the system services
+      ansible.builtin.systemd_service:
+        name: "{{ item.item }}.service"
+        state: stopped
+        enabled: false
+      loop: "{{ system_service_files.results | selectattr('stat.exists') }}"
+      loop_control:
+        label: "{{ item.item }}"
+
+    - name: Remove the system service files and their drop-ins
+      ansible.builtin.file:
+        path: "/etc/systemd/system/{{ item[0] }}.service{{ item[1] }}"
+        state: absent
+      loop: >-
+        {{ [docker_prune_service_name, joystick_service_name, control_service_name]
+           | product(['', '.d']) }}
+      register: system_service_removal
+
+    - name: Reload the system service manager
+      ansible.builtin.systemd_service:
+        daemon_reload: true
+      when: system_service_removal.changed
+
+    - name: Install the user services
+      become: true
+      become_user: "{{ robot_user }}"
+      environment:
+        XDG_RUNTIME_DIR: "/run/user/{{ robot_user_uid }}"
+      block:
+        - name: Create the user unit directory
+          ansible.builtin.file:
+            path: "{{ robot_user_unit_dir }}"
+            state: directory
+            mode: "0755"
+
+        - name: Create Dr.QP control user service
+          register: control_service_file
+          ansible.builtin.copy:
+            mode: "0644"
+            dest: "{{ robot_user_unit_dir }}/{{ control_service_name }}.service"
+            content: |
+              [Unit]
+              Description=Dr.QP control service
+              StartLimitIntervalSec=0
+
+              [Service]
+              Restart=always
+              RestartSec=5
+              TimeoutStartSec=120
+              ExecStartPre=/bin/bash -c 'until /usr/bin/docker info >/dev/null 2>&1; do sleep 2; done'
+              # Force network mode for DDS network https://robotics.stackexchange.com/a/114955/38643
+              # Environment=FASTDDS_BUILTIN_TRANSPORTS=UDPv4
+              ExecStart=/bin/bash -c '/usr/bin/docker run --pull=always \
                 --network host \
                 --ipc host \
                 --pid host \
                 --user {{ container_user }} \
-                --group-add {{ input_group }} \
+                --group-add {{ dialout_group }} \
                 --log-opt max-size=10m \
                 --log-opt max-file=3 \
-                $DEVICE_ARGS \
+                $(find /dev/ -name "ttySC*" | xargs -I{} echo --device {}) \
                 --rm \
-                --name {{ joystick_service_name }} \
-                {{ container_image }} ros2 run drqp_joy game_controller_node & \
-            fi; \
-            sleep 2; \
-          done'
-          ExecStop=/usr/bin/docker stop {{ joystick_service_name }}
+                --name {{ control_service_name }} \
+                 {{ container_image }}'
+              ExecStop=/usr/bin/docker stop {{ control_service_name }}
 
-          [Install]
-          WantedBy=multi-user.target
+              [Install]
+              WantedBy=default.target
 
-    - name: Enable and start joystick service {{ joystick_service_name }}
-      ansible.builtin.systemd_service:
-        daemon_reload: "{{ joystick_service_file.changed }}"
-        name: "{{ joystick_service_name }}"
-        enabled: true
-        state: "{{ 'restarted' if joystick_service_file.changed else 'started' }}"
+        - name: Enable and start autorun service {{ control_service_name }}
+          ansible.builtin.systemd_service:
+            scope: user
+            daemon_reload: "{{ control_service_file.changed }}"
+            name: "{{ control_service_name }}"
+            enabled: true
+            state: "{{ 'restarted' if control_service_file.changed else 'started' }}"
 
-    - name: Create Dr.QP Docker prune systemd service
-      register: docker_prune_service_file
-      ansible.builtin.copy:
-        mode: "0644"
-        dest: "/etc/systemd/system/{{ docker_prune_service_name }}.service"
-        content: |
-          [Unit]
-          Description=Prune unused Docker resources after Dr.QP services start
-          After=docker.service {{ control_service_name }}.service {{ joystick_service_name }}.service
-          Requires=docker.service {{ control_service_name }}.service {{ joystick_service_name }}.service
+        - name: Create Dr.QP joystick user service
+          register: joystick_service_file
+          ansible.builtin.copy:
+            mode: "0644"
+            dest: "{{ robot_user_unit_dir }}/{{ joystick_service_name }}.service"
+            content: |
+              [Unit]
+              Description=Dr.QP joystick service
+              StartLimitIntervalSec=0
 
-          [Service]
-          Type=oneshot
-          ExecStartPre=/bin/bash -lc 'for service in {{ control_service_name }} {{ joystick_service_name }}; do \
-            for attempt in $(seq 1 15); do \
-              /usr/bin/systemctl is-active --quiet "$service" && break; \
-              [ "$attempt" -eq 15 ] && exit 1; \
-              sleep 2; \
-            done; \
-          done'
-          ExecStart=/usr/bin/docker system prune -a -f
+              [Service]
+              Restart=always
+              RestartSec=5
+              TimeoutStartSec=120
+              ExecStartPre=/bin/bash -c 'until /usr/bin/docker info >/dev/null 2>&1; do sleep 2; done'
+              # Force network mode for DDS network https://robotics.stackexchange.com/a/114955/38643
+              # Environment=FASTDDS_BUILTIN_TRANSPORTS=UDPv4
+              ExecStart=/bin/bash -c 'PREV_DEVICES=""; while true; do \
+                DEVICES=$(find /dev/input/ -name "event*" | sort | paste -sd,); \
+                if [ "$DEVICES" != "$PREV_DEVICES" ]; then \
+                  [ ! -z "$PREV_DEVICES" ] && /usr/bin/docker stop {{ joystick_service_name }} 2>/dev/null || true; \
+                  PREV_DEVICES="$DEVICES"; \
+                  DEVICE_ARGS=$(echo "$DEVICES" | tr "," "\n" | xargs -I{} echo --device {}); \
+                  /usr/bin/docker run --pull=always \
+                    --network host \
+                    --ipc host \
+                    --pid host \
+                    --user {{ container_user }} \
+                    --group-add {{ input_group }} \
+                    --log-opt max-size=10m \
+                    --log-opt max-file=3 \
+                    $DEVICE_ARGS \
+                    --rm \
+                    --name {{ joystick_service_name }} \
+                    {{ container_image }} ros2 run drqp_joy game_controller_node & \
+                fi; \
+                sleep 2; \
+              done'
+              ExecStop=/usr/bin/docker stop {{ joystick_service_name }}
 
-          [Install]
-          WantedBy=multi-user.target
+              [Install]
+              WantedBy=default.target
 
-    - name: Enable and start Docker prune service {{ docker_prune_service_name }}
-      ansible.builtin.systemd_service:
-        daemon_reload: "{{ control_service_file.changed or joystick_service_file.changed or docker_prune_service_file.changed }}"
-        name: "{{ docker_prune_service_name }}"
-        enabled: true
-        state: "{{ 'restarted' if control_service_file.changed or joystick_service_file.changed or docker_prune_service_file.changed else omit }}"
+        - name: Enable and start joystick service {{ joystick_service_name }}
+          ansible.builtin.systemd_service:
+            scope: user
+            daemon_reload: "{{ joystick_service_file.changed }}"
+            name: "{{ joystick_service_name }}"
+            enabled: true
+            state: "{{ 'restarted' if joystick_service_file.changed else 'started' }}"
+
+        - name: Create Dr.QP Docker prune user service
+          register: docker_prune_service_file
+          ansible.builtin.copy:
+            mode: "0644"
+            dest: "{{ robot_user_unit_dir }}/{{ docker_prune_service_name }}.service"
+            content: |
+              [Unit]
+              Description=Prune unused Docker resources after Dr.QP services start
+              After={{ control_service_name }}.service {{ joystick_service_name }}.service
+              Requires={{ control_service_name }}.service {{ joystick_service_name }}.service
+
+              [Service]
+              Type=oneshot
+              ExecStartPre=/bin/bash -lc 'for service in {{ control_service_name }} {{ joystick_service_name }}; do \
+                for attempt in $(seq 1 15); do \
+                  /usr/bin/systemctl --user is-active --quiet "$service" && break; \
+                  [ "$attempt" -eq 15 ] && exit 1; \
+                  sleep 2; \
+                done; \
+              done'
+              ExecStart=/usr/bin/docker system prune -a -f
+
+              [Install]
+              WantedBy=default.target
+
+        - name: Enable and start Docker prune service {{ docker_prune_service_name }}
+          ansible.builtin.systemd_service:
+            scope: user
+            daemon_reload: "{{ control_service_file.changed or joystick_service_file.changed or docker_prune_service_file.changed }}"
+            name: "{{ docker_prune_service_name }}"
+            enabled: true
+            state: "{{ 'restarted' if control_service_file.changed or joystick_service_file.changed or docker_prune_service_file.changed else omit }}"

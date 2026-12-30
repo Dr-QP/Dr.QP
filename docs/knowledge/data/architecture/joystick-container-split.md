@@ -12,8 +12,8 @@ sources:
 
 ## Decision
 
-On the Pi, `100_startup_service.yml` installs two systemd services that run the
-same deploy image:
+On the Pi, `100_startup_service.yml` installs two systemd [user
+services](robot-user-services.md) that run the same deploy image:
 
 - **`drqp-control-service`** runs the default bringup. It gets every
   `/dev/ttySC*` device and the dialout group.

@@ -35,3 +35,5 @@ ansible-playbook playbooks/100_startup_service.yml
 ```
 
 This also installs a post-start cleanup unit that prunes unused Docker resources, including images, stopped containers, unused networks, and build cache, after the robot services are up.
+
+The services are systemd user services, so the robot user controls them without `sudo`. See [Robot Startup Service](ansible.md#robot-startup-service) for the commands.

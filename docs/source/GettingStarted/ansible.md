@@ -235,7 +235,7 @@ This playbook:
 
 ### Robot Startup Service
 
-The project includes a playbook to set up a systemd service that runs ROS nodes in Docker containers:
+The project includes a playbook to set up systemd user services that run ROS nodes in Docker containers:
 
 ```bash
 ansible-playbook -i inventories/real-robots.yml playbooks/100_startup_service.yml
@@ -244,11 +244,24 @@ ansible-playbook -i inventories/real-robots.yml playbooks/100_startup_service.ym
 This playbook:
 
 - Pulls the latest Docker image from GitHub Container Registry
-- Creates two systemd services:
+- Enables lingering for the robot user, so its services start at boot without a login
+- Removes the system services that earlier versions of this playbook installed
+- Creates two systemd user services:
   - `drqp-control-service`: Runs the main control nodes
   - `drqp-joystick-service`: Runs the joystick node with hot-plugging support
 - Creates a post-start cleanup service:
   - `drqp-docker-prune-service`: Waits until the startup services are active and then runs `docker system prune -a -f` once to reclaim disk space by pruning unused Docker images, stopped containers, unused networks, and build cache
+
+The services belong to the robot user (`ansible_user`), who controls them on the robot without `sudo`:
+
+```bash
+systemctl --user status drqp-control-service
+systemctl --user stop drqp-control-service drqp-joystick-service
+systemctl --user start drqp-control-service drqp-joystick-service
+journalctl --user -u drqp-control-service -f
+```
+
+A stopped service starts again at the next boot, or when the playbook runs again. Use `systemctl --user disable --now <service>` to keep it off across reboots. Stopping the container with `docker stop` is not enough, because systemd starts it again.
 
 ### SSH Agent Authentication
 
