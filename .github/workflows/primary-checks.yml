@@ -9,7 +9,7 @@ on:
   pull_request:
   workflow_dispatch:
 
-# main queues instead of cancelling, so edge keeps advancing; see spec/image-pinning.
+# main queues instead of cancelling, so edge keeps advancing.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref || github.run_id }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}

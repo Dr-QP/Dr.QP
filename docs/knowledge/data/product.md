@@ -1,6 +1,6 @@
 ---
 type: tracker
-description: What the product is, who it is for, and the decisions every plan and spec derives from.
+description: What the product is, who it is for, and the decisions every plan and ADR derives from.
 stage: living
 sources:
 - id: readme
@@ -127,7 +127,7 @@ subscriber.
 
 ## Authoring rules
 
-- **Code anchors:** verify every file path, line, parameter name, and default
+- **Code anchors:** verify every file path, symbol, parameter name, and default
   value against the current checkout. Never cite them from memory or from
   narrative docs, which drift over time.
 - **Plans that add nodes or topics:** state the CPU and memory budget, where the

@@ -1,5 +1,7 @@
 ---
 type: bug
+stage: pending
+severity: low
 description: The brain publishes its locomotion_clamping_persistent diagnostic on /robot_event, where drqp_robot_state rejects it as an invalid transition and logs an error.
 sources:
 - id: brain
@@ -38,7 +40,7 @@ diagnostic events for observers. The Gazebo test support and
 `RobotStateMachine` has no such event, and the node sends every string to
 `send()`.
 
-## Fix
+## Potential solution
 
 Not decided. The options:
 
@@ -50,15 +52,13 @@ Not decided. The options:
 
 ## Key references
 
-Verified anchor points (line numbers as of 2026-09-26):
-
-- `packages/runtime/drqp_brain/drqp_brain/brain_node.py:647` — diagnostic
-  published on `/robot_event`
-- `packages/runtime/drqp_brain/drqp_brain/locomotion_kinematics.py:41` —
-  `CLAMPING_EVENT_TICKS = 8`
-- `packages/runtime/drqp_brain/drqp_brain/robot_state/robot_state_node.py:68` —
-  rejected event logged as error
-- `packages/simulation/drqp_gazebo/test/robot_control_test_support.py:344` —
-  test consumer
-- `packages/runtime/drqp_brain/test/test_brain_moveit_ik.py:204` — unit-test
-  consumer
+- `packages/runtime/drqp_brain/drqp_brain/brain_node.py@HexapodBrain._update_clamping_status`
+  — diagnostic published on `/robot_event`
+- `packages/runtime/drqp_brain/drqp_brain/locomotion_kinematics.py@CLAMPING_EVENT_TICKS`
+  — 8 ticks
+- `packages/runtime/drqp_brain/drqp_brain/robot_state/robot_state_node.py@RobotStateNode.process_event`
+  — rejected event logged as error
+- `packages/simulation/drqp_gazebo/test/robot_control_test_support.py@GazeboRobotControlBase._robot_event_callback`
+  — test consumer
+- `packages/runtime/drqp_brain/test/test_brain_moveit_ik.py@test_persistent_analytic_clamping_emits_robot_event`
+  — unit-test consumer

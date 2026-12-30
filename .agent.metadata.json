@@ -27,8 +27,9 @@
       "docs/knowledge/CLAUDE.md",
       "docs/knowledge/README.md",
       "docs/knowledge/SCHEMA.md",
-      "docs/knowledge/STRUCTURE.md",
-      "docs/knowledge/tests/test_plan_checkboxes.py"
+      "docs/knowledge/schema/",
+      "docs/knowledge/.gitignore",
+      "docs/knowledge/.markdownlint.yml"
     ],
     "last_synced_at": "2026-10-21T01:22:54Z"
   }

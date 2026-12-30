@@ -1,5 +1,7 @@
 ---
 type: bug
+stage: pending
+severity: low
 description: drqp_joystick_translator sometimes dies from SIGINT (exit code -2) when a launch test tears down, failing the move_group smoke test's clean-exit check.
 sources:
 - id: test
@@ -48,13 +50,14 @@ Not confirmed. What is known:
   uncaught.
 - `bringup.launch.py` has started the translator by default since
   `load_joystick_translator` was added with default `true` ([Bug: deployed robot
-  has no joystick translator](deployed-robot-has-no-joystick-translator.md)). So
-  every launch test that includes bringup now runs it.
+  has no joystick
+  translator](../archive/next-release/bugs/deployed-robot-has-no-joystick-translator.md)).
+  So every launch test that includes bringup now runs it.
 - `assert_processes_exited_cleanly` ignores Python nodes that are known to die
   in rclpy teardown (`drqp_brain`, `drqp_robot_state`) through
   `DEFAULT_SHUTDOWN_KILLED_PROCESSES`. The translator is not on that list.
 
-## Fix
+## Potential solution
 
 Unfixed. The options, in order of preference:
 
@@ -71,19 +74,9 @@ Unfixed. The options, in order of preference:
 
 ## Key references
 
-Verified anchor points (line numbers as of 2026-10-13):
-
-- `packages/runtime/drqp_brain/drqp_brain/joystick_translator_node.py:268` —
-  `main()`
-- `packages/runtime/drqp_brain/drqp_brain/joystick_translator_node.py:278` —
-  `except (KeyboardInterrupt, ExternalShutdownException)` covers spin only
-- `packages/runtime/drqp_brain/drqp_brain/joystick_translator_node.py:280` —
-  `finally` teardown, not guarded
-- `packages/runtime/drqp_moveit/test/test_move_group_launch_smoke.py:74` —
-  `test_launch_reaches_ready_state`
-- `packages/runtime/drqp_moveit/test/test_move_group_launch_smoke.py:80` —
-  `assert_processes_exited_cleanly(proc_info)`
-- `packages/runtime/drqp_launch_testing/drqp_launch_testing/process_exit_codes.py:62`
-  — `DEFAULT_SHUTDOWN_KILLED_PROCESSES`
-- `packages/runtime/drqp_brain/launch/bringup.launch.py:129` — translator
-  `Node`, gated on `load_joystick_translator`
+- `packages/runtime/drqp_brain/drqp_brain/joystick_translator_node.py@main` —
+  its `except` covers the spin only, and its `finally` teardown is not guarded
+- `packages/runtime/drqp_moveit/test/test_move_group_launch_smoke.py@test_launch_reaches_ready_state`
+- `packages/runtime/drqp_launch_testing/drqp_launch_testing/process_exit_codes.py@DEFAULT_SHUTDOWN_KILLED_PROCESSES`
+- `packages/runtime/drqp_brain/launch/bringup.launch.py › "load_joystick_translator"`
+  — gates the translator node

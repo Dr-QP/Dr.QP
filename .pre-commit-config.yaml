@@ -2,6 +2,10 @@
 # `language: system` hooks use the tools in mise.toml, which CI and the Dev Container install.
 exclude: '(^packages/vendor/|.*/test_data/.*|^packages/runtime/drqp_rapidjson/include/.*|^hardware/overalays/.*)'
 
+default_install_hook_types: [pre-commit, commit-msg]
+# Hooks without `stages` stay out of the commit-msg stage.
+default_stages: [pre-commit]
+
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
@@ -49,6 +53,17 @@ repos:
     rev: v1.7.12
     hooks:
       - id: actionlint
+
+  # The knowledge graph checks: docs/knowledge/schema/. They need `uv` on PATH, from mise.toml.
+  # The shared Renovate preset moves this pin along the main branch of agent-devcontainer.
+  - repo: https://github.com/plume-works/agent-devcontainer
+    rev: fedd42e581fc66905c6bb0bf6c965080c3e1803d
+    hooks:
+      - id: completion-evidence
+      - id: ship-records
+      - id: banned-frontmatter-keys
+      - id: check-anchors
+      - id: shared-ranks
 
   - repo: local
     hooks:
@@ -108,16 +123,6 @@ repos:
         language: system
         files: '\.claude/skills/.*/SKILL\.md$'
         pass_filenames: true
-
-      # `uv run` because the gate must read the working-tree plans being
-      # committed. It audits the whole plans directory rather than the staged
-      # subset, so it takes no filenames.
-      - id: plan-checkboxes
-        name: plan-checkboxes
-        entry: uv run pytest docs/knowledge/tests
-        language: system
-        files: '^docs/knowledge/data/plans/.*\.md$'
-        pass_filenames: false
 
       # Mirrors the Knowledge base validation workflow. Hooks read the whole graph
       # from the repo root, so they take no filenames and trigger on any

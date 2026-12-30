@@ -1,0 +1,81 @@
+$schema: https://document-schema.org/draft/2026-06/schema
+description: >-
+  An as-built record (data/as-built/<slug>.md). The definition is
+  docs/knowledge/schema/as-built.md.
+maxDepth: 2
+sections:
+  - header: { pattern: '.+ as built$' }
+    description: 'the H1 is `<system> as built`'
+    minContains: 1
+    maxContains: 1
+    sections:
+      - header: { const: Parts }
+        minContains: 0
+        maxContains: 1
+        description: &order-hint 'an as-built record permits only the optional Parts, State outside the repository, Constraints, Failure effects, and Decisions sections, in that order'
+      - header: { const: State outside the repository }
+        minContains: 0
+        maxContains: 1
+        description: *order-hint
+      - header: { const: Constraints }
+        minContains: 0
+        maxContains: 1
+        description: *order-hint
+      - header: { const: Failure effects }
+        minContains: 0
+        maxContains: 1
+        description: *order-hint
+      - header: { const: Decisions }
+        minContains: 0
+        maxContains: 1
+        description: *order-hint
+    additionalSections: false
+additionalSections: false
+frontmatter:
+  type: object
+  required: [type, description]
+  not:
+    required: [stage]
+    description: 'an as-built record carries no stage'
+  properties:
+    type: { const: as-built }
+    description:
+      type: string
+      description: one sentence summarizing this document
+    resource:
+      type: string
+      description: canonical URI of the underlying asset this document describes
+    tags: { type: array, items: { type: string } }
+    stale_after:
+      type: string
+      format: date
+      description: the day this content goes stale; set it on anything that rots
+    sources:
+      type: array
+      description: the materials this document derives from; cite per claim with a footnote keyed to an entry id
+      items:
+        type: object
+        required: [resource]
+        properties:
+          id:
+            {
+              type: string,
+              description: footnote label used to attribute a claim in the body,
+            }
+          resource:
+            {
+              type: string,
+              description: a URL,
+              a repo path,
+              or a scope descriptor,
+            }
+          title: { type: string }
+          author: { type: string, description: actor }
+          usage_count: { type: integer }
+          last_modified: { type: string, format: date }
+    usage_window:
+      type: object
+      description: the date range every usage_count is measured over
+      properties:
+        from: { type: string, format: date }
+        to: { type: string, format: date }
