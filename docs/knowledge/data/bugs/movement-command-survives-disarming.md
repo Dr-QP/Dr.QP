@@ -2,6 +2,7 @@
 type: bug
 stage: pending
 severity: high
+rank: 175
 description: Disarming stops the walking loop but keeps the last movement command, so a robot that is armed again can start to walk without a new command.
 sources:
 - id: brain

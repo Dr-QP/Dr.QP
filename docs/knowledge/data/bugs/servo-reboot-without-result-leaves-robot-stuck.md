@@ -2,6 +2,7 @@
 type: bug
 stage: pending
 severity: high
+rank: 150
 description: When the reboot trajectory is not accepted or never returns a result, the robot stays in servos_rebooting, refuses every operator event, and can keep its servos powered.
 sources:
 - id: brain
