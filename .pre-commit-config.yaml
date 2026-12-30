@@ -57,7 +57,7 @@ repos:
   # The knowledge graph checks: docs/knowledge/schema/. They need `uv` on PATH, from mise.toml.
   # The shared Renovate preset moves this pin along the main branch of agent-devcontainer.
   - repo: https://github.com/plume-works/agent-devcontainer
-    rev: 108bbe38e5fceae2e99009e8ae367d580bc1922b
+    rev: d44bd30b90b802a3f428828c19d9761df40d027d
     hooks:
       - id: completion-evidence
       - id: ship-records
@@ -90,7 +90,7 @@ repos:
       # Bun cannot load Renovate's re2 addon, so Renovate uses native RegExp.
       - id: renovate-config-validator
         name: renovate-config-validator
-        entry: env RENOVATE_X_IGNORE_RE2=true bunx --package renovate@45.55.1 renovate-config-validator --no-global --strict
+        entry: env RENOVATE_X_IGNORE_RE2=true bunx --package renovate@45.56.1 renovate-config-validator --no-global --strict
         language: system
         files: '^\.github/renovate\.json$'
 

@@ -53,66 +53,66 @@ url = "https://github.com/oven-sh/bun/releases/download/bun-v1.5.0/bun-darwin-x6
 url_api = "https://api.github.com/repos/oven-sh/bun/releases/assets/900961075"
 
 [[tools."github:iwe-org/iwe"]]
-version = "0.41.0"
+version = "0.41.1"
 backend = "github:iwe-org/iwe"
-specifiers = ["0.41.0"]
+specifiers = ["0.41.1"]
 
 [tools."github:iwe-org/iwe".options]
 version_prefix = "iwe-v"
 
 [tools."github:iwe-org/iwe"."platforms.linux-arm64"]
-checksum = "sha256:3635045dbcec808fcab743926f902231ada20911307ebbc48346a60c7f0e6543"
+checksum = "sha256:3fa49a201b0fe3cfe977c05c6178bfb6e1dbfdef5d9d7f9e178fc1cb998ab379"
 checksum_source = "mise-versions"
-url = "https://github.com/iwe-org/iwe/releases/download/iwe-v0.41.0/iwe-v0.41.0-aarch64-unknown-linux-gnu.tar.gz"
-url_api = "https://api.github.com/repos/iwe-org/iwe/releases/assets/934910437"
+url = "https://github.com/iwe-org/iwe/releases/download/iwe-v0.41.1/iwe-v0.41.1-aarch64-unknown-linux-gnu.tar.gz"
+url_api = "https://api.github.com/repos/iwe-org/iwe/releases/assets/952783394"
 
 [tools."github:iwe-org/iwe"."platforms.linux-arm64-musl"]
-checksum = "sha256:772884a4fc6aea4748db86c739407cf612c59855a68c114e3007ce162f4e5df5"
+checksum = "sha256:1ea1da7c840b6eb0135b213326cdf31f492fc723105f6ce348cae65160592aeb"
 checksum_source = "mise-versions"
-url = "https://github.com/iwe-org/iwe/releases/download/iwe-v0.41.0/iwe-v0.41.0-aarch64-unknown-linux-musl.tar.gz"
-url_api = "https://api.github.com/repos/iwe-org/iwe/releases/assets/934909057"
+url = "https://github.com/iwe-org/iwe/releases/download/iwe-v0.41.1/iwe-v0.41.1-aarch64-unknown-linux-musl.tar.gz"
+url_api = "https://api.github.com/repos/iwe-org/iwe/releases/assets/952778135"
 
 [tools."github:iwe-org/iwe"."platforms.linux-x64"]
-checksum = "sha256:b90ffebac59554ea4912e9ec3c6b622a934d3c70905cb04c01853046a55c16d6"
+checksum = "sha256:4e295bcca3e4b15863d5cc4a11bf03b1ed06ee4fc8f430e809760aa8393b1f0d"
 checksum_source = "mise-versions"
-url = "https://github.com/iwe-org/iwe/releases/download/iwe-v0.41.0/iwe-v0.41.0-x86_64-unknown-linux-gnu.tar.gz"
-url_api = "https://api.github.com/repos/iwe-org/iwe/releases/assets/934914702"
+url = "https://github.com/iwe-org/iwe/releases/download/iwe-v0.41.1/iwe-v0.41.1-x86_64-unknown-linux-gnu.tar.gz"
+url_api = "https://api.github.com/repos/iwe-org/iwe/releases/assets/952776197"
 
 [tools."github:iwe-org/iwe"."platforms.linux-x64-baseline"]
-checksum = "sha256:b90ffebac59554ea4912e9ec3c6b622a934d3c70905cb04c01853046a55c16d6"
+checksum = "sha256:4e295bcca3e4b15863d5cc4a11bf03b1ed06ee4fc8f430e809760aa8393b1f0d"
 checksum_source = "mise-versions"
-url = "https://github.com/iwe-org/iwe/releases/download/iwe-v0.41.0/iwe-v0.41.0-x86_64-unknown-linux-gnu.tar.gz"
-url_api = "https://api.github.com/repos/iwe-org/iwe/releases/assets/934914702"
+url = "https://github.com/iwe-org/iwe/releases/download/iwe-v0.41.1/iwe-v0.41.1-x86_64-unknown-linux-gnu.tar.gz"
+url_api = "https://api.github.com/repos/iwe-org/iwe/releases/assets/952776197"
 
 [tools."github:iwe-org/iwe"."platforms.linux-x64-musl"]
-checksum = "sha256:1ff3729d2f294b20f83cf85581ba4c0743d4688f62745c6d80ba2c696d8d1fa3"
+checksum = "sha256:40d0f1943dee767183017c3b64912dba965d1a12dc0e4c2f8df199ea28d912e5"
 checksum_source = "mise-versions"
-url = "https://github.com/iwe-org/iwe/releases/download/iwe-v0.41.0/iwe-v0.41.0-x86_64-unknown-linux-musl.tar.gz"
-url_api = "https://api.github.com/repos/iwe-org/iwe/releases/assets/934909123"
+url = "https://github.com/iwe-org/iwe/releases/download/iwe-v0.41.1/iwe-v0.41.1-x86_64-unknown-linux-musl.tar.gz"
+url_api = "https://api.github.com/repos/iwe-org/iwe/releases/assets/952778694"
 
 [tools."github:iwe-org/iwe"."platforms.linux-x64-musl-baseline"]
-checksum = "sha256:1ff3729d2f294b20f83cf85581ba4c0743d4688f62745c6d80ba2c696d8d1fa3"
+checksum = "sha256:40d0f1943dee767183017c3b64912dba965d1a12dc0e4c2f8df199ea28d912e5"
 checksum_source = "mise-versions"
-url = "https://github.com/iwe-org/iwe/releases/download/iwe-v0.41.0/iwe-v0.41.0-x86_64-unknown-linux-musl.tar.gz"
-url_api = "https://api.github.com/repos/iwe-org/iwe/releases/assets/934909123"
+url = "https://github.com/iwe-org/iwe/releases/download/iwe-v0.41.1/iwe-v0.41.1-x86_64-unknown-linux-musl.tar.gz"
+url_api = "https://api.github.com/repos/iwe-org/iwe/releases/assets/952778694"
 
 [tools."github:iwe-org/iwe"."platforms.macos-arm64"]
-checksum = "sha256:c629534f642f91c812524c8c4fbaac49ffcc7cf5027ce4411ef9192e12b3aa43"
+checksum = "sha256:e1aba13bbef650bfe8d69c1d23970fb956e4781c92cce603381415b4734789b5"
 checksum_source = "mise-versions"
-url = "https://github.com/iwe-org/iwe/releases/download/iwe-v0.41.0/iwe-v0.41.0-aarch64-apple-darwin.tar.gz"
-url_api = "https://api.github.com/repos/iwe-org/iwe/releases/assets/934916446"
+url = "https://github.com/iwe-org/iwe/releases/download/iwe-v0.41.1/iwe-v0.41.1-aarch64-apple-darwin.tar.gz"
+url_api = "https://api.github.com/repos/iwe-org/iwe/releases/assets/952776080"
 
 [tools."github:iwe-org/iwe"."platforms.macos-x64"]
-checksum = "sha256:1091e903187d5662b08d5b0c70af67bf97f692c72b2b41c01fe34251c90a58c5"
+checksum = "sha256:d063652750852e7565a29a8dc5d7f2339dfad7808bae0786fbdd838071aa327c"
 checksum_source = "mise-versions"
-url = "https://github.com/iwe-org/iwe/releases/download/iwe-v0.41.0/iwe-v0.41.0-x86_64-apple-darwin.tar.gz"
-url_api = "https://api.github.com/repos/iwe-org/iwe/releases/assets/934917334"
+url = "https://github.com/iwe-org/iwe/releases/download/iwe-v0.41.1/iwe-v0.41.1-x86_64-apple-darwin.tar.gz"
+url_api = "https://api.github.com/repos/iwe-org/iwe/releases/assets/952779920"
 
 [tools."github:iwe-org/iwe"."platforms.macos-x64-baseline"]
-checksum = "sha256:1091e903187d5662b08d5b0c70af67bf97f692c72b2b41c01fe34251c90a58c5"
+checksum = "sha256:d063652750852e7565a29a8dc5d7f2339dfad7808bae0786fbdd838071aa327c"
 checksum_source = "mise-versions"
-url = "https://github.com/iwe-org/iwe/releases/download/iwe-v0.41.0/iwe-v0.41.0-x86_64-apple-darwin.tar.gz"
-url_api = "https://api.github.com/repos/iwe-org/iwe/releases/assets/934917334"
+url = "https://github.com/iwe-org/iwe/releases/download/iwe-v0.41.1/iwe-v0.41.1-x86_64-apple-darwin.tar.gz"
+url_api = "https://api.github.com/repos/iwe-org/iwe/releases/assets/952779920"
 
 [[tools.gitleaks]]
 version = "8.30.1"
