@@ -933,6 +933,7 @@ dev = [
     { name = "ansible-lint" },
     { name = "drqp-robot-mcp" },
     { name = "esbonio" },
+    { name = "jupytext" },
     { name = "pre-commit" },
     { name = "pydantic" },
     { name = "pygame" },
@@ -983,6 +984,10 @@ notebooks = [
     { name = "scipy" },
     { name = "typeguard" },
 ]
+notebooks-format = [
+    { name = "jupytext" },
+    { name = "ruff" },
+]
 
 [package.metadata]
 
@@ -1002,6 +1007,7 @@ dev = [
     { name = "ansible-lint", specifier = ">=25.2.1" },
     { name = "drqp-robot-mcp", editable = "packages/simulation/drqp_robot_mcp" },
     { name = "esbonio", specifier = ">=0.16" },
+    { name = "jupytext", specifier = "==1.19.8" },
     { name = "pre-commit", specifier = ">=4.2.0" },
     { name = "pydantic", specifier = ">=2.0" },
     { name = "pygame", specifier = ">=2.5" },
@@ -1051,6 +1057,10 @@ notebooks = [
     { name = "ruff", specifier = ">=0.11.5" },
     { name = "scipy", specifier = ">=1.15.2" },
     { name = "typeguard", specifier = ">=4.1.5" },
+]
+notebooks-format = [
+    { name = "jupytext", specifier = "==1.19.8" },
+    { name = "ruff", specifier = ">=0.11.5" },
 ]
 
 [[package]]
