@@ -68,3 +68,4 @@ Gazebo runs the same brain and controllers in place of the hardware layers.
   mode](../adr/0001-effort-interface-carries-the-servo-power-mode.md)
 - [Gait phase advances by wall
   time](../adr/0002-gait-phase-advances-by-wall-time.md)
+- [Balance mode does not walk](../adr/0005-balance-mode-does-not-walk.md)

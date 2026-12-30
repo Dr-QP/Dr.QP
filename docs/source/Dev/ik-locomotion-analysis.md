@@ -244,11 +244,10 @@ OpenSHC, Free Gait descendants, and every modern quadruped controller steer this
 _Files: `drqp_brain/balance_controller.py`, `drqp_brain/brain_node.py`_
 
 The current design: recover body orientation from the Gazebo IMU through the fixed mount
-rotation, capture a target tilt when balance mode engages, apply a clipped proportional
-roll/pitch correction as an extra body rotation, and scale the stride down when the correction
-saturates. The mount-frame handling is correct and well-documented, the target-capture semantics
-are sensible, and the stride-backoff coupling is a genuinely good idea (graceful degradation
-instead of repeated IK failure). See also the
+rotation, capture a target tilt when balance mode engages, and apply a clipped proportional
+roll/pitch correction as an extra body rotation. The robot stands still while balance mode is on,
+and the correction is scaled down until every foot target is reachable. The mount-frame handling
+is correct and well-documented, and the target-capture semantics are sensible. See also the
 [IMU body balancing notebook](../notebooks/4_imu_body_balancing.md).
 
 - {bdg-warning}`F18` **Proportional only.** Gain 2.0 with a 0.15 rad clamp, and a first-order
@@ -261,10 +260,8 @@ instead of repeated IK failure). See also the
   per-leg height adaptation, which requires contact information. The current controller is a
   posture controller, not a balance controller — worth naming as such in code/docs so its scope
   stays honest.
-- {bdg-secondary}`F20` **Comment/behavior mismatch in the backoff ramp.** With `floor = 0.3`,
-  `1 − (saturation − 1)` reaches the floor at saturation 1.7×, not the "double the clamp" the
-  comment promises. Trivial, but this is exactly the kind of constant someone will tune later by
-  reading the comment.
+- {bdg-success}`F20` **Comment/behavior mismatch in the backoff ramp.** The ramp shortened the
+  stride when the correction saturated. It was retired when balance mode became stationary.
 - {bdg-secondary}`F21` **Real-IMU orientation quality is unowned.** `imu_node` hands through
   backend orientation when present; when a backend provides only gyro+accel there is no fusion
   fallback. Adopting a complementary or Madgwick filter (or `imu_filter_madgwick`) as an
