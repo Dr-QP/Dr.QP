@@ -1,5 +1,7 @@
 ---
 type: bug
+stage: pending
+severity: medium
 description: drqp_imu sets covariance[0] = -1 on gyro and accelerometer, which sensor_msgs/Imu defines as "no estimate for this field", not "covariance unknown".
 sources:
 - id: imu
@@ -38,7 +40,7 @@ The orientation marker is correct. The node sets
 `orientation_covariance[0] = -1` only when the BNO055 returns no quaternion, and
 the brain relies on that to drop balance mode.
 
-## Fix
+## Potential solution
 
 Leave the gyro and accelerometer covariances at zeros, or fill in diagonal
 variances from the BNO055 datasheet. `test_imu_node.py` currently asserts the
@@ -47,15 +49,10 @@ non-negative whenever the field is populated.
 
 ## Key references
 
-Verified anchor points (line numbers as of 2026-09-26):
-
-- `packages/runtime/drqp_brain/drqp_brain/imu_node.py:194` — gyro covariance set
-  to −1
-- `packages/runtime/drqp_brain/drqp_brain/imu_node.py:202` — accelerometer
-  covariance set to −1
-- `packages/runtime/drqp_brain/drqp_brain/imu_node.py:182` — correct use for a
-  missing orientation
-- `packages/runtime/drqp_brain/test/test_imu_node.py:219` — test pins the gyro
-  value at −1
-- `packages/runtime/drqp_brain/drqp_brain/brain_node.py:404` — brain treats a
-  negative orientation covariance as unavailable
+- `packages/runtime/drqp_brain/drqp_brain/imu_node.py@ImuNode.publish_measurements`
+  — sets the gyro and accelerometer covariances to −1, and uses −1 correctly for
+  a missing orientation
+- `packages/runtime/drqp_brain/test/test_imu_node.py@test_publish_measurements_marks_orientation_unavailable_when_none`
+  — pins the gyro and accelerometer values at −1
+- `packages/runtime/drqp_brain/drqp_brain/brain_node.py@HexapodBrain.process_imu`
+  — treats a negative orientation covariance as unavailable

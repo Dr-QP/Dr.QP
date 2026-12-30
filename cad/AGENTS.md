@@ -1,7 +1,7 @@
 # CAD Guidelines
 
 All CAD in this repository is Python using build123d. Do not introduce CadQuery or other CAD
-libraries. [The decision record](../docs/knowledge/data/architecture/cad-as-code.md) gives the
+libraries. [The decision record](../docs/knowledge/data/adr/0003-cad-is-python-code-using-build123d.md) gives the
 reasons.
 
 The old Fusion design is a reference for dimensions. [The Fusion guide](../docs/source/Howto/fusion-mcp.md)
@@ -59,7 +59,7 @@ no window opens. On Ubuntu, the packages `libx11-6` and `libgl1` provide them.
 ## Connectors and Assemblies
 
 Parts are assembled in Onshape, which only receives exports.
-[The decision record](../docs/knowledge/data/architecture/onshape-assemblies.md) gives the reasons.
+[The decision record](../docs/knowledge/data/adr/0004-parts-are-assembled-in-onshape-through-exported-connectors.md) gives the reasons.
 [The Onshape guide](../docs/source/Howto/onshape.md) covers the account, API key, and agent tools.
 A connector is a named frame where another part attaches. Mates use connectors, so a part can change
 shape without breaking an assembly.

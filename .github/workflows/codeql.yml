@@ -55,7 +55,7 @@ jobs:
     # Consider using larger runners or machines with greater resources for possible analysis time improvements.
     runs-on: ubuntu-26.04
     container:
-      image: ghcr.io/dr-qp/lyrical-ros-desktop:edge@sha256:5979746bb85ada3180d321253a95cf14777f48c2c5e069cea3672098a65b8963
+      image: ghcr.io/dr-qp/lyrical-ros-desktop:edge@sha256:3887a8ab2a309993334f851678a210ccc6a0180784867fec3ed212839c2984cf
     permissions:
       # required for all workflows
       security-events: write

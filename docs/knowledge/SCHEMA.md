@@ -1,183 +1,63 @@
-# Frontmatter reference
+# Document types
 
-The human-readable companion to the machine schemas. Validation lives in
-`.iwe/schemas/*.yaml`, bound to key globs in `.iwe/config.toml` (`[schemas]`
-section) — bindings are by path, and **every** document under `data/` is bound.
-Run `iwe schema validate` before committing — exit 0 is the gate.
+This file and the documents in `schema/` are the only definition of the document
+types in `data/`. This file gives what goes where. Each document in `schema/`
+defines one type or one shared rule: what the type holds, the path, the
+frontmatter, the body, and the stages. No other file gives these again. A
+document, a skill, or an agent rulebook that needs a definition names the
+document, for example `docs/knowledge/schema/bugs.md`.
 
-The examples below describe one fictional product (Pomodux, a focus-timer app);
-the `*.example.md` docs demonstrate each shape in place.
+The schemas in `.iwe/schemas/*.yaml` enforce the shapes. The `[schemas]` section
+of `.iwe/config.toml` binds each schema to a path, and each document under
+`data/` outside `data/archive/` has a binding. `iwe schema validate` must exit 0
+before a commit.
+
+The examples in these documents describe one fictional product (Pomodux, a
+focus-timer app). The `*.example.md` documents show each shape in place.
 
 `data/` is a conformant [Open Knowledge
 Format](https://github.com/GoogleCloudPlatform/knowledge-catalog/blob/main/okf/SPEC.md)
-v0.2 bundle. That is why every document carries a `type` and why the reserved
-`data/index.md` has a shape of its own. The per-type blocks below show only the
-fields specific to that type; the shared families come next.
+v0.2 bundle. That is why each document has a `type`, and why `data/index.md` has
+a shape of its own.
 
-## Fields every type carries
+## What goes where
 
-OKF's optional families (SPEC §4.1, §5), declared on every schema and checked by
-`.iwe/schemas/okf.yaml`:
+Each kind of knowledge has one home, and no type repeats the content of a
+different type: a statement with two homes drifts in the one that nobody
+maintains.
 
-- `description` — one sentence. Every document has one; it is what an OKF
-  consumer and `data/index.md` show before opening the file.
-- `sources` — the materials a document derives from, each
-  `{ id, resource, title, author, usage_count, last_modified }` with `resource`
-  required. A `resource` may be a URL or a repo path, so a codebase map cites
-  the code it describes. Attribute individual claims with a markdown footnote
-  keyed to an entry's `id` (SPEC §5.1).
-- `verified` — `{ by, at }` or a list, recording who confirmed the content
-  against its sources. `by` is an actor (SPEC §7): `claude-code/<model>`,
-  `human:<handle>`, or `process:<id>`. Codebase maps use it for "this doc still
-  matches the code", which is what the old date-valued `verified` field meant.
-- `resource`, `tags`, `stale_after`, `usage_window` — optional. Set
-  `stale_after` on codebase maps, which go stale the moment the code moves.
+| Knowledge                                             | Home                                      | Writer                                      |
+| ----------------------------------------------------- | ----------------------------------------- | ------------------------------------------- |
+| How the product behaves                               | The code and its tests                    | The change that builds the behaviour        |
+| What the product is, its constraints, authoring rules | `data/product.md` (`schema/trackers.md`)  | `/agentdev-iwe:iwe-setup`                   |
+| A project term                                        | `data/glossary.md` (`schema/glossary.md`) | The change that settles the term            |
+| An idea that is not a commitment                      | `schema/someday-ideas.md`                 | `/agentdev-iwe:iwe-explore`                 |
+| Work that one session can complete                    | `schema/backlog-tasks.md`                 | `/agentdev-iwe:iwe-capture`                 |
+| A defect in shipped behaviour                         | `schema/bugs.md`                          | `/agentdev-iwe:iwe-capture`                 |
+| Committed work: its tasks, acceptance, and checks     | `schema/plans.md`                         | `/agentdev-iwe:iwe-plan`                    |
+| A design decision and its reason                      | `schema/adrs.md`                          | `/agentdev-iwe:iwe-plan`                    |
+| A measurement that does not yet settle a question     | `schema/findings.md`                      | The session that made the measurement       |
+| A procedure that a contributor repeats                | `schema/guides.md`                        | The session that found the procedure        |
+| A running system, and its state that no file gives    | `schema/as-built.md`                      | The change that alters the system           |
+| What one release changed                              | `schema/releases.md`                      | The release cut of `/agentdev-iwe:iwe-ship` |
+| Finished work                                         | `schema/archive.md`                       | The session that closes the work            |
 
-OKF's optional `generated` field and `data/log.md` file are not used: Git
-history records what changed, when, and by whom.
+The Home column names a document in `schema/`, or a file. In each path that
+these documents give, a `<slug>` is a short name in kebab case, and one document
+has one topic.
 
-### `stage` versus `status`
+Plans, bugs, ADRs, releases, and backlog tasks are work items. A work item has a
+`stage`. As-built records, findings, guides, and someday ideas are durable
+reference documents. A reference document has a `type` and no `stage`, because
+nothing about it is a lifecycle.
 
-`stage` is this workspace's workflow field — the per-type enums below. `status`
-is OKF's lifecycle field and takes only `draft | stable | deprecated`; absent
-means stable, which is why most documents omit it. Maintain the two together:
-whenever you set `stage`, derive `status` from this table and set or clear it.
+## Rules that all types share
 
-| type    | `stage` value             | set `status` |
-| ------- | ------------------------- | ------------ |
-| bug     | `cancelled`               | `deprecated` |
-| feature | `proposed`                | `draft`      |
-| feature | `deprecated`, `cancelled` | `deprecated` |
-| plan    | `cancelled`               | `deprecated` |
-| release | `unreleased`              | `draft`      |
-
-Every other `stage` value means the document is current — omit `status`. `task`
-and the reference types never set it.
-
-## The index file
-
-`data/index.md` is an OKF reserved filename and not a concept document — it
-carries no `type` and is checked by `okf-index.yaml` instead. It is the
-bundle-root index. Its only frontmatter is `okf_version: "0.2"`. The body is `#`
-sections of link bullets, each bullet a markdown link to a tracker followed by
-`-` and that document's `description`. It lists no other document.
-
-## Plans — `data/plans/YYYYMMDD-<slug>.md`
-
-Implementation plans, migrations, and design proposals.
-
-```yaml
----
-type: plan # required
-stage: done # done | cancelled — omit while active/pending
-created: 2026-07-01 # required, YYYY-MM-DD
-completed: 2026-07-18 # required when stage: done
-release: # required while active: internal, or the keys below
-- features/focus-sessions
----
-```
-
-`release` is the plan's release impact, chosen when the plan is written:
-`internal` when no workspace user or template consumer sees a difference,
-otherwise the `features/` and `bugs/` keys the work adds, changes, or fixes.
-Ship takes the plan's release entries from it.
-
-Body: `## Context`, `## Approach`, `## Implementation Steps` (`### Task N`,
-`**Files:**`, checkboxes), `## Spec changes`, `## Depends on` (optional),
-`## Verification`, `## Out of scope`, `## Key references` (dated
-`path:line — symbol` anchors).
-
-## Features — `data/features/<slug>.md`
-
-Feature design documents; the stage carries the whole lifecycle.
-
-```yaml
----
-type: feature # required
-stage: implemented # proposed | accepted | implemented | deprecated | cancelled — required
----
-```
-
-Body: `## Purpose`, `## Behaviour`, `## Edge cases`, `## Open questions`.
-
-## Bugs — `data/bugs/<slug>.md`
-
-Bug reports and investigations. H1 starts with `Bug:`.
-
-```yaml
----
-type: bug # required
-stage: done # done | cancelled — omit while open
----
-```
-
-Body: `## Symptom`, `## Reproduction`, `## Root cause`, `## Fix`,
-`## Key references`.
-
-## Releases — `data/releases/<version>.md`
-
-One page per version; `unreleased.md` accumulates until a release is cut.
-
-```yaml
----
-type: release # required
-version: 0.1.0 # required; the accumulator page uses "unreleased"
-date: 2026-07-18 # required when stage: released
-stage: released # released | unreleased — required
----
-```
-
-Body: `## Added` / `## Changed` / `## Fixed` as inclusion links to feature and
-bug docs. A feature already released in an earlier version, but which gained
-behavior in this one, belongs under `## Changed` rather than `## Added`.
-
-## Backlog tasks — `data/backlog/<slug>.md`
-
-Atomic prioritized work items waiting to become plans.
-
-```yaml
----
-type: task # required
-stage: planned # planned | done — required
-priority: high # high | medium | low
-created: 2026-08-01 # required, YYYY-MM-DD
-completed: 2026-08-14 # set when done
----
-```
-
-## Codebase map — `data/codebase/<canonical-path>.md`
-
-Derived docs, written only by reading the code: one per component (crate,
-package, module), plus `flow-<name>` and `api-<name>`. Keys are canonical — a
-component's key mirrors its source path with wrapper segments elided
-(`crates/liwe/src/graph` → `data/codebase/crates/liwe/graph`). Their extra
-fields are provenance, not lifecycle.
-
-```yaml
----
-type: codebase # required
-source: src/timer # required; one path, or a list of paths (first is primary)
-source_digest: sha256:... # required; deterministic tracked-source fingerprint
-verified: { by: human:author, at: 2026-07-25T00:00:00Z } # required; who last confirmed the doc against the code
-stale_after: 2026-11-01 # the day to re-check it
----
-```
-
-Component body: role paragraph, `## Contains` (inclusion links to children —
-this builds the tree), `## Public surface`, `## How it works`, `## Depends on`
-(one-way — "used by" is a backlink query), `## Invariants & gotchas`,
-`## Key references`. Flows: numbered `## Trace` + `## Failure modes`.
-
-## Reference documents — type only
-
-`data/spec/`, `data/architecture/`, `data/concept/`, and `data/someday/` docs
-carry a `type` (`spec`, `architecture`, `concept`, `someday`) and nothing else
-that is required: they are durable reference, not work items, so no `stage`
-applies. Specs use the Requirement/Scenario format (`### Requirement:` + SHALL,
-`#### Scenario:` + WHEN/THEN); architecture notes record decisions with their
-rejected alternatives.
-
-## Trackers
-
-`data/product.md`, `data/milestone.md`, and `data/template-adoption.md` carry
-`type: tracker` and `stage: living`.
+- `schema/fields-every-type-carries.md` — the frontmatter fields of each
+  document.
+- `schema/build-order.md` — the `rank` field and the build order.
+- `schema/code-anchors.md` — the forms of a code anchor.
+- `schema/trackers.md` — the trackers.
+- `schema/glossary.md` — the format and the rules of the glossary.
+- `schema/index-file.md` — `data/index.md`.
+- `schema/archive.md` — where finished work goes.

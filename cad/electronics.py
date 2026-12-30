@@ -29,7 +29,9 @@ Where the dimensions come from:
 - Heights in the stack: the spacers of the M.2 HAT+ are 16 mm. The gaps above it are
   measured in photos against those, and rounded to the usual sizes of 12 mm and 11 mm.
 - Batteries of the UPS: the Fusion design.
-- Main battery: measured on the robot.
+- Main battery, a Turnigy Heavy Duty 2200 mAh 3S 60C: measured on the robot. The label is on
+  top. The seller lists other sizes
+  (https://hobbyking.com/turnigy-heavy-duty-2200mah-3s-60c-lipo-pack-w-xt60-1.html).
 - Camera: the Camera Module 2 of the Fusion design.
 - Motors Board: a universal prototyping board, with the size of the Arduino Uno that the
   Fusion design has in its place. Its parts are left out.

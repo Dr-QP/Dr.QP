@@ -1,5 +1,7 @@
 ---
 type: bug
+stage: pending
+severity: low
 description: drqp_gazebo and drqp_robot_mcp declare ament lint dependencies but register no lint tests, so colcon test never lints them.
 sources:
 - id: gazebo
@@ -33,7 +35,7 @@ also call `ament_lint_auto_find_test_dependencies()`, and an `ament_python`
 package must hold a test for each linter. Neither package does, and nothing
 checks that declarations and registrations agree.
 
-## Fix
+## Potential solution
 
 Call `ament_lint_auto_find_test_dependencies()` under `BUILD_TESTING` in
 `drqp_gazebo`, and add the lint tests to `drqp_robot_mcp` as `drqp_brain` has
@@ -41,12 +43,11 @@ them. Fix the violations this exposes.
 
 ## Key references
 
-Verified anchor points (line numbers as of 2026-12-24):
-
-- `packages/simulation/drqp_gazebo/CMakeLists.txt:13` — the `BUILD_TESTING`
-  block
-- `packages/simulation/drqp_robot_mcp/package.xml:22` — the lint `test_depend`s
-- `packages/runtime/drqp_joy/CMakeLists.txt:63` —
-  `ament_lint_auto_find_test_dependencies()`
-- `packages/runtime/drqp_brain/test/test_flake8.py:24` — `test_flake8`, a Python
-  lint test
+- `packages/simulation/drqp_gazebo/CMakeLists.txt › "if(BUILD_TESTING)"` — the
+  block without a lint call
+- `packages/simulation/drqp_robot_mcp/package.xml › "<test_depend>ament_flake8</test_depend>"`
+  — a declared linter
+- `packages/runtime/drqp_joy/CMakeLists.txt@ament_lint_auto_find_test_dependencies`
+  — the call that registers the linters
+- `packages/runtime/drqp_brain/test/test_flake8.py@test_flake8` — a Python lint
+  test
