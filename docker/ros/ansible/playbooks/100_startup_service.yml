@@ -63,6 +63,13 @@
         database: passwd
         key: "{{ robot_user }}"
 
+    # The install_docker role adds ansible_user, which is not set for a local connection.
+    - name: Add the robot user to the docker group
+      ansible.builtin.user:
+        name: "{{ robot_user }}"
+        groups: docker
+        append: true
+
     - name: Enable lingering so user services start at boot
       ansible.builtin.command: loginctl enable-linger {{ robot_user }}
       args:
@@ -73,7 +80,6 @@
         name: "user@{{ robot_user_uid }}.service"
         state: started
 
-    # A manager that started before its user joined the docker group has no access until it restarts.
     # Check before the system services are removed, so a failure leaves the robot as it was.
     - name: Check that user services can reach Docker
       become: true
@@ -85,9 +91,30 @@
       changed_when: false
       failed_when: false
 
+    # A manager that started before its user joined the docker group has no access until it restarts.
+    # On a local connection the restart could kill the terminal that runs this playbook.
+    - name: Restart the robot user's service manager to apply the docker group
+      ansible.builtin.systemd_service:
+        name: "user@{{ robot_user_uid }}.service"
+        state: restarted
+      when:
+        - user_docker_access.rc != 0
+        - ansible_connection | default('ssh') != 'local'
+
+    - name: Check again that user services can reach Docker
+      become: true
+      become_user: "{{ robot_user }}"
+      environment:
+        XDG_RUNTIME_DIR: "/run/user/{{ robot_user_uid }}"
+      ansible.builtin.command: systemd-run --user --wait --quiet /usr/bin/docker info
+      register: user_docker_access_retry
+      changed_when: false
+      failed_when: false
+      when: user_docker_access.rc != 0
+
     - name: Require Docker access for user services
       ansible.builtin.assert:
-        that: user_docker_access.rc == 0
+        that: user_docker_access.rc == 0 or user_docker_access_retry.rc == 0
         fail_msg: >-
           User services of {{ robot_user }} cannot reach Docker. If the user was just added
           to the docker group, reboot the robot and run this playbook again.
@@ -196,7 +223,9 @@
               ExecStartPre=/bin/bash -c 'until /usr/bin/docker info >/dev/null 2>&1; do sleep 2; done'
               # Force network mode for DDS network https://robotics.stackexchange.com/a/114955/38643
               # Environment=FASTDDS_BUILTIN_TRANSPORTS=UDPv4
-              ExecStart=/bin/bash -c 'PREV_DEVICES=""; while true; do \
+              # Exit when the container is gone, for example after a Docker restart, so that systemd
+              # waits for Docker and starts it again.
+              ExecStart=/bin/bash -c 'PREV_DEVICES=""; RUN_PID=""; while true; do \
                 DEVICES=$(find /dev/input/ -name "event*" | sort | paste -sd,); \
                 if [ "$DEVICES" != "$PREV_DEVICES" ]; then \
                   [ ! -z "$PREV_DEVICES" ] && /usr/bin/docker stop {{ joystick_service_name }} 2>/dev/null || true; \
@@ -214,6 +243,9 @@
                     --rm \
                     --name {{ joystick_service_name }} \
                     {{ container_image }} ros2 run drqp_joy game_controller_node & \
+                  RUN_PID=$!; \
+                elif [ -n "$RUN_PID" ] && ! kill -0 "$RUN_PID" 2>/dev/null; then \
+                  exit 1; \
                 fi; \
                 sleep 2; \
               done'
@@ -244,6 +276,7 @@
               [Service]
               Type=oneshot
               ExecStartPre=/bin/bash -lc 'for service in {{ control_service_name }} {{ joystick_service_name }}; do \
+                /usr/bin/systemctl --user is-enabled --quiet "$service" || continue; \
                 for attempt in $(seq 1 15); do \
                   /usr/bin/systemctl --user is-active --quiet "$service" && break; \
                   [ "$attempt" -eq 15 ] && exit 1; \
