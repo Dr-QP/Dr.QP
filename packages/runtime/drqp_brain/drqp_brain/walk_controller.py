@@ -28,9 +28,9 @@ from drqp_kinematics.geometry import AffineTransform, Point3D
 import numpy as np
 
 # Coxa, femur and tibia of every leg in the default stance, in degrees of ``HexapodModel``.
-# The tibia needs room to bend when a foot is lifted: its servo reaches the F1 bracket
-# soon after the upper limit in the URDF.
-DEFAULT_STANCE_DEG = (0, -15, 110)
+# The tibia is close to vertical, and the feet are close to the femur horns, which keeps
+# the load on the horns low.
+DEFAULT_STANCE_DEG = (0, -35, 130)
 
 
 @dataclass(frozen=True)

@@ -40,7 +40,7 @@
         <param name="offset_rads">${offset_tibia}</param>
         <param name="max_torque">${max_torque}</param>
         <param name="min">${radians(-80)}</param>
-        <param name="max">${radians(98)}</param>
+        <param name="max">${radians(110)}</param>
         <param name="initial_position_rads">0.0</param> <!-- Initial value for mock_hardware -->
       </command_interface>
       <command_interface name="effort" />

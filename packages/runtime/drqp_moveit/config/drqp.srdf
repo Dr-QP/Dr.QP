@@ -9,7 +9,7 @@
     coxa  – revolute around Z  (yaw),   limits: -85 … +85  deg
             (back legs: 75 deg towards the tail)
     femur – revolute around Y  (pitch),  limits: -98 … +90  deg
-    tibia – revolute around Y  (pitch),  limits: -80 … +98  deg
+    tibia – revolute around Y  (pitch),  limits: -80 … +110 deg
 
   End-effectors:  each leg's foot_link is treated as the EEF.
 

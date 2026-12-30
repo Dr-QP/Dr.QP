@@ -203,9 +203,9 @@ the offset.
 
 - [x] `cad/f1.py` exports F1, and `part_io.check()` passes for it.
 - [x] F1 joined to the plate of F3 has its axis at the offset in the URDF.
-- [x] The tibia servo turns in F1 without overlap, from −80° to 104°. That is
-  [beyond the limit of the
-  joint](../archive/next-release/bugs/tibia-servo-touches-f1.md) in the URDF.
+- [x] The tibia servo turns in F1 without overlap, from −80° to 104°. The joint
+  in the URDF goes on to 110°, where [the servo touches
+  F1](../bugs/tibia-servo-touches-f1.md).
 
 ### Task 3: The tibia is CAD code
 

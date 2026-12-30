@@ -106,7 +106,7 @@ The URDF also stores joint limits directly on the joints. For example:
 
 <joint name="${robot_name}/${prefix}_tibia" type="revolute">
   <axis xyz="0 1 0"/>
-  <limit effort="3" lower="${radians(-80)}" upper="${radians(98)}" velocity="${pi}"/>
+  <limit effort="3" lower="${radians(-80)}" upper="${radians(110)}" velocity="${pi}"/>
 </joint>
 ```
 

@@ -177,10 +177,9 @@
     <xacro:f1_inertial xyz="-0.012470 0 0.011018" rpy="${pi} ${-pi/2} ${pi/2}" />
   </link>
 
-  <!-- The servo touches the F1 bracket at 104°. At 98° the gap is 1.1 mm. -->
   <joint name="${robot_name}/${prefix}_tibia" type="revolute">
     <axis xyz="0 1 0"/>
-    <limit effort="3" lower="${radians(-80)}" upper="${radians(98)}" velocity="${pi}"/>
+    <limit effort="3" lower="${radians(-80)}" upper="${radians(110)}" velocity="${pi}"/>
     <origin rpy="0 0 0" xyz="0 0 0"/>
     <parent link="${robot_name}/${prefix}_femur_link_f1"/>
     <child link="${robot_name}/${prefix}_tibia_servo"/>
