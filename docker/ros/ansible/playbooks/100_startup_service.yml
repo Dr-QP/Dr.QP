@@ -39,6 +39,7 @@
     container_user: 1000
     dialout_group: 20
     input_group: 995
+    robot_user: "{{ ansible_user | default(lookup('ansible.builtin.env', 'USER')) }}"
   roles:
     - { role: extra_facts, tags: ["extra_facts"] }
     - { role: install_docker, tags: ["install_docker"] }
@@ -168,3 +169,18 @@
         name: "{{ docker_prune_service_name }}"
         enabled: true
         state: "{{ 'restarted' if control_service_file.changed or joystick_service_file.changed or docker_prune_service_file.changed else omit }}"
+
+    - name: Let the robot user start and stop the services without sudo
+      ansible.builtin.copy:
+        mode: "0644"
+        dest: /etc/polkit-1/rules.d/50-drqp-services.rules
+        content: |
+          polkit.addRule(function (action, subject) {
+            const units = ["{{ control_service_name }}.service", "{{ joystick_service_name }}.service"];
+            if (action.id == "org.freedesktop.systemd1.manage-units" &&
+                units.indexOf(action.lookup("unit")) >= 0 &&
+                ["start", "stop", "restart"].indexOf(action.lookup("verb")) >= 0 &&
+                subject.user == "{{ robot_user }}") {
+              return polkit.Result.YES;
+            }
+          });
