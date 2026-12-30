@@ -36,14 +36,14 @@
 
   <!--
     Main battery. It lies across the tail, on the mount behind the top plate.
-    Its size and height are estimates.
+    Its size and place are those of the battery in cad/.
   -->
-  <xacro:property name="battery_x" value="0.030"/>
+  <xacro:property name="battery_x" value="0.035"/>
   <xacro:property name="battery_y" value="0.106"/>
-  <xacro:property name="battery_z" value="0.028"/>
+  <xacro:property name="battery_z" value="0.026"/>
 
   <joint name="base_center_to_battery" type="fixed">
-    <origin rpy="0 0 0" xyz="-0.107 0 0.0445"/>
+    <origin rpy="0 0 0" xyz="-0.109743 0 0.0435"/>
     <parent link="$(arg robot_name)/base_center_link"/>
     <child link="$(arg robot_name)/battery"/>
   </joint>

@@ -77,6 +77,7 @@ BRIDGE_SIZE = (8.0, 3.0)
 BRIDGE_LEG = 2.0
 BRIDGE_Z = (10.0, 12.0)
 BRIDGE_FLARE = 1.0
+MOTORS_BOARD_X = 25.0  # its center, estimated from photos
 
 # Back plate
 BACK_Z = (8.0, 10.0)
@@ -103,7 +104,13 @@ def _seat(name: str) -> dict[str, Location]:
 
 
 # Where other parts attach
-FRONT_CONNECTORS = _seat('front')
+FRONT_CONNECTORS = {
+    **_seat('front'),
+    # The Motors Board lies on the bridges, over the pegs, and is tied to them.
+    'motors_board': Location(
+        Plane(origin=(MOTORS_BOARD_X, 0, BRIDGE_Z[1]), x_dir=(1, 0, 0), z_dir=(0, 0, 1))
+    ),
+}
 BACK_CONNECTORS = _seat('back')
 
 # Expected volumes in mm^3, of the high- and the low-fidelity version
