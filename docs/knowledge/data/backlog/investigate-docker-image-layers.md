@@ -1,7 +1,7 @@
 ---
 type: task
 description: The ROS desktop and deploy images each hold one very large layer, so a pull is slow and a change to anything in the step that makes it downloads the whole layer again.
-stage: planned
+stage: pending
 priority: medium
 created: 2026-12-30
 sources:
