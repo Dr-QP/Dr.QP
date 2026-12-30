@@ -3,4 +3,4 @@
 # so an update that started it would replace the digest, forever.
 services:
   devcontainer:
-    image: ghcr.io/dr-qp/lyrical-ros-desktop:edge@sha256:1fc478684a3bce721cd7e3122f9302100e5fed3b28a5e83c765877a9b93311c4
+    image: ghcr.io/dr-qp/lyrical-ros-desktop:edge@sha256:f7e36d3befbc467463562ca4b41fb5522bffa431df3d761f319ebe0d10d9a4cf
