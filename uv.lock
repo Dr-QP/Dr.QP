@@ -914,11 +914,14 @@ provides-extras = ["test"]
 name = "drqp-workspace"
 version = "0.0.0"
 source = { virtual = "." }
-default-groups = ["dev", "docs"]
 
 [package.dev-dependencies]
 agent-files = [
     { name = "validate-agent-files" },
+]
+ansible = [
+    { name = "ansible" },
+    { name = "ansible-lint" },
 ]
 cad = [
     { name = "build123d" },
@@ -936,6 +939,7 @@ dev = [
     { name = "pytest" },
     { name = "pytest-cov" },
     { name = "pytest-xdist" },
+    { name = "ruff" },
     { name = "sphinx-autobuild" },
     { name = "toml" },
 ]
@@ -984,6 +988,10 @@ notebooks = [
 
 [package.metadata.requires-dev]
 agent-files = [{ name = "validate-agent-files", git = "https://github.com/plume-works/agent-devcontainer?subdirectory=py_packages%2Fvalidate_agent_files&branch=main" }]
+ansible = [
+    { name = "ansible", specifier = ">=11.4" },
+    { name = "ansible-lint", specifier = ">=25.2.1" },
+]
 cad = [
     { name = "build123d", specifier = "==0.15.0" },
     { name = "nanocct", specifier = "==8.0.2.2" },
@@ -1000,6 +1008,7 @@ dev = [
     { name = "pytest", specifier = ">=7.0.0" },
     { name = "pytest-cov", specifier = ">=7.0.0" },
     { name = "pytest-xdist", specifier = ">=3.8.0" },
+    { name = "ruff", specifier = ">=0.11.5" },
     { name = "sphinx-autobuild" },
     { name = "toml", specifier = ">=0.10.2" },
 ]

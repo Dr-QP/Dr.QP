@@ -8,12 +8,18 @@ description = "Workspace-level development dependencies for the Dr.QP monorepo."
 [dependency-groups]
 # Separate so the validator runs without installing the rest of the workspace.
 agent-files = ["validate_agent_files"]
+# Separate so a robot can run the playbooks without compiling anything: pygame in dev
+# and lgpio in docs publish no wheel for this Python.
+ansible = [
+  "ansible>=11.4",
+  "ansible-lint>=25.2.1",
+]
 dev = [
+  { include-group = "ansible" },
   "pre-commit>=4.2.0",
   "pygame>=2.5",
   "esbonio>=0.16",
-  "ansible>=11.4",
-  "ansible-lint>=25.2.1",
+  "ruff>=0.11.5",
   "sphinx-autobuild",
   "toml>=0.10.2",
   "pydantic>=2.0",
@@ -60,7 +66,8 @@ notebooks = [
 
 [tool.uv]
 package = false
-default-groups = ["dev", "docs"]
+# docs is opt-in: `uv sync --group docs`.
+default-groups = ["dev"]
 # ADR-0002 of plume-works/agent-main: Renovate's own wait does not reach the
 # packages lock file maintenance picks. It also holds security fixes. To take one sooner, add
 #   exclude-newer-package = { <name> = false }

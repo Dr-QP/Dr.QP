@@ -32,4 +32,4 @@ build:
       - ffmpeg -version
     build:
       html:
-        - uv run sphinx-build -b html docs/source $READTHEDOCS_OUTPUT/html
+        - uv run --group docs sphinx-build -b html docs/source $READTHEDOCS_OUTPUT/html
