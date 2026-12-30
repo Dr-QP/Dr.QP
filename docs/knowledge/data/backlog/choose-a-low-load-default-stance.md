@@ -52,6 +52,10 @@ gait at the step length of 100 mm. It has no friction and no servo dynamics.
 | −35°, 130°   | 110°  | 85 mm  | 44 mm | 0.57 N·m   | 0.53 N·m   | 63 %              |
 | −20°, 120°   | 98°   | 98 mm  | 41 mm | 0.53 N·m   | 0.57 N·m   | 55 %              |
 
+"Slowest direction" is the part of the commanded speed that the joint limits
+allow in the worst direction. Below 100 %, the steps are shorter there, which
+can lower the peaks, so the rows do not compare equal steps.
+
 - **−35°, 130°** is the stance before #850. It needs the limit of 110°, where
   the servo and the bracket overlap by 1.5 mm. With a limit up to 104° it
   stands, but it cannot step, because lifting a foot straight up by 10 mm takes
