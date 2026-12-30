@@ -53,8 +53,9 @@ through, and when to remove it. Lock again after both changes.
   updates by itself.
 - The digest of `lyrical-ros-desktop` goes in
   `.devcontainer/docker-compose.pins.yml`, never in
-  `.devcontainer/docker-compose.yml`: this is the image that the repository
-  builds itself, which ADR-0001 of agent-main excepts from pinning.
+  `.devcontainer/docker-compose.yml`. CI builds the image when that file
+  changes, so a digest there would start the build that replaces it, without
+  end.
 
 ## A change to the Renovate configuration
 

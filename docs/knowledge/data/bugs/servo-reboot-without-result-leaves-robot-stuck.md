@@ -21,7 +21,9 @@ sources:
 
 This is read from the code; it has not been observed on a running robot. The
 robot stays in `servos_rebooting`. It refuses the kill switch, `turn_off`, and a
-second `reboot_servos`, so only a restart of the state node recovers it.
+second `reboot_servos`, so no operator control recovers it. A restart of the
+state node does, and so does a restart of the brain once the controller accepts
+goals.
 
 A reboot normally cuts the servo power. When the trajectory controller does not
 accept the reboot, that never happens: a robot that was in `torque_on` keeps its

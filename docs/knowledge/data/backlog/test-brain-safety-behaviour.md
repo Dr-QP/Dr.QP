@@ -24,7 +24,8 @@ break one of them unnoticed. Add a test for each:
 - An unavailable IMU orientation (negative covariance or a zero quaternion)
   turns an active balance mode off.
 - Balance mode is refused in `torque_on` without a fresh IMU tilt, and when
-  `enable_imu_balance` is false. The IMU timeout is tested by elapsed time.
+  `enable_imu_balance` is false. Test the IMU timeout by letting time elapse,
+  not by clearing `last_imu_update`.
 - The servo reboot sends effort -1 and then 0, and reports that it is done.
 - The state node survives an event that the state machine refuses.
 - The PS and touchpad buttons send `kill_switch_pressed`.

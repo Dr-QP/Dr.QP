@@ -92,9 +92,9 @@ software project's memory and system of record. The division of labor:
   most one plan task, and the plan itself carries no evidence line for it. An
   edit that ticks many boxes across the file is the defect, not a shortcut.
   Verify never re-runs what a completion evidence block records.
-- **Markdown links only, never wiki links.** References are extension-less
-  (`[Timer](adr/0001-timer-counts-wall-clock-time)`), relative to the containing
-  file.
+- **Markdown links only, never wiki links.** References carry `.md`
+  (`[Timer](adr/0001-timer-counts-wall-clock-time.md)`), relative to the
+  containing file.
 - **Example docs**: files suffixed `.example.md` demonstrate each directory's
   document shape (a fictional product; schema-validated so they can't rot).
   Ignore them when reporting on the real knowledge base; the setup skill deletes

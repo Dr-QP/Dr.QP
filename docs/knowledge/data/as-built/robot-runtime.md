@@ -42,7 +42,8 @@ Gazebo runs the same brain and controllers in place of the hardware layers.
   is the ros2_control plugin, on top of `drqp_a1_16_driver` and `drqp_serial`.
 - **Instance guard:**
   `packages/runtime/drqp_brain/drqp_brain/instance_guard.py@domain_instance_guard`
-  allows one instance of a node for each ROS domain.
+  allows one instance of a node for each ROS domain, among the processes that
+  share a ROS home directory. Only the brain also checks the ROS graph.
 - **Containers:**
   `docker/ros/ansible/playbooks/100_startup_service.yml › "control_service_name:"`
   and

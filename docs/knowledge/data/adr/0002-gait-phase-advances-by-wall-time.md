@@ -15,9 +15,10 @@ sources:
 The gait phase advances once per control tick by the measured time, and each
 gait has a cycle time in seconds. The foot targets are a pure function of the
 phase and the steering. The walking speed therefore does not depend on
-`control_rate_hz`, and the brain can compute a window of future targets, or skip
-a tick, without changing the motion state. The cycle times and the steering time
-constant keep the speed and the feel of the earlier 8 Hz loop.
+`control_rate_hz`, and the brain can compute a window of future targets without
+changing the motion state, and a tick that publishes nothing needs no rollback.
+The cycle times and the steering time constant keep the speed and the feel of
+the earlier 8 Hz loop.
 
 ## Considered Options
 
