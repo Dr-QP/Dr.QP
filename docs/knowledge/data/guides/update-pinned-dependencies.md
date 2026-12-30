@@ -17,9 +17,8 @@ sources:
 # Update a pinned dependency that Renovate cannot finish
 
 The Mend-hosted Renovate app updates the pins, the lock files, and the digests.
-It runs no command of this repository, because few updates need one, and a bot
-of our own costs a workflow, a token with write access, and a pinned Renovate
-release. The rules for waiting, merging, and pinning are shared: [ADR-0001 of
+It runs no command of this repository, so a person does the steps below. The
+rules for waiting, merging, and pinning are shared: [ADR-0001 of
 agent-main](https://github.com/plume-works/agent-main/blob/main/docs/knowledge/data/adr/0001-one-renovate-standard-for-every-repository.md)
 for Renovate, and [ADR-0002 of
 agent-main](https://github.com/plume-works/agent-main/blob/main/docs/knowledge/data/adr/0002-uv-and-bun-hold-lock-files-for-3-days.md)

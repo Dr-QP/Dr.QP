@@ -14,8 +14,9 @@ sources:
 
 # Robot runtime as built
 
-The robot runtime is a layered teleop pipeline on the Raspberry Pi. Each layer
-is a ROS 2 package, and the layers talk only through topics and actions.
+The robot runtime is a layered teleop pipeline on the Raspberry Pi. Its nodes
+talk through topics and actions. The kinematics and the servo libraries run
+inside the process that calls them.
 `docs/source/Dev/roadmap/01-baseline.md#what-drqp-does-today` has the diagram.
 Gazebo runs the same brain and controllers in place of the hardware layers.
 
@@ -47,20 +48,12 @@ Gazebo runs the same brain and controllers in place of the hardware layers.
   and
   `docker/ros/ansible/playbooks/100_startup_service.yml › "joystick_service_name:"`
   run the same deploy image. The comment at the top of the playbook gives the
-  reason for two containers.
+  reasons for two containers, for their user, and for the shared memory.
 
 ## Constraints
 
 - A node that has to run together with the gamepad is placed in one of the two
-  containers on purpose. The joystick container runs only the gamepad node, and
-  the default bringup runs in the control container.
-- Both containers run as the primary user of the host and share its IPC, because
-  shared-memory DDS between them needs it.
-
-## Failure effects
-
-- When the set of input devices changes, only the joystick container restarts.
-  The control container goes on.
+  containers on purpose.
 
 ## Decisions
 

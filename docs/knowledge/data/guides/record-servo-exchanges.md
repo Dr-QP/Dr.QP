@@ -26,8 +26,10 @@ recordings are made again.
    `/dev/ttySC0`, or `<host>:<port>` for ser2net. `--help` lists the other
    options.
 4. The run writes the files in
-   `packages/runtime/drqp_a1_16_driver/test/test_data/`. Review their diff: only
-   the exchanges that the change is about should differ.
+   `packages/runtime/drqp_a1_16_driver/test/test_data/`. Review their diff. The
+   replies hold values measured on the servos, and the number of position polls
+   can vary. Apart from repeated polls, the request bytes should differ only for
+   the commands that the change is about.
 5. Run the tests again without `--use-real-hardware`, and commit the recordings
    with the change.
 

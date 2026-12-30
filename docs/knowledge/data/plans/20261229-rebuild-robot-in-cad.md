@@ -350,6 +350,10 @@ document.
 
 - `uv run --only-group cad pytest cad/tests` passes.
 - `uv run --only-group cad python cad/robot.py` exports the meshes.
+- The CI job that builds and tests the ROS 2 workspace passes with the new
+  meshes.
+- The Onshape API reports no error for the parts, the connectors, and the mates
+  of the document `Dr.QP Robot`.
 
 ## Verification results
 
