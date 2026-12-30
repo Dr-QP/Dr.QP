@@ -1,7 +1,7 @@
 ---
 type: bug
 stage: done
-description: The robot model let the coxa turn to ±90°, but its F2 bracket touches the servo seat in the body plates at 88°. The limits are now ±85°.
+description: The robot model let the coxa turn to ±90°, but its F2 bracket touches the servo seat in the body plates at 88°, so the limits are now ±85°.
 sources:
 - id: leg
   resource: packages/runtime/drqp_control/urdf/leg.urdf.xacro

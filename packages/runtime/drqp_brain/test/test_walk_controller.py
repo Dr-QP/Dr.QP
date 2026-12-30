@@ -24,7 +24,7 @@ import math
 from types import SimpleNamespace
 
 from drqp_brain.parametric_gait_generator import GaitType
-from drqp_brain.walk_controller import SteeringState, WalkController
+from drqp_brain.walk_controller import DEFAULT_STANCE_DEG, SteeringState, WalkController
 from drqp_kinematics.geometry import AffineTransform, Point3D
 from drqp_kinematics.models import HexapodModel
 import numpy as np
@@ -35,7 +35,7 @@ import pytest
 def hexapod():
     """Create a default walking-pose model."""
     model = HexapodModel()
-    model.forward_kinematics(0, -35, 130)
+    model.forward_kinematics(*DEFAULT_STANCE_DEG)
     return model
 
 
@@ -95,7 +95,7 @@ def test_smoothing_is_time_constant_based(hexapod):
     """Two equal time steps and one combined step produce the same steering."""
     split = WalkController(hexapod, steering_tau_sec=0.35)
     combined_hexapod = HexapodModel()
-    combined_hexapod.forward_kinematics(0, -35, 130)
+    combined_hexapod.forward_kinematics(*DEFAULT_STANCE_DEG)
     combined = WalkController(combined_hexapod, steering_tau_sec=0.35)
     target = Point3D([0.8, -0.2, 0.0])
 

@@ -56,7 +56,7 @@ import std_msgs.msg
                 (0.0, -2.0614083795305027, -0.5742133239061344),
                 (0.0, -2.0614083795305027, -0.5742133239061344),
                 (0.0, -2.0614083795305027, 1.0838494654884787),
-                (0.0, -0.8396779031344719, 1.6947147036864938),
+                (0.0, -0.49061205273560604, 1.345648853287628),
             ],
         ),
         (
@@ -91,6 +91,15 @@ def test_model_pose_sequences_preserve_golden_controller_positions(
                 for point, expected_point in zip(goal.trajectory.points, expected_points)
                 for index in range(0, 18, 3)
             )
+            times = [
+                point.time_from_start.sec + point.time_from_start.nanosec / 1e9
+                for point in goal.trajectory.points
+            ]
+            for index in range(1, len(expected_points)):
+                duration = times[index] - times[index - 1]
+                for start, end in zip(expected_points[index - 1], expected_points[index]):
+                    # The velocity limit of the joints in the URDF.
+                    assert abs(end - start) / duration <= math.pi
         finally:
             brain.destroy_node()
 

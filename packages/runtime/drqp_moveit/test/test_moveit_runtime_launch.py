@@ -23,7 +23,7 @@ import math
 from control_msgs.action import FollowJointTrajectory
 from controller_manager.test_utils import check_controllers_running, check_node_running
 from drqp_brain.parametric_gait_generator import GaitType
-from drqp_brain.walk_controller import WalkController
+from drqp_brain.walk_controller import DEFAULT_STANCE_DEG, WalkController
 from drqp_kinematics.geometry import Point3D
 from drqp_kinematics.models import HexapodModel
 from drqp_kinematics.urdf_limits import model_to_urdf_angles
@@ -456,7 +456,7 @@ class TestMoveItRuntime:
     ):
         """Use live MoveIt calls to verify bounded combined-twist targets."""
         model = self._make_hexapod_model()
-        model.forward_kinematics(0, -35, 130)
+        model.forward_kinematics(*DEFAULT_STANCE_DEG)
 
         directions = tuple(
             Point3D([math.cos(angle), math.sin(angle), 0.0])
