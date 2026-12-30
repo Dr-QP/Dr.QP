@@ -6,6 +6,7 @@ stage: living
 
 # Glossary
 
-No term is settled yet. `schema/glossary.md` gives the format and the rules.
+Dr.QP is an open-source ROS 2 hexapod robot. It exists to grow from a
+joystick-driven walker into an autonomous home pet.
 
 ## Language

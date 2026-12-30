@@ -404,9 +404,10 @@ document.
   allowances
 - `cad/a1_16.py@CONNECTORS` — the connectors of the servo
 - `cad/part_io.py@CadPart` — a part with its three versions
-- `cad/part_io.py@check`
-- `cad/tests/test_parts.py@PARTS`
-- `cad/AGENTS.md#three-versions-of-every-part`
+- `cad/part_io.py@check` — the check that each version of a part is as specified
+- `cad/tests/test_parts.py@PARTS` — the parts that the shared tests build
+- `cad/AGENTS.md#three-versions-of-every-part` — what each version shows and is
+  for
 - `packages/runtime/drqp_control/urdf/leg.urdf.xacro › "${prefix}_coxa_inner"` —
   F2 to F2
 - `packages/runtime/drqp_control/urdf/leg.urdf.xacro › "${prefix}_femur_inner_1"`
@@ -423,3 +424,4 @@ document.
 - `packages/runtime/drqp_control/urdf/mass_properties.xacro@f1_mass` — the first
   of the masses of the printed leg parts
 - `packages/runtime/drqp_control/test/test_urdf.py@test_leg_inertial_matches_mesh`
+  — the center of mass and the inertia of each leg part
