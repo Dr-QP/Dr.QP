@@ -42,6 +42,9 @@ python3 -m pytest --version
 deactivate
 ```
 
+For documentation or notebooks, run `uv sync --group docs` instead: a plain
+`uv sync` leaves those packages out.
+
 Do not activate `.venv` as a substitute for sourcing ROS. Keep its use to
 repository scripts, documentation, notebooks, and development tooling.
 

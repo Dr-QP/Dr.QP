@@ -193,6 +193,15 @@ ansible-playbook playbooks/test_ros_dependencies.yml
   ansible-galaxy collection install community.general community.docker
   ```
 
+To run the playbooks from the workspace without installing the rest of the
+development and documentation dependencies, use the `ansible` group:
+
+```bash
+cd docker/ros/ansible
+uv run --only-group ansible ansible-galaxy collection install -r requirements.yml
+uv run --only-group ansible ansible-playbook playbooks/100_startup_service.yml
+```
+
 ## Post-Installation Notes
 
 After installation, you may need to add Clang to your PATH:
