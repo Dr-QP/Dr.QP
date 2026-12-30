@@ -249,6 +249,16 @@ This playbook:
   - `drqp-joystick-service`: Runs the joystick node with hot-plugging support
 - Creates a post-start cleanup service:
   - `drqp-docker-prune-service`: Waits until the startup services are active and then runs `docker system prune -a -f` once to reclaim disk space by pruning unused Docker images, stopped containers, unused networks, and build cache
+- Installs a polkit rule that lets the robot user (`ansible_user`) start, stop, and restart the control and joystick services without `sudo`
+
+On the robot:
+
+```bash
+systemctl stop drqp-control-service drqp-joystick-service
+systemctl start drqp-control-service drqp-joystick-service
+```
+
+A stopped service starts again at the next boot. Stopping a container with `docker stop` does not stop its service.
 
 ### SSH Agent Authentication
 
