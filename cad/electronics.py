@@ -15,12 +15,16 @@ Where the dimensions come from:
 
 - UPS board, a Geekworm X1203: outline and connectors from the drawing of the maker
   (https://wiki.geekworm.com/X1203), thickness and heights from the Fusion design.
-- Raspberry Pi 5: the Fusion design. Its active cooler, the M.2 HAT+, and the size of
-  the standard HAT: the product briefs of Raspberry Pi. The place of the cooler on the
-  board is estimated from photos.
+- Raspberry Pi 5: the Fusion design.
+- Active cooler: the product brief
+  (https://datasheets.raspberrypi.com/cooling/raspberry-pi-active-cooler-product-brief.pdf).
+  Its place on the board is estimated from photos.
+- M.2 HAT+: the product brief
+  (https://datasheets.raspberrypi.com/m2-hat-plus/raspberry-pi-m2-hat-plus-product-brief.pdf).
 - Serial HAT, a Waveshare Serial Expansion HAT: size from the maker
   (https://www.waveshare.com/wiki/Serial_Expansion_HAT), connectors from photos.
-- IMU HAT, a prototyping board with a GY-BNO055: size of a standard HAT. The IMU is
+- IMU HAT, a prototyping board with a GY-BNO055: shape of a standard HAT
+  (https://github.com/raspberrypi/hats/blob/master/hat-board-mechanical.pdf). The IMU is
   centered where the robot model has it, and its size is estimated from photos.
 - Heights in the stack: the spacers of the M.2 HAT+ are 16 mm. The gaps above it are
   measured in photos against those, and rounded to the usual sizes of 12 mm and 11 mm.
@@ -269,7 +273,7 @@ IMU_BOARD = Board(
     corner_radius=PCB_CORNER_RADIUS,
     holes=STACK_HOLES,
     hole_diameter=PCB_HOLE_DIAMETER,
-    notches=(_hat_notch((0, 5.0), (17.5, 34.5)),),
+    notches=(_hat_notch((0, 5.0), (19.5, 36.5)),),
     blocks=(
         _socket(SERIAL_TO_IMU - HEADER_BASE),
         _imu((0, HEADER_PITCH), (0, HEADER_BASE)),
@@ -290,10 +294,16 @@ CAMERA_SIZE = (25.0, 24.0)
 CAMERA_TOP = 14.48  # above the lens
 CAMERA_THICKNESS = 1.0
 CAMERA_CORNER_RADIUS = 2.0
-CAMERA_FACE_Z = -4.8  # rests on the posts of the head
+# Rests on the posts of the head, behind its front wall
+CAMERA_FACE_Z = -(head.FRONT_X - head.CAVITY_FRONT_X + head.POST_LENGTH)
 CAMERA_HOLES = tuple((x, z - head.CENTER_Z) for x, z in head.CAMERA_HOLES)  # on its posts
 CAMERA_HOLE_DIAMETER = 2.1
-CAMERA_SOCKET = Block((-10.95, 10.95), (CAMERA_TOP - 24.0, CAMERA_TOP - 18.5), (-8.2, -5.8))
+CAMERA_BACK_Z = CAMERA_FACE_Z - CAMERA_THICKNESS
+CAMERA_SOCKET = Block(
+    (-10.95, 10.95),
+    (CAMERA_TOP - CAMERA_SIZE[1], CAMERA_TOP - 18.5),
+    (CAMERA_BACK_Z - 2.4, CAMERA_BACK_Z),
+)
 SENSOR_HALF_WIDTH = 4.0
 SENSOR_TOP_Z = -1.5
 LENS_DIAMETERS = ((7.2, 0.0), (4.8, 0.7))  # and the height where each ends
@@ -416,7 +426,7 @@ def build_camera_part(*, high_fidelity: bool) -> Part:
     """Build the camera."""
     half = CAMERA_SIZE[0] / 2
     y = (CAMERA_TOP - CAMERA_SIZE[1], CAMERA_TOP)
-    z = (CAMERA_FACE_Z - CAMERA_THICKNESS, CAMERA_FACE_Z)
+    z = (CAMERA_BACK_Z, CAMERA_FACE_Z)
     sensor = (-SENSOR_HALF_WIDTH, SENSOR_HALF_WIDTH)
     with BuildPart() as part:
         _add_plate((-half, half), y, z, CAMERA_CORNER_RADIUS if high_fidelity else 0)
