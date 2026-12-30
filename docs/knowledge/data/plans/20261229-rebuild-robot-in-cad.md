@@ -3,6 +3,7 @@ type: plan
 description: Rebuild the robot's printed parts from the Fusion design as CAD code, check them against the robot model, and use their meshes in it.
 created: 2026-12-29
 release: internal
+rank: 100
 sources:
 - id: rules
   resource: cad/AGENTS.md
@@ -22,9 +23,10 @@ sources:
 
 ## Context
 
-The robot's printed parts are to be [CAD code](../architecture/cad-as-code.md).
-The servo and F3 are done. The other parts exist only in Fusion, and the robot
-model loads meshes that no code in this repository builds.
+The robot's printed parts are to be [CAD
+code](../adr/0003-cad-is-python-code-using-build123d.md). The servo and F3 are
+done. The other parts exist only in Fusion, and the robot model loads meshes
+that no code in this repository builds.
 
 When this plan is done, `cad/` builds every part of the legs, the body, and the
 Raspberry Pi 5 deck, and assembles them into the robot. The robot model loads
@@ -38,9 +40,9 @@ meshes that this code exports.
 with the volume and the bounding box they have in Fusion. To open a file, call
 `fusion_mcp_execute` with `featureType` set to `document` and this `object`:
 `{"operation": "open", "fileId": "<ID>"}`. All IDs start with
-`urn:adsk.wipprod:dm.lineage:`. [The Fusion
-guide](../../../source/Howto/fusion-mcp.md) has the setup and the rules for
-reading a design.
+`urn:adsk.wipprod:dm.lineage:`. The Fusion guide,
+`docs/source/Howto/fusion-mcp.md`, has the setup and the rules for reading a
+design.
 
 | Part                  | Count | Fusion file, and component           | Volume, mm³ | Size, mm            | What Fusion holds                     |
 | --------------------- | ----- | ------------------------------------ | ----------- | ------------------- | ------------------------------------- |
@@ -159,8 +161,10 @@ robot are `Head`, `Top plate standoff + battery`, `Pi5top`, `Plate`, and
 
 `Plate` carries the Motors Board. The main assembly shows an Arduino Uno in its
 place, which is not on the robot. The Motors Board now does only the level
-conversion for the one serial line that drives all 18 servos. Its own model is
-the Fusion document `Motors board`, a board of 100 × 80 × 1.5 mm.
+conversion for the one serial line that drives all 18 servos. It is a universal
+prototyping board with the outline of the Uno, 68.6 × 53.3 mm, on the same four
+pegs. The Fusion document `Motors board`, a board of 100 × 80 × 1.5 mm, is not
+on the robot.
 
 Two placements in the main assembly are wrong. Do not take positions from them:
 
@@ -180,26 +184,14 @@ Write the tests first: the holes of both arms and of the plate, F2 and the servo
 without overlap over the travel of the coxa and the femur, and two joined F2.
 
 - [x] `cad/f2.py` exports F2, and `part_io.check()` passes for it.
-  - **Evidence:** commit 136dfd4,
-    `cad/tests/test_parts.py@test_all_versions_match_the_specification`.
 - [x] F2 turns around the coxa servo without overlap, from −90° to 90°, as the
   joint in the URDF.
-  - **Evidence:** commit 136dfd4,
-    `cad/tests/test_parts.py@test_servo_turns_in_f2_without_overlap`.
 - [x] The femur servo turns in F2 without overlap, from −98° to 90°, as the
   joint in the URDF.
-  - **Evidence:** commit 136dfd4,
-    `cad/tests/test_parts.py@test_servo_turns_in_f2_without_overlap`.
 - [x] Two F2 joined at their plates have their axes 53 mm apart and at a right
   angle, as in the URDF.
-  - **Evidence:** commit 136dfd4,
-    `cad/tests/test_parts.py@test_joined_f2_brackets_match_the_robot_model`.
 - [x] F3 takes the M2 allowances from the shared file.
-  - **Evidence:** commit 136dfd4,
-    `cad/tests/test_parts.py@test_f3_uses_the_shared_m2_allowances`.
 - [x] The volume of F3 is unchanged.
-  - **Evidence:** commit 136dfd4,
-    `cad/tests/test_parts.py@test_all_versions_match_the_specification`.
 
 ### Task 2: F1 is CAD code
 
@@ -210,16 +202,10 @@ Write first: `test_f1_axis_matches_the_urdf`, which joins F1 to F3 and compares
 the offset.
 
 - [x] `cad/f1.py` exports F1, and `part_io.check()` passes for it.
-  - **Evidence:** commit 7464bf5,
-    `cad/tests/test_parts.py@test_all_versions_match_the_specification`.
 - [x] F1 joined to the plate of F3 has its axis at the offset in the URDF.
-  - **Evidence:** commit 7464bf5,
-    `cad/tests/test_parts.py@test_f1_axis_matches_the_urdf`.
 - [x] The tibia servo turns in F1 without overlap, from −80° to 104°. That is
-  [beyond the limit of the joint](../bugs/tibia-servo-touches-f1.md) in the
-  URDF.
-  - **Evidence:** commit 7464bf5,
-    `cad/tests/test_parts.py@test_servo_turns_in_its_bracket_without_overlap`.
+  [beyond the limit of the
+  joint](../archive/next-release/bugs/tibia-servo-touches-f1.md) in the URDF.
 
 ### Task 3: The tibia is CAD code
 
@@ -229,23 +215,13 @@ Write first: `test_tibia_offset_matches_the_urdf`, which joins the tibia to the
 servo and compares the offset.
 
 - [x] `cad/tibia.py` exports both halves, and `part_io.check()` passes for each.
-  - **Evidence:** commit b9bed5b,
-    `cad/tests/test_parts.py@test_all_versions_match_the_specification`.
 - [x] The halves join without overlap.
-  - **Evidence:** commit b9bed5b,
-    `cad/tests/test_parts.py@test_tibia_halves_join_without_overlap`.
 - [x] The screw holes of the joined halves line up.
-  - **Evidence:** commit b9bed5b,
-    `cad/tests/test_parts.py@test_tibia_screws_pass_through_both_halves`.
 - [x] The joined tibia holds the servo at the offset in the URDF. There is no
   overlap. The plates are 2 mm further apart than in Fusion, because [the Fusion
   tibia is narrower than its
-  servo](../bugs/tibia-is-narrower-than-its-servo.md).
-  - **Evidence:** commit 768ac6d of pull request #847,
-    `cad/tests/test_parts.py@test_tibia_holds_the_servo`.
+  servo](../archive/next-release/bugs/tibia-is-narrower-than-its-servo.md).
 - [x] The tip of the tibia is within 1 mm of the foot link in the URDF.
-  - **Evidence:** commit b9bed5b,
-    `cad/tests/test_parts.py@test_tibia_tip_is_at_the_foot_link`.
 
 ### Task 4: The bottom and top plates are CAD code
 
@@ -256,14 +232,9 @@ connectors with the coxa axes.
 
 - [x] `cad/body_plates.py` exports both plates, and `part_io.check()` passes for
   each.
-  - **Evidence:** `uv run --only-group cad pytest cad/tests`: 76 passed. Bottom
-    126 364.5 mm³ (Fusion 126 316.2), top 123 734.5 mm³ (Fusion 123 674.4).
 - [x] Each plate has six connectors for the coxa servos, at the positions and
   yaw angles in the URDF.
-  - **Evidence:** `test_coxa_servos_match_the_urdf` passes for both plates.
 - [x] Six servos fit between the plates without overlap.
-  - **Evidence:** `test_servo_and_f2_fit_between_the_body_plates` passes for
-    each leg.
 
 ### Task 5: The head is CAD code
 
@@ -274,14 +245,9 @@ and looks for overlap.
 
 - [x] `cad/head.py` exports the head and one horn for each side, and
   `part_io.check()` passes for each.
-  - **Evidence:** `uv run --only-group cad python cad/head.py` exports all
-    three. Head 15 304.2 mm³ (Fusion 15 300.7), each horn 286.7 mm³ (Fusion
-    286.8).
 - [x] The head joins both plates without overlap.
-  - **Evidence:** `test_head_fits_the_plates` passes.
 - [x] The head has a connector for the camera, at the lens hole in Fusion. A
   test finds it at the camera link in the URDF, within 0.5 mm along X.
-  - **Evidence:** `test_camera_looks_out_where_the_urdf_has_it` passes.
 
 ### Task 6: The Raspberry Pi 5 deck is CAD code
 
@@ -293,15 +259,9 @@ looks for overlap.
 - [x] `cad/pi5_deck.py` exports the standoff, the deck, and both sides of the
   battery holder, and `part_io.check()` passes for each. The lock receivers are
   part of the back side: in Fusion they reach 0.5 mm into its wall.
-  - **Evidence:** `uv run --only-group cad python cad/pi5_deck.py` exports all
-    four, within 0.5 % of the volumes in Fusion.
 - [x] Standoff, deck, and battery holder stack on the top plate without overlap.
-  - **Evidence:** `test_deck_stacks_on_the_top_plate` and
-    `test_battery_holder_halves_plug_together` pass.
 - [x] The mounting holes for the Raspberry Pi 5 have its pattern of 58 × 49 mm,
   at the place of the holes in Fusion.
-  - **Evidence:** `test_deck_holes_are_in_place` passes. The holes are within
-    0.05 mm of those in Fusion.
 
 ### Task 7: The inner plates are CAD code
 
@@ -312,18 +272,10 @@ to the bottom plate and looks for overlap.
 
 - [x] `cad/inner_plates.py` exports both plates, and `part_io.check()` passes
   for each.
-  - **Evidence:** `uv run --only-group cad python cad/inner_plates.py` exports
-    both. Front 16 682.0 mm³ (Fusion 16 681.3), back 16 494.4 mm³ (Fusion 16
-    494.2).
 - [x] Both plates sit on the bottom plate without overlap.
-  - **Evidence:** `test_inner_plates_fit_the_bottom_plate` passes.
 - [x] The screw holes of both plates line up with the bottom plate.
-  - **Evidence:** `test_inner_plate_holes_are_in_place` passes, at the holes of
-    the bottom plate.
 - [x] The holes of the front plate match those of `Plate` in Fusion. The model
   of the Motors Board has no mounting holes to compare them with.
-  - **Evidence:** `test_inner_plate_holes_are_in_place` passes. The four pegs
-    have the hole pattern of an Arduino Uno.
 
 ### Task 8: The assembled robot exports the meshes of the robot model
 
@@ -331,13 +283,10 @@ to the bottom plate and looks for overlap.
 
 - [x] `test_leg_matches_the_urdf` joins one leg and finds each link of the leg
   at its place in the URDF.
-  - **Evidence:** passes for three legs, two of them with the joints turned.
 - [x] `test_neutral_robot_does_not_overlap` finds no overlap between the parts
   of the assembled robot with all joints at zero.
-  - **Evidence:** passes for all 65 parts.
 - [x] `test_meshes_fit_the_urdf_frames` exports the meshes to a temporary
   folder, and finds each in the frame and in the metres that the URDF expects.
-  - **Evidence:** passes for all twelve meshes.
 
 ### Task 9: The robot model uses the exported meshes
 
@@ -353,20 +302,12 @@ weighed.
 
 - [x] The visual and collision meshes of the servo, F1, F2, F3, the tibia, and
   the body come from `cad/robot.py`.
-  - **Evidence:** `test_committed_meshes_are_up_to_date` passes: it compares the
-    committed meshes with a new export.
 - [x] `test_leg_masses_match_the_urdf` in `cad/tests/test_robot.py`, written
   first, compares the mass and the inertia of F1, F2, F3, and the tibia in the
   URDF with the CAD parts.
-  - **Evidence:** the test passes for the four parts, the center of mass of each
-    link included.
 - [x] `test_leg_inertial_matches_mesh` expects the centers of mass of the CAD
   parts.
-  - **Evidence:** the expected values in `test_urdf.py` are those that
-    `test_leg_masses_match_the_urdf` compares with the CAD parts.
 - [x] Body meshes that no file refers to are deleted.
-  - **Evidence:** `body-complex.stl`, `body-simple.stl` and
-    `body-with-servos.stl` are deleted; `git grep` finds no reference to them.
 
 ### Task 10: The simulated robot works with the new meshes
 
@@ -375,8 +316,6 @@ request of task 9.
 
 - [x] The tests of `drqp_control`, `drqp_moveit`, and `drqp_gazebo` pass with
   the new meshes.
-  - **Evidence:** CI run 52498961099 of pull request #840: the jobs that build
-    and test the ROS 2 workspace pass on amd64 and arm64.
 
 ### Task 11: The robot is assembled in Onshape
 
@@ -384,40 +323,27 @@ request of task 9.
 document.
 
 - [x] Every part of the plan is in the document, with its connectors.
-  - **Evidence:** Onshape API check of the exports from commit `a2ee629` (pull
-    request #840): each of the 17 parts has a Part Studio with one solid, and
-    every new connector feature is OK.
 - [x] The assembly mates one leg and the body through connectors, without
   errors.
-  - **Evidence:** Onshape API check of the same exports: the assembly `Robot`
-    has 20 instances and 19 mates, and the state of every mate is OK. The
-    transform of every instance is the one from `cad/robot.py`.
-
-## Spec changes
-
-None — no behavioral change. The robot keeps its joints, link lengths, and total
-mass. Contact in the simulation changes slightly, with the new collision shapes.
 
 ## Acceptance
 
 ### Scenario: The CAD leg is the leg the robot walks with
 
-- **GIVEN** the CAD parts of one leg
-- **WHEN** they are joined through their connectors
+- **WHEN** the CAD parts of one leg are joined through their connectors
 - **THEN** every link sits where the URDF has it, within 0.01 mm
 - **Test:** `cad/tests/test_robot.py@test_leg_matches_the_urdf`
 
 ### Scenario: The parts fit together
 
-- **GIVEN** the high-fidelity version of every part
-- **WHEN** the robot is assembled with all joints at zero
+- **WHEN** the robot is assembled from the high-fidelity version of every part,
+  with all joints at zero
 - **THEN** no two parts overlap
 - **Test:** `cad/tests/test_robot.py@test_neutral_robot_does_not_overlap`
 
 ### Scenario: The robot model shows the CAD parts
 
-- **GIVEN** the exported meshes
-- **WHEN** the URDF loads them
+- **WHEN** the URDF loads the exported meshes
 - **THEN** each appears in metres, in the frame its URDF origin expects, with
   the size of its CAD part
 - **Test:** `cad/tests/test_robot.py@test_meshes_fit_the_urdf_frames`
@@ -426,6 +352,39 @@ mass. Contact in the simulation changes slightly, with the new collision shapes.
 
 - `uv run --only-group cad pytest cad/tests` passes.
 - `uv run --only-group cad python cad/robot.py` exports the meshes.
+- The CI job that builds and tests the ROS 2 workspace passes with the new
+  meshes.
+- The Onshape API reports no error for the parts, the connectors, and the mates
+  of the document `Dr.QP Robot`.
+
+## Verification results
+
+- The volumes of the exported parts, in mm³, next to those in Fusion:
+
+  | Part              | CAD code  | Fusion    |
+  | ----------------- | --------- | --------- |
+  | Bottom plate      | 126 364.5 | 126 316.2 |
+  | Top plate         | 123 734.5 | 123 674.4 |
+  | Head              | 15 304.2  | 15 300.7  |
+  | Head horn         | 286.7     | 286.8     |
+  | Front inner plate | 16 682.0  | 16 681.3  |
+  | Back inner plate  | 16 494.4  | 16 494.2  |
+
+  The standoff, the deck, and both sides of the battery holder are within 0.5 %.
+
+- The mounting holes for the Raspberry Pi 5 are within 0.05 mm of those in
+  Fusion.
+
+- CI run 52498961099 of pull request #840 built and tested the ROS 2 workspace
+  with the new meshes on amd64 and arm64.
+
+- The Onshape API, for the exports from commit `a2ee629`: each of the 17 parts
+  has a Part Studio with one solid, and every connector feature is OK. The
+  assembly `Robot` has 20 instances and 19 mates, and the state of every mate is
+  OK. The transform of every instance is the one from `cad/robot.py`.
+
+- The robot keeps its joints, link lengths, and total mass. Contact in the
+  simulation changes slightly, with the new collision shapes.
 
 ## Out of scope
 
@@ -441,22 +400,28 @@ mass. Contact in the simulation changes slightly, with the new collision shapes.
 
 ## Key references
 
-Verified anchor points (line numbers as of 2026-12-29):
-
-- `cad/m2_hardware.py:8` — the shared M2 allowances
-- `cad/a1_16.py:136` — `CONNECTORS` of the servo
-- `cad/part_io.py:44` — `CadPart`, with its three versions
-- `cad/part_io.py:165` — `check()`
-- `cad/tests/test_parts.py:25` — `PARTS`
-- `cad/AGENTS.md:99` — `## Three Versions of Every Part`
-- `packages/runtime/drqp_control/urdf/leg.urdf.xacro:62` — F2 to F2
-- `packages/runtime/drqp_control/urdf/leg.urdf.xacro:122` — servo axis to F3
-- `packages/runtime/drqp_control/urdf/leg.urdf.xacro:149` — F3 to F1
-- `packages/runtime/drqp_control/urdf/leg.urdf.xacro:209` — servo axis to tibia
-- `packages/runtime/drqp_control/urdf/leg.urdf.xacro:235` — the foot link
-- `packages/runtime/drqp_control/urdf/drqp.urdf.xacro:16` — the six coxa axes
-- `packages/runtime/drqp_control/urdf/body.urdf.xacro:13` — the body mesh
-- `packages/runtime/drqp_control/urdf/mass_properties.xacro:9` — masses of the
-  printed leg parts
-- `packages/runtime/drqp_control/test/test_urdf.py:108` —
-  `test_leg_inertial_matches_mesh`
+- `cad/m2_hardware.py@SCREW_HOLE_DIAMETER` — the first of the shared M2
+  allowances
+- `cad/a1_16.py@CONNECTORS` — the connectors of the servo
+- `cad/part_io.py@CadPart` — a part with its three versions
+- `cad/part_io.py@check` — the check that each version of a part is as specified
+- `cad/tests/test_parts.py@PARTS` — the parts that the shared tests build
+- `cad/AGENTS.md#three-versions-of-every-part` — what each version shows and is
+  for
+- `packages/runtime/drqp_control/urdf/leg.urdf.xacro › "${prefix}_coxa_inner"` —
+  F2 to F2
+- `packages/runtime/drqp_control/urdf/leg.urdf.xacro › "${prefix}_femur_inner_1"`
+  — servo axis to F3
+- `packages/runtime/drqp_control/urdf/leg.urdf.xacro › "${prefix}_femur_inner_2"`
+  — F3 to F1
+- `packages/runtime/drqp_control/urdf/leg.urdf.xacro › "${prefix}_tibia_leg_joint"`
+  — servo axis to tibia
+- `packages/runtime/drqp_control/urdf/leg.urdf.xacro › "${prefix}_foot"` — the
+  foot link
+- `packages/runtime/drqp_control/urdf/drqp.urdf.xacro` — the six coxa axes
+- `packages/runtime/drqp_control/urdf/body.urdf.xacro › "meshes/body.stl"` — the
+  body mesh
+- `packages/runtime/drqp_control/urdf/mass_properties.xacro@f1_mass` — the first
+  of the masses of the printed leg parts
+- `packages/runtime/drqp_control/test/test_urdf.py@test_leg_inertial_matches_mesh`
+  — the center of mass and the inertia of each leg part

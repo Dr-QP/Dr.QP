@@ -62,9 +62,6 @@ reverse = false
 [schemas.plan]
 match = "data/plans/**"
 
-[schemas.feature]
-match = "data/features/**"
-
 [schemas.bug]
 match = "data/bugs/**"
 
@@ -74,28 +71,29 @@ match = "data/releases/**"
 [schemas.task]
 match = "data/backlog/**"
 
-[schemas.spec]
-match = "data/spec/**"
+[schemas.adr]
+match = "data/adr/**"
 
-[schemas.architecture]
-match = "data/architecture/**"
+[schemas.as-built]
+match = "data/as-built/**"
 
-[schemas.concept]
-match = "data/concept/**"
+[schemas.finding]
+match = "data/findings/**"
+
+[schemas.guide]
+match = "data/guides/**"
 
 [schemas.someday]
 match = "data/someday/**"
 
 [schemas.tracker]
-match = ["data/product", "data/milestone", "data/template-adoption"]
+match = ["data/product", "data/glossary"]
 
-# OKF v0.2 conformance (SPEC §11). okf stacks on top of the per-type schemas and
-# catches any document arriving without a type; okf-index checks the
-# body shape of the reserved index file, which a frontmatter-only check cannot see.
-# The bundle root is data/, so these bind under data/ only. The reserved
-# index files are unbound via negated patterns.
+# OKF v0.2 conformance (SPEC §11), except the `status` field: `stage` records the
+# lifecycle (docs/knowledge/schema/fields-every-type-carries.md). okf stacks on the per-type schemas; the
+# reserved index file takes a body schema of its own. data/archive/ is not validated.
 [schemas.okf]
-match = ["data/**", "!data/index", "!data/**/index"]
+match = ["data/**", "!data/index", "!data/**/index", "!data/archive/**"]
 
 [schemas.okf-index]
-match = ["data/index", "data/**/index"]
+match = ["data/index", "data/**/index", "!data/archive/**"]

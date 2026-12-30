@@ -1,5 +1,7 @@
 ---
 type: bug
+stage: pending
+severity: medium
 description: The joystick translator and keyboard GUI flip a local balance flag on each press, but the brain can refuse or drop balance mode without telling them, so the next press sends the wrong value.
 sources:
 - id: translator
@@ -44,7 +46,7 @@ A related hazard: the translator and the GUI are both latched publishers on the
 same topic, and each publishes `False` at startup. A late-joining brain receives
 both samples in an order it cannot control.
 
-## Fix
+## Potential solution
 
 Not decided. The options:
 
@@ -58,13 +60,11 @@ Either fix needs a node test that covers the refuse-then-press sequence.
 
 ## Key references
 
-Verified anchor points (line numbers as of 2026-09-26):
-
-- `packages/runtime/drqp_brain/drqp_brain/joystick_translator_node.py:180` —
-  translator local toggle
-- `packages/simulation/drqp_keyboard_control/drqp_keyboard_control/keyboard_control_node.py:95`
+- `packages/runtime/drqp_brain/drqp_brain/joystick_translator_node.py@JoystickTranslatorNode._toggle_balance_mode`
+  — translator local toggle
+- `packages/simulation/drqp_keyboard_control/drqp_keyboard_control/keyboard_control_node.py@KeyboardControlNode.toggle_balance_mode`
   — GUI local toggle
-- `packages/runtime/drqp_brain/drqp_brain/brain_node.py:421` —
-  `process_balance_mode` may refuse
-- `packages/runtime/drqp_brain/drqp_brain/brain_node.py:443` —
-  `_disable_balance_mode` without feedback
+- `packages/runtime/drqp_brain/drqp_brain/brain_node.py@HexapodBrain.process_balance_mode`
+  — may refuse
+- `packages/runtime/drqp_brain/drqp_brain/brain_node.py@HexapodBrain._disable_balance_mode`
+  — without feedback

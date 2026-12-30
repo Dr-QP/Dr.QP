@@ -1,8 +1,9 @@
 ---
 type: task
 description: Test the frame and topic contract, measure the servo bus and Pi load, and finish battery telemetry in simulation (RM-01).
-stage: planned
+stage: pending
 priority: high
+rank: 200
 created: 2026-12-24
 sources:
 - id: guide
@@ -26,8 +27,8 @@ gait, state machine, or teleop behavior changes.
 - **Servo bus measurement (hardware).** A script measures the achievable rate
   for position writes plus reads across all 18 servos, for position only and for
   position with temperature and voltage. The result limits the
-  [RM-09](../features/learned-locomotion.md) policy rate and the
-  [RM-03](../features/state-estimation.md) odometry quality.
+  [RM-09](../someday/learned-locomotion.md) policy rate and the
+  [RM-03](../someday/state-estimation.md) odometry quality.
 - **Battery telemetry.** The hardware path already publishes through
   `battery_state_broadcaster`. Publish a plausible battery state in simulation
   too, and add a launch test for `/battery_state`.

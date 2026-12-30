@@ -1,8 +1,7 @@
 $schema: https://document-schema.org/draft/2026-06/schema
 description: >-
-  Releases (data/releases/<version>.md); each page aggregates the features
-  added, the released features changed, and the fixes shipped in one version. A
-  released version carries its ship date.
+  A release page (data/releases/<version>.md). The definition is
+  docs/knowledge/schema/releases.md.
 maxDepth: 4
 frontmatter:
   type: object
@@ -11,36 +10,28 @@ frontmatter:
     type: { const: release }
     version:
       type: string
-      description: version must be a string (e.g. 0.6.0, or "unreleased" for the accumulator page)
+      description: version must be a string (e.g. 0.6.0)
     stage:
-      enum: [released, unreleased]
-      description: 'stage must be one of: released, unreleased'
+      const: released
+      description: 'stage must be released'
     date:
       type: string
       format: date
       description: date must be a YYYY-MM-DD date
     description:
       type: string
-      description: one sentence summarizing this document — what OKF consumers and data/index.md show
+      description: one sentence summarizing this document
     resource:
       type: string
-      description: canonical URI of the underlying asset this document describes (SPEC §4.1)
+      description: canonical URI of the underlying asset this document describes
     tags: { type: array, items: { type: string } }
-    status:
-      enum: [draft, stable, deprecated]
-      description: OKF lifecycle (SPEC §5.4), derived from stage — set it only for the draft and deprecated cases in SCHEMA.md; absent means stable
     stale_after:
       type: string
       format: date
-      description: the day this content goes stale (SPEC §5.5); set it on anything that rots
-    verified:
-      description: who confirmed the content against its sources (SPEC §5.2); one mapping or a list
-      anyOf:
-        - $ref: '#/$defs/verification'
-        - { type: array, items: { $ref: '#/$defs/verification' } }
+      description: the day this content goes stale; set it on anything that rots
     sources:
       type: array
-      description: the materials this document derives from (SPEC §5.1); cite per claim with a footnote keyed to an entry id
+      description: the materials this document derives from; cite per claim with a footnote keyed to an entry id
       items:
         type: object
         required: [resource]
@@ -58,7 +49,7 @@ frontmatter:
               or a scope descriptor,
             }
           title: { type: string }
-          author: { type: string, description: actor (SPEC §7) }
+          author: { type: string, description: actor }
           usage_count: { type: integer }
           last_modified: { type: string, format: date }
     usage_window:
@@ -67,13 +58,6 @@ frontmatter:
       properties:
         from: { type: string, format: date }
         to: { type: string, format: date }
-  $defs:
-    verification:
-      type: object
-      required: [by]
-      properties:
-        by: { type: string, description: 'actor (SPEC §7)' }
-        at: { type: string, description: ISO 8601 datetime }
   if:
     properties:
       stage: { const: released }
