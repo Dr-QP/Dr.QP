@@ -26,9 +26,12 @@ default stance (femur −15°, tibia 110° in the angles of `HexapodModel`) was
 tried on the robot: it is much too wide, the steps look wrong, and the tibia
 seems to be at about 45° to the ground.
 
+The angle of the tibia is the angle between the ground and the printed part that
+ends in the foot. It is not the angle of the servo that holds this part.
+
 ## Requirements
 
-- The tibia is more or less vertical.
+- The printed part of the tibia is more or less vertical.
 - The torque on the horns is as low as possible, standing, walking and standing
   up.
 - The tibia servo stays clear of the F1 bracket, with a gap of at least 1 mm. It
@@ -56,6 +59,15 @@ gait at the step length of 100 mm. It has no friction and no servo dynamics.
 - **−20°, 120°** is the best candidate so far. It has not been on the robot.
 - Feet further in lower the load on the femur horn, but raise it on the tibia
   horn. Femur 0° and tibia 110° give 0.44 and 1.12 N·m.
+- The angle of the printed part to the ground is femur + tibia + 13°, along the
+  line from its servo mount to the foot. Above 90°, the foot is closer to the
+  body than the mount. So −15°, 110° and −35°, 130° both give 108°, and −20°,
+  120° gives 113°. In the model, the foot leans inwards in all three.
+- A vertical printed part needs femur + tibia = 77°, which moves the feet out.
+  With steps of 60 mm, −20°, 97° has the feet at 90 mm and a peak of 1.02 N·m on
+  the femur horn, and −35°, 112° has them at 82 mm and 0.94 N·m. Thus, in the
+  model, a vertical printed part and a low load on the femur horn are in
+  conflict.
 - Walking and turning at the same time loads the femur horn more than the table
   shows: 0.87 N·m in the stance −15°, 110°.
 
@@ -63,10 +75,11 @@ gait at the step length of 100 mm. It has no friction and no servo dynamics.
 
 1. Read `/joint_states` while the robot stands on the floor, and take a photo
    from the side. In the stance −15°, 110°, the femurs should read about −0.49
-   rad and the tibias about 1.35 rad. In that pose the lower part of the tibia
-   leans inwards, so a tibia that leans outwards means that the servos do not
-   reach their targets. If they do reach them, look for a difference between the
-   model and the robot.
+   rad and the tibias about 1.35 rad. In that pose the foot leans inwards, 18°
+   from vertical. A printed part at 45° does not agree with that, in either
+   direction. If the readings are different, the servos do not reach their
+   targets. If they are the same, look for a difference between the model and
+   the robot.
 2. Find out which horns break most: coxa, femur or tibia. That decides how to
    share the load between the femur and the tibia.
 3. Choose the stance, the step length and the turning rate together. Steps of 60
