@@ -19,7 +19,7 @@ Where the dimensions come from:
 - Active cooler: the product brief
   (https://datasheets.raspberrypi.com/cooling/raspberry-pi-active-cooler-product-brief.pdf).
   Its place on the board is estimated from photos.
-- M.2 HAT+: the product brief
+- M.2 HAT+, with an AI accelerator of the size 2242: the product brief
   (https://datasheets.raspberrypi.com/m2-hat-plus/raspberry-pi-m2-hat-plus-product-brief.pdf).
 - Serial HAT, a Waveshare Serial Expansion HAT: size from the maker
   (https://www.waveshare.com/wiki/Serial_Expansion_HAT), connectors from photos.
@@ -226,7 +226,7 @@ M2_BOARD = Board(
         _socket(PI_TO_M2 - HEADER_BASE),
         _hat((5.9, 10.4), (17.6, 34.2), 2.0),  # PCIe cable
         _hat((14.5, 20.0), (17.0, 39.0), 4.2),  # M.2 socket
-        _hat((20.0, 61.0), (17.0, 39.0), 3.8),  # SSD, 2242
+        _hat((20.0, 61.0), (17.0, 39.0), 3.8),  # AI accelerator, 2242
     ),
     spacers=HEADER_HOLES,
     spacer_length=M2_TO_SERIAL,
@@ -490,7 +490,7 @@ def build_raspberry_pi() -> CadPart:
 
 
 def build_m2_hat() -> CadPart:
-    """Return all versions of the M.2 HAT+, with its SSD and the spacers on it."""
+    """Return all versions of the M.2 HAT+, with its AI accelerator and the spacers on it."""
     return _cad_part('M2-HAT', partial(build_board_part, M2_BOARD), M2_CONNECTORS)
 
 
