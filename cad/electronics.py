@@ -28,10 +28,11 @@ Where the dimensions come from:
   centered where the robot model has it, and its size is estimated from photos.
 - Heights in the stack: the spacers of the M.2 HAT+ are 16 mm. The gaps above it are
   measured in photos against those, and rounded to the usual sizes of 12 mm and 11 mm.
-- Batteries: the Fusion design. The camera is the Camera Module 2 of the Fusion design,
-  which the recess of the head is made for.
-- Motors Board: the size in its Fusion design. Its parts are left out, because the
-  board on the robot has others. The place on the robot is estimated from photos.
+- Batteries of the UPS: the Fusion design.
+- Main battery: measured on the robot.
+- Camera: the Camera Module 2 of the Fusion design.
+- Motors Board: a universal prototyping board, with the size of the Arduino Uno that the
+  Fusion design has in its place. Its parts are left out.
 
 The low-fidelity models have square corners, no notches in the boards, and one block for
 the pins. The collision models are one box for each part.
@@ -58,6 +59,7 @@ from build123d import (
     RectangleRounded,
 )
 import head
+import inner_plates
 from part_io import add_box, CadPart, export
 
 Point = tuple[float, float]
@@ -281,12 +283,17 @@ IMU_BOARD = Board(
     ),
 )
 
-# Motors Board. It lies on the inner plate with its long side along X.
-MOTORS_SIZE = (100.0, 80.0)
+# Motors Board. It lies on the pegs of the inner plate, with its long side along X.
+MOTORS_SIZE = (68.6, 53.3)
 MOTORS_BOARD = Board(
     x=(-MOTORS_SIZE[0] / 2, MOTORS_SIZE[0] / 2),
     y=(-MOTORS_SIZE[1] / 2, MOTORS_SIZE[1] / 2),
-    thickness=1.5,
+    thickness=PCB_THICKNESS,
+    holes=tuple(
+        (x - inner_plates.BOARD_CENTER[0], y - inner_plates.BOARD_CENTER[1])
+        for x, y in inner_plates.BOARD_HOLES
+    ),
+    hole_diameter=3.2,
 )
 
 # Camera, seen from its front: Y is up, and Z out of the head, from its outer face
@@ -311,7 +318,7 @@ LENS_DIAMETERS = ((7.2, 0.0), (4.8, 0.7))  # and the height where each ends
 # Batteries, as length along X, width along Y, and height
 UPS_BATTERY_SIZE = (90.0, 60.0, 9.0)
 UPS_BATTERY_RADIUS = 4.0
-MAIN_BATTERY_SIZE = (35.0, 106.0, 26.0)
+MAIN_BATTERY_SIZE = (34.0, 107.0, 29.0)
 MAIN_BATTERY_RADIUS = 3.0
 
 
@@ -350,10 +357,10 @@ VOLUMES = {
     'M2-HAT': (13_321.9, 13_742.2),
     'Serial-HAT': (8_180.9, 8_193.3),
     'IMU-HAT': (8_523.8, 10_202.4),
-    'Motors-board': (12_000.0, 12_000.0),
+    'Motors-board': (5_798.7, 5_798.7),
     'Camera': (1_156.7, 1_160.2),
     'UPS-battery': (47_363.9, 48_600.0),
-    'Main-battery': (95_641.1, 96_460.0),
+    'Main-battery': (104_675.4, 105_502.0),
 }
 
 # Expected bounding boxes in mm, as the lowest and the highest corner
@@ -363,10 +370,10 @@ BOUNDS = {
     'M2-HAT': ((-32.5, -28, -13.5), (32.5, 28.5, 13.6)),
     'Serial-HAT': ((-32.5, -28, -12), (32.5, 2, 7.6)),
     'IMU-HAT': ((-32.5, -28, -8.5), (32.5, 28, 12.6)),
-    'Motors-board': ((-50, -40, 0), (50, 40, 1.5)),
+    'Motors-board': ((-34.3, -26.65, 0), (34.3, 26.65, 1.6)),
     'Camera': ((-12.5, -9.52, -8.2), (12.5, 14.48, 0.7)),
     'UPS-battery': ((-45, -30, 0), (45, 30, 9)),
-    'Main-battery': ((-17.5, -53, 0), (17.5, 53, 26)),
+    'Main-battery': ((-17, -53.5, 0), (17, 53.5, 29)),
 }
 
 
@@ -506,7 +513,7 @@ def build_imu_hat() -> CadPart:
 
 
 def build_motors_board() -> CadPart:
-    """Return the Motors Board. It is a plain box, the same in all three versions."""
+    """Return all versions of the Motors Board."""
     return _cad_part('Motors-board', partial(build_board_part, MOTORS_BOARD), MOTORS_CONNECTORS)
 
 

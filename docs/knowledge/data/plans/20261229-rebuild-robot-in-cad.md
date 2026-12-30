@@ -159,8 +159,10 @@ robot are `Head`, `Top plate standoff + battery`, `Pi5top`, `Plate`, and
 
 `Plate` carries the Motors Board. The main assembly shows an Arduino Uno in its
 place, which is not on the robot. The Motors Board now does only the level
-conversion for the one serial line that drives all 18 servos. Its own model is
-the Fusion document `Motors board`, a board of 100 × 80 × 1.5 mm.
+conversion for the one serial line that drives all 18 servos. It is a universal
+prototyping board with the outline of the Uno, 68.6 × 53.3 mm, on the same four
+pegs. The Fusion document `Motors board`, a board of 100 × 80 × 1.5 mm, is not
+on the robot.
 
 Two placements in the main assembly are wrong. Do not take positions from them:
 
