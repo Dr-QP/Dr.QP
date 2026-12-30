@@ -8,7 +8,7 @@ ARG BUILD_IMAGE=ghcr.io/dr-qp/$ROS_DISTRO-ros-desktop:edge
 # The `ros` tags are literal, because Renovate cannot write a digest to a tag that holds a
 # variable. Change them together with ROS_DISTRO.
 # multi-stage for caching
-FROM ros:lyrical-ros-base AS cacher
+FROM ros:lyrical-ros-base@sha256:fcc6bb91c41241d25100fd7129cc3d290de08d43befef14f6fa091c7ff4bfed5 AS cacher
 
 # clone overlay source
 ARG OVERLAY_WS
@@ -60,7 +60,7 @@ RUN --mount=type=bind,readonly,source=.,target=/deploy-scripts \
       --wheel-dir /opt/wheels "$OVERLAY_WS/install"
 
 # deployment
-FROM ros:lyrical-ros-base AS deploy
+FROM ros:lyrical-ros-base@sha256:fcc6bb91c41241d25100fd7129cc3d290de08d43befef14f6fa091c7ff4bfed5 AS deploy
 
 ARG OVERLAY_WS
 ARG DEPLOY_USER=rosdeploy
