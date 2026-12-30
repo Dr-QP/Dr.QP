@@ -161,8 +161,10 @@ robot are `Head`, `Top plate standoff + battery`, `Pi5top`, `Plate`, and
 
 `Plate` carries the Motors Board. The main assembly shows an Arduino Uno in its
 place, which is not on the robot. The Motors Board now does only the level
-conversion for the one serial line that drives all 18 servos. Its own model is
-the Fusion document `Motors board`, a board of 100 × 80 × 1.5 mm.
+conversion for the one serial line that drives all 18 servos. It is a universal
+prototyping board with the outline of the Uno, 68.6 × 53.3 mm, on the same four
+pegs. The Fusion document `Motors board`, a board of 100 × 80 × 1.5 mm, is not
+on the robot.
 
 Two placements in the main assembly are wrong. Do not take positions from them:
 
@@ -201,9 +203,9 @@ the offset.
 
 - [x] `cad/f1.py` exports F1, and `part_io.check()` passes for it.
 - [x] F1 joined to the plate of F3 has its axis at the offset in the URDF.
-- [x] The tibia servo turns in F1 without overlap, from −80° to 104°. The joint
-  in the URDF goes on to 110°, where [the servo touches
-  F1](../bugs/tibia-servo-touches-f1.md).
+- [x] The tibia servo turns in F1 without overlap, from −80° to 104°. That is
+  [beyond the limit of the
+  joint](../archive/next-release/bugs/tibia-servo-touches-f1.md) in the URDF.
 
 ### Task 3: The tibia is CAD code
 

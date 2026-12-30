@@ -15,19 +15,24 @@ Where the dimensions come from:
 
 - UPS board, a Geekworm X1203: outline and connectors from the drawing of the maker
   (https://wiki.geekworm.com/X1203), thickness and heights from the Fusion design.
-- Raspberry Pi 5: the Fusion design. Its active cooler, the M.2 HAT+, and the size of
-  the standard HAT: the product briefs of Raspberry Pi. The place of the cooler on the
-  board is estimated from photos.
+- Raspberry Pi 5: the Fusion design.
+- Active cooler: the product brief
+  (https://datasheets.raspberrypi.com/cooling/raspberry-pi-active-cooler-product-brief.pdf).
+  Its place on the board is estimated from photos.
+- M.2 HAT+, with an AI accelerator of the size 2242: the product brief
+  (https://datasheets.raspberrypi.com/m2-hat-plus/raspberry-pi-m2-hat-plus-product-brief.pdf).
 - Serial HAT, a Waveshare Serial Expansion HAT: size from the maker
   (https://www.waveshare.com/wiki/Serial_Expansion_HAT), connectors from photos.
-- IMU HAT, a prototyping board with a GY-BNO055: size of a standard HAT. The IMU is
+- IMU HAT, a prototyping board with a GY-BNO055: shape of a standard HAT
+  (https://github.com/raspberrypi/hats/blob/master/hat-board-mechanical.pdf). The IMU is
   centered where the robot model has it, and its size is estimated from photos.
 - Heights in the stack: the spacers of the M.2 HAT+ are 16 mm. The gaps above it are
   measured in photos against those, and rounded to the usual sizes of 12 mm and 11 mm.
-- Batteries: the Fusion design. The camera is the Camera Module 2 of the Fusion design,
-  which the recess of the head is made for.
-- Motors Board: the size in its Fusion design. Its parts are left out, because the
-  board on the robot has others. The place on the robot is estimated from photos.
+- Batteries of the UPS: the Fusion design.
+- Main battery: measured on the robot.
+- Camera: the Camera Module 2 of the Fusion design.
+- Motors Board: a universal prototyping board, with the size of the Arduino Uno that the
+  Fusion design has in its place. Its parts are left out.
 
 The low-fidelity models have square corners, no notches in the boards, and one block for
 the pins. The collision models are one box for each part.
@@ -54,6 +59,7 @@ from build123d import (
     RectangleRounded,
 )
 import head
+import inner_plates
 from part_io import add_box, CadPart, export
 
 Point = tuple[float, float]
@@ -222,7 +228,7 @@ M2_BOARD = Board(
         _socket(PI_TO_M2 - HEADER_BASE),
         _hat((5.9, 10.4), (17.6, 34.2), 2.0),  # PCIe cable
         _hat((14.5, 20.0), (17.0, 39.0), 4.2),  # M.2 socket
-        _hat((20.0, 61.0), (17.0, 39.0), 3.8),  # SSD, 2242
+        _hat((20.0, 61.0), (17.0, 39.0), 3.8),  # AI accelerator, 2242
     ),
     spacers=HEADER_HOLES,
     spacer_length=M2_TO_SERIAL,
@@ -269,7 +275,7 @@ IMU_BOARD = Board(
     corner_radius=PCB_CORNER_RADIUS,
     holes=STACK_HOLES,
     hole_diameter=PCB_HOLE_DIAMETER,
-    notches=(_hat_notch((0, 5.0), (17.5, 34.5)),),
+    notches=(_hat_notch((0, 5.0), (19.5, 36.5)),),
     blocks=(
         _socket(SERIAL_TO_IMU - HEADER_BASE),
         _imu((0, HEADER_PITCH), (0, HEADER_BASE)),
@@ -277,12 +283,17 @@ IMU_BOARD = Board(
     ),
 )
 
-# Motors Board. It lies on the inner plate with its long side along X.
-MOTORS_SIZE = (100.0, 80.0)
+# Motors Board. It lies on the pegs of the inner plate, with its long side along X.
+MOTORS_SIZE = (68.6, 53.3)
 MOTORS_BOARD = Board(
     x=(-MOTORS_SIZE[0] / 2, MOTORS_SIZE[0] / 2),
     y=(-MOTORS_SIZE[1] / 2, MOTORS_SIZE[1] / 2),
-    thickness=1.5,
+    thickness=PCB_THICKNESS,
+    holes=tuple(
+        (x - inner_plates.BOARD_CENTER[0], y - inner_plates.BOARD_CENTER[1])
+        for x, y in inner_plates.BOARD_HOLES
+    ),
+    hole_diameter=3.2,
 )
 
 # Camera, seen from its front: Y is up, and Z out of the head, from its outer face
@@ -290,10 +301,16 @@ CAMERA_SIZE = (25.0, 24.0)
 CAMERA_TOP = 14.48  # above the lens
 CAMERA_THICKNESS = 1.0
 CAMERA_CORNER_RADIUS = 2.0
-CAMERA_FACE_Z = -4.8  # rests on the posts of the head
+# Rests on the posts of the head, behind its front wall
+CAMERA_FACE_Z = -(head.FRONT_X - head.CAVITY_FRONT_X + head.POST_LENGTH)
 CAMERA_HOLES = tuple((x, z - head.CENTER_Z) for x, z in head.CAMERA_HOLES)  # on its posts
 CAMERA_HOLE_DIAMETER = 2.1
-CAMERA_SOCKET = Block((-10.95, 10.95), (CAMERA_TOP - 24.0, CAMERA_TOP - 18.5), (-8.2, -5.8))
+CAMERA_BACK_Z = CAMERA_FACE_Z - CAMERA_THICKNESS
+CAMERA_SOCKET = Block(
+    (-10.95, 10.95),
+    (CAMERA_TOP - CAMERA_SIZE[1], CAMERA_TOP - 18.5),
+    (CAMERA_BACK_Z - 2.4, CAMERA_BACK_Z),
+)
 SENSOR_HALF_WIDTH = 4.0
 SENSOR_TOP_Z = -1.5
 LENS_DIAMETERS = ((7.2, 0.0), (4.8, 0.7))  # and the height where each ends
@@ -301,7 +318,7 @@ LENS_DIAMETERS = ((7.2, 0.0), (4.8, 0.7))  # and the height where each ends
 # Batteries, as length along X, width along Y, and height
 UPS_BATTERY_SIZE = (90.0, 60.0, 9.0)
 UPS_BATTERY_RADIUS = 4.0
-MAIN_BATTERY_SIZE = (35.0, 106.0, 26.0)
+MAIN_BATTERY_SIZE = (34.0, 107.0, 29.0)
 MAIN_BATTERY_RADIUS = 3.0
 
 
@@ -340,10 +357,10 @@ VOLUMES = {
     'M2-HAT': (13_321.9, 13_742.2),
     'Serial-HAT': (8_180.9, 8_193.3),
     'IMU-HAT': (8_523.8, 10_202.4),
-    'Motors-board': (12_000.0, 12_000.0),
+    'Motors-board': (5_798.7, 5_798.7),
     'Camera': (1_156.7, 1_160.2),
     'UPS-battery': (47_363.9, 48_600.0),
-    'Main-battery': (95_641.1, 96_460.0),
+    'Main-battery': (104_675.4, 105_502.0),
 }
 
 # Expected bounding boxes in mm, as the lowest and the highest corner
@@ -353,10 +370,10 @@ BOUNDS = {
     'M2-HAT': ((-32.5, -28, -13.5), (32.5, 28.5, 13.6)),
     'Serial-HAT': ((-32.5, -28, -12), (32.5, 2, 7.6)),
     'IMU-HAT': ((-32.5, -28, -8.5), (32.5, 28, 12.6)),
-    'Motors-board': ((-50, -40, 0), (50, 40, 1.5)),
+    'Motors-board': ((-34.3, -26.65, 0), (34.3, 26.65, 1.6)),
     'Camera': ((-12.5, -9.52, -8.2), (12.5, 14.48, 0.7)),
     'UPS-battery': ((-45, -30, 0), (45, 30, 9)),
-    'Main-battery': ((-17.5, -53, 0), (17.5, 53, 26)),
+    'Main-battery': ((-17, -53.5, 0), (17, 53.5, 29)),
 }
 
 
@@ -416,7 +433,7 @@ def build_camera_part(*, high_fidelity: bool) -> Part:
     """Build the camera."""
     half = CAMERA_SIZE[0] / 2
     y = (CAMERA_TOP - CAMERA_SIZE[1], CAMERA_TOP)
-    z = (CAMERA_FACE_Z - CAMERA_THICKNESS, CAMERA_FACE_Z)
+    z = (CAMERA_BACK_Z, CAMERA_FACE_Z)
     sensor = (-SENSOR_HALF_WIDTH, SENSOR_HALF_WIDTH)
     with BuildPart() as part:
         _add_plate((-half, half), y, z, CAMERA_CORNER_RADIUS if high_fidelity else 0)
@@ -480,7 +497,7 @@ def build_raspberry_pi() -> CadPart:
 
 
 def build_m2_hat() -> CadPart:
-    """Return all versions of the M.2 HAT+, with its SSD and the spacers on it."""
+    """Return all versions of the M.2 HAT+, with its AI accelerator and the spacers on it."""
     return _cad_part('M2-HAT', partial(build_board_part, M2_BOARD), M2_CONNECTORS)
 
 
@@ -496,7 +513,7 @@ def build_imu_hat() -> CadPart:
 
 
 def build_motors_board() -> CadPart:
-    """Return the Motors Board. It is a plain box, the same in all three versions."""
+    """Return all versions of the Motors Board."""
     return _cad_part('Motors-board', partial(build_board_part, MOTORS_BOARD), MOTORS_CONNECTORS)
 
 

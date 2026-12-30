@@ -63,13 +63,14 @@ the captured target while stationary posture mode is active.
   unclamped analytic IK for all six stationary foot targets. Workspace and URDF
   joint limits are checked first; the normal MoveIt state validator still checks
   the resulting complete state for self-collision.
-- For the default `0°, -35°, 130°` stance and production URDF limits, the
-  hardware-safe correction envelope (including margin) is **±0.10 rad on either
-  pure roll or pure pitch axis**, or **±0.06 rad per axis for simultaneous roll
-  and pitch**. These are body-correction angles, not a promise about terrain
-  slope or static stability.
-- Requests outside that envelope are reduced automatically for the current
-  stance. Saturation emits the throttled `drqp_brain` diagnostic
+- `imu_balance_max_tilt_rad` limits the correction on each axis, to ±0.15 rad by
+  default. In the default `0°, -15°, 110°` stance, within the production URDF
+  limits, the legs reach **±0.15 rad on either pure roll or pure pitch axis**,
+  and **±0.11 rad per axis for simultaneous roll and pitch**. These are
+  body-correction angles, not a promise about terrain slope or static stability.
+- When a foot target is out of reach or past a joint limit, the correction is
+  reduced automatically for the current stance. Saturation emits the throttled
+  `drqp_brain` diagnostic
   `stationary_balance_correction_saturated:<constrained legs>` with the applied
   scale.
 

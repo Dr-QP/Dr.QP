@@ -68,6 +68,7 @@ BOARD_HOLES = ((8.65, 23.91), (8.65, -4.03), (59.45, 39.15), (60.72, -9.11))
 PEG_DIAMETER = 4.5
 PEG_FLARE = 1.0  # wider by this much at the plate, at 45 degrees
 BOARD_Z = 10.0  # the board rests here
+BOARD_CENTER = (40.39, 15.0)
 PEG_TIP_DIAMETER = 2.96
 PEG_TOP_Z = 11.6
 PEG_HOLE_DIAMETER = 1.8
@@ -77,7 +78,6 @@ BRIDGE_SIZE = (8.0, 3.0)
 BRIDGE_LEG = 2.0
 BRIDGE_Z = (10.0, 12.0)
 BRIDGE_FLARE = 1.0
-MOTORS_BOARD_X = 25.0  # its center, estimated from photos
 
 # Back plate
 BACK_Z = (8.0, 10.0)
@@ -106,9 +106,9 @@ def _seat(name: str) -> dict[str, Location]:
 # Where other parts attach
 FRONT_CONNECTORS = {
     **_seat('front'),
-    # The Motors Board lies on the bridges, over the pegs, and is tied to them.
+    # The pegs hold the Motors Board.
     'motors_board': Location(
-        Plane(origin=(MOTORS_BOARD_X, 0, BRIDGE_Z[1]), x_dir=(1, 0, 0), z_dir=(0, 0, 1))
+        Plane(origin=(*BOARD_CENTER, BOARD_Z), x_dir=(1, 0, 0), z_dir=(0, 0, 1))
     ),
 }
 BACK_CONNECTORS = _seat('back')

@@ -320,9 +320,6 @@ def test_f2_exports_its_connectors(tmp_path: Path) -> None:
 
 
 PLATE_HOLES = [(x, z) for x in (-8, 0, 8) for z in (-16, -8, 0, 8, 16) if x or abs(z) == 8]
-# The tabs of the tibia servo touch F1 beyond this angle, within the travel in
-# the URDF: docs/knowledge/data/bugs/tibia-servo-touches-f1.md.
-F1_FREE_ANGLE = 104
 HORN_BRACKETS = [
     pytest.param(f1, (15, -23), [(16, -8)], id='F1'),
     pytest.param(f2, (0, -26.5), [(-8, -16), (8, -16)], id='F2'),
@@ -390,7 +387,7 @@ def coxa_limits(leg: str) -> tuple[int, int]:
         (f2, 'horn_top', 'coxa', (-85, 85)),
         # The Z axes of F2 and of the femur joint are opposite.
         (f2, 'horn_bottom', 'femur', (-98, 90)),
-        (f1, 'horn', 'tibia', (-80, 110)),
+        (f1, 'horn', 'tibia', (-80, 98)),
     ],
     ids=['coxa', 'femur', 'tibia'],
 )
@@ -415,8 +412,7 @@ def test_servo_turns_in_its_bracket_without_overlap(
     seat = part_io.join(module.CONNECTORS[connector], a1_16.CONNECTORS['horn'])
     # The horn of each servo points along the axis of its joint, so a positive
     # angle of the joint is one of the servo.
-    end = min(limits[1], F1_FREE_ANGLE) if module is f1 else limits[1]
-    for angle in (*range(limits[0], end, 15), end):
+    for angle in (*range(limits[0], limits[1], 15), limits[1]):
         turned = servo.moved(seat * Location((0, 0, 0), (0, 0, angle)))
         for bracket in brackets:
             assert overlap_volume(bracket, turned) == pytest.approx(0, abs=1e-6), angle
@@ -885,7 +881,7 @@ def test_deck_parts_export_their_connectors(tmp_path: Path) -> None:
     assert exported_connectors(pi5_deck.build_standoff(), tmp_path) == {
         'top_plate': frame([0, 0, 37], x, down),
         'deck': frame([0, 0, 49], x, up),
-        'main_battery': frame([-109.743, 0, 49], x, up),
+        'main_battery': frame([-109.243, 0, 49], x, up),
     }
     assert exported_connectors(pi5_deck.build_deck(), tmp_path) == {
         'standoff': frame([0, 0, 49], x, down),
@@ -1021,7 +1017,7 @@ def test_inner_plates_export_their_connectors(name: str, x: float, tmp_path: Pat
     expected = {'bottom_plate': {'origin': [x, 0, 5], 'x_axis': [1, 0, 0], 'z_axis': [0, 0, -1]}}
     if name == 'front':
         up = {'x_axis': [1, 0, 0], 'z_axis': [0, 0, 1]}
-        expected['motors_board'] = {'origin': [25, 0, 12], **up}
+        expected['motors_board'] = {'origin': [40.39, 15, 10], **up}
     assert exported_connectors(INNER_PLATES[name][0](), tmp_path) == expected
 
 
@@ -1113,6 +1109,8 @@ def test_board_holes_are_in_place(version: str) -> None:
     # The serial HAT is half as wide. Its holes are 23 mm apart.
     half = [(x, y) for x in (-29, 29) for y in (-24.5, -1.5)]
     camera = [(x, y) for x in (-10.5, 10.5) for y in (-0.1, 12.48)]
+    # The holes of an Arduino Uno, for the pegs of the front inner plate
+    pegs = [(-31.74, 8.91), (-31.74, -19.03), (19.06, 24.15), (20.33, -24.11)]
     for name, centers, diameter, z in (
         ('UPS-board', pattern, 2.7, 1.0),
         ('Raspberry-Pi-5', pattern, 2.7, 0.8),
@@ -1120,6 +1118,7 @@ def test_board_holes_are_in_place(version: str) -> None:
         ('Serial-HAT', half, 2.7, 0.8),
         ('IMU-HAT', pattern, 2.7, 0.8),
         ('Camera', camera, 2.1, -5.3),
+        ('Motors-board', pegs, 3.2, 0.8),
     ):
         part = getattr(PARTS[name](), version)
         pin = Cylinder(diameter / 2 - 0.05, 0.9)
