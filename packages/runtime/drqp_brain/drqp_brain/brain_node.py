@@ -452,7 +452,7 @@ class HexapodBrain(rclpy.node.Node):
         self._clear_semantic_movement()
         self.balance_correction = Point3D([0.0, 0.0, 0.0])
         self.target_body_tilt = target_body_tilt
-        # Last, so that a tick on another thread never sees the old correction.
+        # Set last: the loop thread must not see the mode enabled before the reset.
         self.balance_mode_enabled = True
 
     def _disable_balance_mode(self) -> None:
@@ -505,11 +505,12 @@ class HexapodBrain(rclpy.node.Node):
         self.walker.cycle_time_sec = self.cycle_time_sec[self.walker.current_gait]
         dt = self._next_loop_dt()
 
-        imu_body_tilt = self.get_imu_body_tilt()
-        if self.balance_mode_enabled and imu_body_tilt is None:
-            self._disable_balance_mode()
         # Another thread can switch the mode during a tick, so read it once.
         balance_mode_enabled = self.balance_mode_enabled
+        imu_body_tilt = self.get_imu_body_tilt() if balance_mode_enabled else None
+        if balance_mode_enabled and imu_body_tilt is None:
+            self._disable_balance_mode()
+            balance_mode_enabled = False
 
         if balance_mode_enabled:
             stride_direction = Point3D([0.0, 0.0, 0.0])
