@@ -56,7 +56,15 @@ gait at the step length of 100 mm. It has no friction and no servo dynamics.
   the servo and the bracket overlap by 1.5 mm. With a limit up to 104° it
   stands, but it cannot step, because lifting a foot straight up by 10 mm takes
   about 105°.
-- **−20°, 120°** is the best candidate so far. It has not been on the robot.
+- **−20°, 120°** has the lowest load on the femur horn of the three. It has not
+  been on the robot.
+- **The owner prefers −35°, 112° in renders**, where the printed part is
+  vertical, with the body a little higher. Femur −28° and tibia 105° do that:
+  the body is at 89 mm, the middle feet are 484 mm apart, and every direction
+  gets the full step of 100 mm within the limit of 98°. The price is the femur
+  horn, with a peak of 0.99 N·m in the tripod gait. Steps of 60 mm and turns of
+  27° lower it to 0.95 N·m, and to 0.81 N·m in the wave gait. Standing takes
+  0.38 N·m.
 - Feet further in lower the load on the femur horn, but raise it on the tibia
   horn. Femur 0° and tibia 110° give 0.44 and 1.12 N·m.
 - The angle of the printed part to the ground is femur + tibia + 13°, along the
