@@ -1,14 +1,14 @@
 <?xml version="1.0"?>
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro">
-  <xacro:macro name="drqp_leg_ros2_control" params="robot_name leg_name coxa_servo_id servo_inverted:=False offset_coxa:=0.0 offset_femur:=0.0 offset_tibia:=0.0 max_torque:=0.25">
+  <xacro:macro name="drqp_leg_ros2_control" params="robot_name leg_name coxa_servo_id servo_inverted:=False offset_coxa:=0.0 offset_femur:=0.0 offset_tibia:=0.0 max_torque:=0.25 coxa_min:=-85 coxa_max:=85">
     <joint name="${robot_name}/${leg_name}_coxa">
       <command_interface name="position">
         <param name="servo_id">${coxa_servo_id}</param>
         <param name="inverted">False</param>
         <param name="offset_rads">${offset_coxa}</param>
         <param name="max_torque">${max_torque}</param>
-        <param name="min">${radians(-90)}</param>
-        <param name="max">${radians(90)}</param>
+        <param name="min">${radians(coxa_min)}</param>
+        <param name="max">${radians(coxa_max)}</param>
         <param name="initial_position_rads">0.0</param> <!-- Initial value for mock_hardware -->
       </command_interface>
       <command_interface name="effort" />
@@ -55,8 +55,8 @@
       <xacro:drqp_leg_ros2_control robot_name="${robot_name}" leg_name="right_front" coxa_servo_id="2" servo_inverted="True"/>
       <xacro:drqp_leg_ros2_control robot_name="${robot_name}" leg_name="left_middle" coxa_servo_id="13"/>
       <xacro:drqp_leg_ros2_control robot_name="${robot_name}" leg_name="right_middle" coxa_servo_id="14" servo_inverted="True"/>
-      <xacro:drqp_leg_ros2_control robot_name="${robot_name}" leg_name="left_back" coxa_servo_id="7"/>
-      <xacro:drqp_leg_ros2_control robot_name="${robot_name}" leg_name="right_back" coxa_servo_id="8" servo_inverted="True"/>
+      <xacro:drqp_leg_ros2_control robot_name="${robot_name}" leg_name="left_back" coxa_servo_id="7" coxa_max="75"/>
+      <xacro:drqp_leg_ros2_control robot_name="${robot_name}" leg_name="right_back" coxa_servo_id="8" servo_inverted="True" coxa_min="-75"/>
 
       <!-- The interface must be named battery_voltage: battery_state_broadcaster
            reads <battery>/battery_voltage for every entry in its `batteries` list. -->

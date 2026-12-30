@@ -24,7 +24,7 @@ jobs:
       pull-requests: write
       issues: write
       actions: read
-    uses: plume-works/quill-gha/.github/workflows/ai-review.yml@bd5278bd95ebb4f83d8a53f278ffe745cfff4b34 # main
+    uses: plume-works/quill-gha/.github/workflows/ai-review.yml@ea716fe1f65ef58f36d22e53dbb99c2daa574c0a # main
     # The values come from the plume-works-review environment, but a called job
     # gets an empty secret unless it is passed here by name.
     secrets:

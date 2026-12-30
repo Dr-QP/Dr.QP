@@ -40,14 +40,16 @@ motion is discarded. Otherwise the request SHALL be ignored.
 While balance mode is enabled, the robot SHALL NOT walk. Stride and rotation are
 zero, incoming `MovementCommand`s are ignored, and the body is counter-rotated
 toward the target tilt. The gain is `imu_balance_gain` (default 2.0), clamped to
-`imu_balance_max_tilt_rad` (default 0.15 rad).
+`imu_balance_max_tilt_rad` (default 0.15 rad). The correction SHALL follow with
+a first-order lag of `imu_balance_time_constant_sec` (default 0.5 s, must be
+positive), so that the delay of the servos does not make the body rock.
 
 #### Scenario: Tilted surface
 
 - **GIVEN** balance mode is enabled on level ground
 - **WHEN** the support surface tilts by 0.1 rad
-- **THEN** the body counter-rotates toward the original posture and the feet
-  stay in place
+- **THEN** the body counter-rotates toward the original posture, comes to rest,
+  and the feet stay in place
 
 ### Requirement: Automatic exit
 
