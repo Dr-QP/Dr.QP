@@ -15,6 +15,7 @@ import sys
 import a1_16
 import body_plates
 from build123d import Compound, Location, Part
+import electronics
 import f1
 import f2
 import f3
@@ -103,6 +104,55 @@ def place_body() -> dict[str, tuple[CadPart, Location]]:
             location * join(base_part.connectors[connector], part.connectors[seat]),
         )
     return placed
+
+
+def place_electronics() -> dict[str, tuple[CadPart, Location]]:
+    """Return the electronics and the batteries and where they are, joined to the body."""
+    placed = place_body()
+    body = set(placed)
+    battery = electronics.build_ups_battery()
+    for name, base, connector, part, seat in (
+        ('UPS-battery-lower', 'Battery-holder-back', 'battery_lower', battery, 'battery_holder'),
+        ('UPS-battery-upper', 'Battery-holder-back', 'battery_upper', battery, 'battery_holder'),
+        (
+            'UPS-board',
+            'Battery-holder-back',
+            'raspberry_pi',
+            electronics.build_ups_board(),
+            'battery_holder',
+        ),
+        (
+            'Raspberry-Pi-5',
+            'UPS-board',
+            'raspberry_pi',
+            electronics.build_raspberry_pi(),
+            'ups_board',
+        ),
+        ('M2-HAT', 'Raspberry-Pi-5', 'm2_hat', electronics.build_m2_hat(), 'raspberry_pi'),
+        ('Serial-HAT', 'M2-HAT', 'serial_hat', electronics.build_serial_hat(), 'm2_hat'),
+        ('IMU-HAT', 'Serial-HAT', 'imu_hat', electronics.build_imu_hat(), 'serial_hat'),
+        (
+            'Main-battery',
+            'Deck-standoff',
+            'main_battery',
+            electronics.build_main_battery(),
+            'standoff',
+        ),
+        (
+            'Motors-board',
+            'Inner-plate-front',
+            'motors_board',
+            electronics.build_motors_board(),
+            'inner_plate',
+        ),
+        ('Camera', 'Head', 'camera', electronics.build_camera(), 'head'),
+    ):
+        base_part, location = placed[base]
+        placed[name] = (
+            part,
+            location * join(base_part.connectors[connector], part.connectors[seat]),
+        )
+    return {name: place for name, place in placed.items() if name not in body}
 
 
 # Parts of the body in the robot model

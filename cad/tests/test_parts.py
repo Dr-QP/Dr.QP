@@ -11,6 +11,7 @@ from types import ModuleType
 import a1_16
 import body_plates
 from build123d import Box, Cylinder, Location, Part, Plane, Vector
+import electronics
 import f1
 import f2
 import f3
@@ -41,6 +42,15 @@ PARTS = {
     'Battery-holder-front': pi5_deck.build_holder_front,
     'Inner-plate-front': inner_plates.build_front,
     'Inner-plate-back': inner_plates.build_back,
+    'UPS-board': electronics.build_ups_board,
+    'Raspberry-Pi-5': electronics.build_raspberry_pi,
+    'M2-HAT': electronics.build_m2_hat,
+    'Serial-HAT': electronics.build_serial_hat,
+    'IMU-HAT': electronics.build_imu_hat,
+    'Motors-board': electronics.build_motors_board,
+    'Camera': electronics.build_camera,
+    'UPS-battery': electronics.build_ups_battery,
+    'Main-battery': electronics.build_main_battery,
 }
 URDF_DIR = Path(__file__).resolve().parents[2] / 'packages/runtime/drqp_control/urdf'
 LEG_URDF = URDF_DIR / 'leg.urdf.xacro'
@@ -875,6 +885,7 @@ def test_deck_parts_export_their_connectors(tmp_path: Path) -> None:
     assert exported_connectors(pi5_deck.build_standoff(), tmp_path) == {
         'top_plate': frame([0, 0, 37], x, down),
         'deck': frame([0, 0, 49], x, up),
+        'main_battery': frame([-109.743, 0, 49], x, up),
     }
     assert exported_connectors(pi5_deck.build_deck(), tmp_path) == {
         'standoff': frame([0, 0, 49], x, down),
@@ -884,6 +895,8 @@ def test_deck_parts_export_their_connectors(tmp_path: Path) -> None:
         'deck': frame([33.743, 0, 51.6], x, down),
         'front_half': frame([-3.757, 0, 49.8], y, [-1, 0, 0]),
         'raspberry_pi': frame([38.698, 0.142, 64.8], x, up),
+        'battery_lower': frame([33.743, 0, 39.6], x, up),
+        'battery_upper': frame([33.743, 0, 50.6], x, up),
     }
     assert exported_connectors(pi5_deck.build_holder_front(), tmp_path) == {
         'back_half': frame([-3.757, 0, 49.8], y, x),
@@ -1005,9 +1018,11 @@ def test_inner_plates_export_their_connectors(name: str, x: float, tmp_path: Pat
         'x_axis': [1, 0, 0],
         'z_axis': [0, 0, 1],
     }
-    assert exported_connectors(INNER_PLATES[name][0](), tmp_path) == {
-        'bottom_plate': {'origin': [x, 0, 5], 'x_axis': [1, 0, 0], 'z_axis': [0, 0, -1]},
-    }
+    expected = {'bottom_plate': {'origin': [x, 0, 5], 'x_axis': [1, 0, 0], 'z_axis': [0, 0, -1]}}
+    if name == 'front':
+        up = {'x_axis': [1, 0, 0], 'z_axis': [0, 0, 1]}
+        expected['motors_board'] = {'origin': [25, 0, 12], **up}
+    assert exported_connectors(INNER_PLATES[name][0](), tmp_path) == expected
 
 
 def test_inner_plates_fit_the_bottom_plate() -> None:
@@ -1064,3 +1079,53 @@ def test_inner_plate_holes_are_in_place(high_fidelity: bool) -> None:
             assert overlap_volume(plates[name], pin.moved(place)) == pytest.approx(0, abs=1e-6)
             shared = overlap_volume(plates[name], ring.moved(place))
             assert shared == pytest.approx(ring.volume, rel=1e-3)
+
+
+@pytest.mark.parametrize(
+    ('name', 'below', 'above'),
+    [
+        ('UPS-board', 'battery_holder', {'raspberry_pi': 7.0}),
+        ('Raspberry-Pi-5', 'ups_board', {'m2_hat': 17.6}),
+        ('M2-HAT', 'raspberry_pi', {'serial_hat': 13.6}),
+        ('Serial-HAT', 'm2_hat', {'imu_hat': 12.6}),
+        ('IMU-HAT', 'serial_hat', {}),
+        ('Motors-board', 'inner_plate', {}),
+        ('Camera', 'head', {}),
+        ('UPS-battery', 'battery_holder', {}),
+        ('Main-battery', 'standoff', {}),
+    ],
+)
+def test_electronics_export_their_connectors(
+    name: str, below: str, above: dict[str, float], tmp_path: Path
+) -> None:
+    """Pin the names and frames of the electronics, which mates in Onshape depend on."""
+    x = [1, 0, 0]
+    expected = {below: {'origin': [0, 0, 0], 'x_axis': x, 'z_axis': [0, 0, -1]}}
+    for connector, height in above.items():
+        expected[connector] = {'origin': [0, 0, height], 'x_axis': x, 'z_axis': [0, 0, 1]}
+    assert exported_connectors(PARTS[name](), tmp_path) == expected
+
+
+@pytest.mark.parametrize('version', ['high_fidelity', 'low_fidelity'])
+def test_board_holes_are_in_place(version: str) -> None:
+    """Find the mounting holes of the boards, on the pattern of the Raspberry Pi."""
+    pattern = [(x, y) for x in (-29, 29) for y in (-24.5, 24.5)]
+    # The serial HAT is half as wide. Its holes are 23 mm apart.
+    half = [(x, y) for x in (-29, 29) for y in (-24.5, -1.5)]
+    camera = [(x, y) for x in (-10.5, 10.5) for y in (-0.1, 12.48)]
+    for name, centers, diameter, z in (
+        ('UPS-board', pattern, 2.7, 1.0),
+        ('Raspberry-Pi-5', pattern, 2.7, 0.8),
+        ('M2-HAT', pattern, 2.7, 0.8),
+        ('Serial-HAT', half, 2.7, 0.8),
+        ('IMU-HAT', pattern, 2.7, 0.8),
+        ('Camera', camera, 2.1, -5.3),
+    ):
+        part = getattr(PARTS[name](), version)
+        pin = Cylinder(diameter / 2 - 0.05, 0.9)
+        ring = Cylinder(diameter / 2 + 0.3, 0.9) - Cylinder(diameter / 2 + 0.05, 0.9)
+        for x, y in centers:
+            place = Location((x, y, z))
+            assert overlap_volume(part, pin.moved(place)) == pytest.approx(0, abs=1e-6), name
+            shared = overlap_volume(part, ring.moved(place))
+            assert shared == pytest.approx(ring.volume, rel=1e-3), name

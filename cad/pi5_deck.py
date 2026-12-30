@@ -53,6 +53,7 @@ from build123d import (
     RegularPolygon,
     Torus,
 )
+from electronics import MAIN_BATTERY_SIZE
 from part_io import add_box, CadPart, Corner, export, rounded_polygon
 
 Point = tuple[float, float]
@@ -117,6 +118,7 @@ JOINT_X = -3.757  # the front half ends here
 HOLDER_HALF_WIDTH = 32.5
 HOLDER_Z = (37.1, 62.5)
 HOLDER_RADIUS = 3.0
+HOLDER_CENTER_X = sum(HOLDER_X) / 2
 HOLDER_CENTER_Z = sum(HOLDER_Z) / 2
 BAY_HALF_WIDTH = 30.2
 BAYS_Z = ((39.6, 49.0), (50.6, 60.0))
@@ -193,6 +195,8 @@ def _on_joint(direction: int) -> Location:
 STANDOFF_CONNECTORS = {
     'top_plate': _on_z(0, STANDOFF_Z[0], -1),
     'deck': _on_z(0, STANDOFF_Z[1], 1),
+    # The main battery lies on the frame, right behind the deck.
+    'main_battery': _on_z(-FRONT_X - MAIN_BATTERY_SIZE[0] / 2, STANDOFF_Z[1], 1),
 }
 DECK_CONNECTORS = {
     'standoff': _on_z(0, DECK_Z[0], -1),
@@ -204,6 +208,11 @@ HOLDER_BACK_CONNECTORS = {
     'front_half': _on_joint(-1),
     # The center of the four mounting holes
     'raspberry_pi': _on_z(PI_CENTER[0], PI_POST_TOP_Z, 1, PI_CENTER[1]),
+    # The floors of both bays
+    **{
+        f'battery_{name}': _on_z(HOLDER_CENTER_X, z[0], 1)
+        for name, z in zip(('lower', 'upper'), BAYS_Z, strict=True)
+    },
 }
 HOLDER_FRONT_CONNECTORS = {'back_half': _on_joint(1)}
 
