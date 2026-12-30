@@ -68,6 +68,7 @@ BOARD_HOLES = ((8.65, 23.91), (8.65, -4.03), (59.45, 39.15), (60.72, -9.11))
 PEG_DIAMETER = 4.5
 PEG_FLARE = 1.0  # wider by this much at the plate, at 45 degrees
 BOARD_Z = 10.0  # the board rests here
+BOARD_CENTER = (40.39, 15.0)
 PEG_TIP_DIAMETER = 2.96
 PEG_TOP_Z = 11.6
 PEG_HOLE_DIAMETER = 1.8
@@ -103,7 +104,13 @@ def _seat(name: str) -> dict[str, Location]:
 
 
 # Where other parts attach
-FRONT_CONNECTORS = _seat('front')
+FRONT_CONNECTORS = {
+    **_seat('front'),
+    # The pegs hold the Motors Board.
+    'motors_board': Location(
+        Plane(origin=(*BOARD_CENTER, BOARD_Z), x_dir=(1, 0, 0), z_dir=(0, 0, 1))
+    ),
+}
 BACK_CONNECTORS = _seat('back')
 
 # Expected volumes in mm^3, of the high- and the low-fidelity version

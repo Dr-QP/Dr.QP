@@ -8,6 +8,7 @@ import struct
 import xml.etree.ElementTree as ET
 
 from build123d import CenterOf, Compound, Location, Part, Vector
+import electronics
 import part_io
 import pytest
 import robot
@@ -108,14 +109,13 @@ def boxes_touch(first: Part, second: Part) -> bool:
 
 def test_neutral_robot_does_not_overlap() -> None:
     """Assemble the robot with all joints at zero, and look for overlap."""
-    shapes = {
-        name: part.high_fidelity.moved(place) for name, (part, place) in robot.place_body().items()
-    }
+    fixed = {**robot.place_body(), **robot.place_electronics()}
+    shapes = {name: part.high_fidelity.moved(place) for name, (part, place) in fixed.items()}
     leg_parts = robot.build_leg_parts()
     for leg in robot.LEGS:
         for link, place in robot.place_leg(leg).items():
             shapes[f'{leg}/{link}'] = leg_parts[link].high_fidelity.moved(place)
-    assert len(shapes) == 11 + 6 * 9
+    assert len(shapes) == 11 + 10 + 6 * 9
 
     checked = 0
     for (first_name, first), (second_name, second) in combinations(shapes.items(), 2):
@@ -124,6 +124,42 @@ def test_neutral_robot_does_not_overlap() -> None:
             shared = overlap_volume(first, second)
             assert shared == pytest.approx(0, abs=1e-3), (first_name, second_name)
     assert checked > 100
+
+
+def test_imu_is_where_the_urdf_has_it() -> None:
+    """Stack the boards up to the IMU, and compare the place of its chip with the URDF."""
+    body = ET.parse(URDF_DIR / 'body.urdf.xacro').getroot()
+    height = float(body.find(f'{XACRO}property[@name="body_height"]').get('value'))
+    joint = body.find('.//joint[@name="base_center_to_imu"]')
+    chip = Location((0, 0, 1000 * height / 2)) * urdf_location(joint.find('origin'), {})
+
+    part, place = robot.place_electronics()['IMU-HAT']
+    module = electronics.IMU_BOARD.blocks[-1]
+    center = place * Location((sum(module.x) / 2, sum(module.y) / 2, module.z[1]))
+    assert center.position.X == pytest.approx(chip.position.X, abs=0.01)
+    assert center.position.Y == pytest.approx(chip.position.Y, abs=0.01)
+    # The gaps between the boards come from photos.
+    assert center.position.Z == pytest.approx(chip.position.Z, abs=1)
+    assert part.high_fidelity.bounding_box().max.Z > module.z[1]
+
+
+def test_main_battery_matches_the_urdf() -> None:
+    """Compare the size and the place of the main battery with its box in the URDF."""
+    body = ET.parse(URDF_DIR / 'body.urdf.xacro').getroot()
+    values = {
+        element.get('name'): float(element.get('value'))
+        for element in body.iter(f'{XACRO}property')
+        if element.get('name') in {'body_height', 'battery_x', 'battery_y', 'battery_z'}
+    }
+    size = [1000 * values[f'battery_{axis}'] for axis in 'xyz']
+    joint = body.find('.//joint[@name="base_center_to_battery"]')
+    center = Location((0, 0, 1000 * values['body_height'] / 2))
+    center *= urdf_location(joint.find('origin'), {})
+
+    part, place = robot.place_electronics()['Main-battery']
+    box = part.high_fidelity.moved(place).bounding_box()
+    assert tuple(box.size) == pytest.approx(size, abs=TOLERANCE)
+    assert tuple(box.center()) == pytest.approx(tuple(center.position), abs=TOLERANCE)
 
 
 def read_stl(path: Path) -> list[tuple[float, float, float]]:
