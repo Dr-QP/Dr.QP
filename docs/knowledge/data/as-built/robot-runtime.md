@@ -42,6 +42,8 @@ Gazebo runs the same brain and controllers in place of the hardware layers.
   check.
 - **Hardware:** `packages/runtime/drqp_control/src/a1_16_hardware_interface.cpp`
   is the ros2_control plugin, on top of `drqp_a1_16_driver` and `drqp_serial`.
+  Torque limits:
+  `packages/runtime/drqp_control/src/a1_16_hardware_interface.cpp@a1_16_hardware_interface.turnOnServos`.
 - **Instance guard:**
   `packages/runtime/drqp_brain/drqp_brain/instance_guard.py@domain_instance_guard`
   allows one instance of a node for each ROS domain, among the processes that
@@ -57,9 +59,6 @@ Gazebo runs the same brain and controllers in place of the hardware layers.
 
 - A node that has to run together with the gamepad is placed in one of the two
   containers on purpose.
-- The torque of a servo is turned on only after the servo confirms its torque
-  limit:
-  `packages/runtime/drqp_control/src/a1_16_hardware_interface.cpp@a1_16_hardware_interface.turnOnServos`.
 
 ## Decisions
 

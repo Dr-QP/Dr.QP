@@ -22,7 +22,8 @@
 
 std::unordered_map<uint8_t, uint16_t> MockServo::positions_;
 std::unordered_map<uint8_t, MockServo::Ram> MockServo::ram_;
-std::unordered_map<uint8_t, MockServo::Fault> MockServo::faults_;
+std::unordered_map<uint8_t, MockServo::FaultState> MockServo::faults_;
+std::unordered_map<uint8_t, std::chrono::steady_clock::time_point> MockServo::lastJogTimes_;
 std::unordered_map<uint8_t, IJogData> MockServo::lastJogs_;
 std::chrono::milliseconds MockServo::readTimeout_{0};
 std::unordered_set<uint8_t> MockServo::torqueOn_;

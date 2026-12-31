@@ -27,6 +27,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <limits>
 #include <stdexcept>
 #include <thread>
 #include <unordered_map>
@@ -55,7 +56,7 @@ public:
   XYZrobotServoStatus readStatus() override
   {
     assert(id_ != kBroadcastId);
-    throwIfSilent();
+    beginRead();
     XYZrobotServoStatus status = {};
     status.position = positions_.count(id_) ? positions_[id_] : 512;
     return status;
@@ -63,7 +64,7 @@ public:
 
   bool isFailed() const override
   {
-    return fault() == Fault::CorruptReplies;
+    return lastReadFailed_;
   }
 
   // Like the real servo, load the RAM from its defaults and turn the torque off.
@@ -88,12 +89,13 @@ public:
       }
       positions_[cmd.id] = cmd.goal;
       lastJogs_[cmd.id] = cmd;
+      lastJogTimes_[cmd.id] = std::chrono::steady_clock::now();
     }
   }
 
   void ramRead(uint8_t startAddress, void* data, uint8_t dataSize) override
   {
-    throwIfSilent();
+    beginRead();
     assert(startAddress + dataSize <= sizeof(XYZrobotServoRAM));
     std::memcpy(data, ram(id_).data() + startAddress, dataSize);
   }
@@ -124,9 +126,10 @@ public:
 
   // Access to the simulated servos, for tests.
 
-  static void setFault(uint8_t id, Fault fault)
+  /// The fault ends after this number of reads.
+  static void setFault(uint8_t id, Fault fault, int reads = std::numeric_limits<int>::max())
   {
-    faults_[id] = fault;
+    faults_[id] = {fault, reads};
   }
 
   static void setReadTimeout(std::chrono::milliseconds timeout)
@@ -137,6 +140,11 @@ public:
   static IJogData lastJog(uint8_t id)
   {
     return lastJogs_.at(id);
+  }
+
+  static std::chrono::steady_clock::time_point lastJogTime(uint8_t id)
+  {
+    return lastJogTimes_.at(id);
   }
 
   static bool isTorqueOn(uint8_t id)
@@ -177,13 +185,18 @@ private:
   Fault fault() const
   {
     const auto entry = faults_.find(id_);
-    return entry == faults_.end() ? Fault::None : entry->second;
+    return entry == faults_.end() ? Fault::None : entry->second.fault;
   }
 
   // The serial port throws when it waits too long for an answer.
-  void throwIfSilent() const
+  void beginRead()
   {
-    if (fault() == Fault::Silent) {
+    const Fault current = fault();
+    if (current != Fault::None && --faults_[id_].reads == 0) {
+      faults_.erase(id_);
+    }
+    lastReadFailed_ = current == Fault::CorruptReplies;
+    if (current == Fault::Silent) {
       std::this_thread::sleep_for(readTimeout_);
       throw std::runtime_error("Read timed out");
     }
@@ -197,9 +210,16 @@ private:
   }
 
   uint8_t id_;
+  bool lastReadFailed_ = false;
   static std::unordered_map<uint8_t, uint16_t> positions_;
   static std::unordered_map<uint8_t, Ram> ram_;
-  static std::unordered_map<uint8_t, Fault> faults_;
+  struct FaultState
+  {
+    Fault fault = Fault::None;
+    int reads = 0;
+  };
+  static std::unordered_map<uint8_t, FaultState> faults_;
+  static std::unordered_map<uint8_t, std::chrono::steady_clock::time_point> lastJogTimes_;
   static std::unordered_map<uint8_t, IJogData> lastJogs_;
   static std::chrono::milliseconds readTimeout_;
   static std::unordered_set<uint8_t> torqueOn_;

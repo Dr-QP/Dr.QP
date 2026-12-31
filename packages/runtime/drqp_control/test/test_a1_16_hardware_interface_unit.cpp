@@ -27,6 +27,7 @@
 
 #include <gmock/gmock.h>
 
+#include <array>
 #include <chrono>
 #include <memory>
 #include <string>
@@ -250,6 +251,15 @@ protected:
       hardware_interface::return_type::OK);
   }
 
+  // The minimum and the maximum
+  static std::array<uint16_t, 2> readPositionLimits()
+  {
+    std::array<uint16_t, 2> limits{};
+    MockServo(kServoId).ramRead(
+      offsetof(XYZrobotServoRAM, Min_Position), limits.data(), sizeof(limits));
+    return limits;
+  }
+
   int jointCount_ = 1;
   a1_16_hardware_interface hw_;
 };
@@ -269,21 +279,23 @@ TEST_F(A1_16HardwareInterfaceTorqueLimit, ConfigureReplacesOldPositionLimits)
 
   configure();
 
-  uint16_t minPosition = 0;
-  servo.ramRead(offsetof(XYZrobotServoRAM, Min_Position), &minPosition, sizeof(minPosition));
-  EXPECT_NE(minPosition, 500);
+  EXPECT_NE(readPositionLimits()[0], 500);
 }
 
 TEST_F(A1_16HardwareInterfaceTorqueLimit, IsSetAgainAfterReboot)
 {
   configure();
+  const auto position_limits = readPositionLimits();
   writeEffort(1.0);
   ASSERT_TRUE(MockServo::isTorqueOn(kServoId));
 
   writeEffort(-1.0);
   ASSERT_EQ(MockServo::maxPwm(kServoId), kDefaultMaxPwm);
+  ASSERT_NE(readPositionLimits(), position_limits);
   writeEffort(0.0);
   writeEffort(1.0);
+
+  EXPECT_EQ(readPositionLimits(), position_limits);
 
   EXPECT_EQ(MockServo::maxPwm(kServoId), kMaxPwm);
   EXPECT_TRUE(MockServo::isTorqueOn(kServoId));
@@ -334,6 +346,39 @@ TEST_F(A1_16HardwareInterfaceTorqueLimit, TorqueStaysOffWhenRepliesAreCorrupt)
   writeEffort(1.0);
 
   EXPECT_FALSE(MockServo::isTorqueOn(kServoId));
+}
+
+TEST_F(A1_16HardwareInterfaceTorqueLimit, OneBadReplyDoesNotDelayTorque)
+{
+  configure();
+  for (const auto fault : {MockServo::Fault::Silent, MockServo::Fault::CorruptReplies}) {
+    writeEffort(0.0);
+    ASSERT_FALSE(MockServo::isTorqueOn(kServoId));
+    MockServo::setFault(kServoId, fault, 1);
+
+    writeEffort(1.0);
+
+    EXPECT_TRUE(MockServo::isTorqueOn(kServoId));
+  }
+}
+
+TEST_F(A1_16HardwareInterfaceTorqueLimit, CommandsGoOutBeforeLimitChecks)
+{
+  configure(2);
+  writeEffort(0.0);
+  hw_.set_command("joint1/effort", 1.0);
+  const auto period = rclcpp::Duration::from_seconds(0.05);
+  ASSERT_EQ(hw_.write(rclcpp::Time{}, period), hardware_interface::return_type::OK);
+  ASSERT_TRUE(MockServo::isTorqueOn(1));
+
+  MockServo::setReadTimeout(50ms);
+  MockServo::setFault(2, MockServo::Fault::Silent);
+  const auto start = std::chrono::steady_clock::now();
+  writeEffort(1.0);
+
+  ASSERT_FALSE(MockServo::isTorqueOn(2));
+  EXPECT_GE(MockServo::lastJogTime(1), start);
+  EXPECT_LT(MockServo::lastJogTime(1) - start, 50ms);
 }
 
 TEST_F(A1_16HardwareInterfaceTorqueLimit, SilentServosDoNotKeepOthersOff)
