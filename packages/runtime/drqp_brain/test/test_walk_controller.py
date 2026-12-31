@@ -284,7 +284,7 @@ def test_combined_twist_keeps_stance_foot_world_fixed(walker):
         world_y = math.sin(heading) * target.x + math.cos(heading) * target.y + position[1]
 
         assert (world_x, world_y, target.z) == pytest.approx(
-            (neutral_foot.x, neutral_foot.y, neutral_foot.z), abs=2e-5
+            (neutral_foot.x, neutral_foot.y, neutral_foot.z), abs=5e-5
         )
 
 

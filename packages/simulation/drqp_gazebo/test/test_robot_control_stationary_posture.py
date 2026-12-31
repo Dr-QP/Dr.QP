@@ -31,16 +31,16 @@ from robot_control_test_support import create_balance_board_launch_description
 # largest tilt for which all six legs still solve:
 #
 #   direction     |tilt|   per axis   first blocked leg
-#   roll only     0.0964   0.0964     left_middle   (right_middle for -roll)
-#   pitch only    0.0939   0.0939     left_back, right_back  (front pair for -pitch)
-#   diagonal      0.0816   0.0577     left_back     (the corner, for +roll +pitch)
+#   roll only     0.1539   0.1539     left_middle   (right_middle for -roll)
+#   pitch only    0.1638   0.1638     left_back, right_back  (front pair for -pitch)
+#   diagonal      0.1365   0.0966     left_back     (the corner, for +roll +pitch)
 #
-# On a single axis, imu_balance_max_tilt_rad limits the correction to 0.15 rad
-# before that, from a tilt of 0.075.
+# imu_balance_max_tilt_rad limits the correction to 0.15 rad on each axis before that,
+# from a tilt of 0.075.
 #
-# One foot-travel limit of about 40mm sets all three. Roll lifts the side legs and
+# One foot-travel limit of about 75mm sets all three. Roll lifts the side legs and
 # pitch lifts the back pair; on a diagonal the corner leg between them takes both
-# displacements, so its per-axis budget is 60% of the single-axis budget.
+# displacements, so its per-axis budget is 63% of the single-axis budget.
 #
 # This is the tilt of the body, not of the board. The gain of 2.0 leaves a third
 # of the board tilt, so the hold also settles on a board beyond the envelope.

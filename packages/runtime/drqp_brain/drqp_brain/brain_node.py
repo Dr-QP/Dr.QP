@@ -847,16 +847,18 @@ class HexapodBrain(rclpy.node.Node):
             self._model_joint_targets(), reach_in_seconds_from_start=2.2
         )
 
-        # - Move all tibia to 95
-        self.hexapod.forward_kinematics(0, -105, 95)
+        # - Fold all tibia to 125, so that the feet touch the floor close to the body.
+        # Feet that land further out slide inwards under the full weight. The servos
+        # then stall before the robot reaches its stance.
+        self.hexapod.forward_kinematics(0, -105, 125)
         trajectory.add_point_from_joint_targets(
-            self._model_joint_targets(), reach_in_seconds_from_start=2.8
+            self._model_joint_targets(), reach_in_seconds_from_start=3.0
         )
 
         # Get into default stance for walk controller to take from here
         self.hexapod.forward_kinematics(*DEFAULT_STANCE_DEG)
         trajectory.add_point_from_joint_targets(
-            self._model_joint_targets(), reach_in_seconds_from_start=3.4
+            self._model_joint_targets(), reach_in_seconds_from_start=3.6
         )
 
         trajectory.publish_action(
