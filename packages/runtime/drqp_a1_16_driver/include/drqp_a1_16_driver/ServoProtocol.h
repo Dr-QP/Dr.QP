@@ -157,6 +157,7 @@ public:
     (void)value;
   }
   virtual void writeMaxPwmRam(uint16_t value) = 0;
+  virtual uint16_t readMaxPwmRam() = 0;
   virtual void writeMinMaxPositionRam(uint16_t min, uint16_t max) = 0;
 
   virtual void sendJogCommand(const std::vector<IJogData>& cmd) = 0;
