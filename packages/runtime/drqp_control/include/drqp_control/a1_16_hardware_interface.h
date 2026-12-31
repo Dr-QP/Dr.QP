@@ -21,6 +21,7 @@
 #pragma once
 
 #include <array>
+#include <chrono>
 #include <cstdint>
 #include <memory>
 
@@ -43,6 +44,9 @@ class a1_16_hardware_interface : public hardware_interface::SystemInterface
 {
 public:
   RCLCPP_SHARED_PTR_DEFINITIONS(a1_16_hardware_interface);
+
+  /// Time between two attempts to set the limits of a servo that did not confirm them.
+  static constexpr std::chrono::milliseconds kLimitsRetryInterval{1000};
 
   a1_16_hardware_interface();
   ~a1_16_hardware_interface();
@@ -105,7 +109,8 @@ private:
     On = 1,
     Reboot = 2,
   };
-  std::array<ServoTorque, kServoIdMax> torqueIsOn_;
+  std::array<ServoTorque, kServoIdMax> torqueIsOn_{};
+  std::array<std::chrono::steady_clock::time_point, kServoIdMax> limitsRetryTime_{};
   std::unique_ptr<SerialProtocol> servoSerial_;
 
   size_t servoIndexLastRead_ = 0;
@@ -124,5 +129,13 @@ private:
   hardware_interface::return_type readBatteryVoltage();
 
   hardware_interface::return_type readServoStatus(uint8_t servoId);
+
+  /**
+   * @brief Sets the torque and position limits of a servo.
+   *
+   * The servo keeps them in RAM, so it returns to full torque after each reboot or power loss.
+   * @return True when the servo confirmed the torque limit.
+   */
+  bool applyServoLimits(uint8_t servoId);
 };
 }  // namespace drqp_control

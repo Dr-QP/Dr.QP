@@ -29,6 +29,7 @@
 
 #include <memory>
 #include <string>
+#include <thread>
 #include <vector>
 
 #include "rclcpp/rclcpp.hpp"
@@ -37,6 +38,7 @@
 #include "hardware_interface/component_parser.hpp"
 #include "hardware_interface/types/hardware_component_params.hpp"
 
+#include "drqp_a1_16_driver/MockServo.h"
 #include "drqp_control/a1_16_hardware_interface.h"
 
 namespace
@@ -53,7 +55,7 @@ std::string makeUrdf(const std::string& omit_param = "")
     {"servo_id", "1"},
     {"inverted", "False"},
     {"offset_rads", "0.0"},
-    {"max_torque", "1.0"},
+    {"max_torque", "0.25"},
     {"min", "-1.5"},
     {"max", "1.5"},
     {"initial_position_rads", "0.25"},
@@ -182,6 +184,107 @@ TEST(A1_16HardwareInterfaceReadWrite, WriteCommandUpdatesPositionState)
   // A subsequent read() must observe the goal stored by the mock servo.
   ASSERT_EQ(hw.read(time, period), hardware_interface::return_type::OK);
   EXPECT_NEAR(hw.get_state<double>("joint1/position"), commanded_position, 0.02);
+}
+
+constexpr uint8_t kServoId = 1;
+constexpr uint16_t kMaxPwm = 255;          // max_torque of 0.25 in the URDF
+constexpr uint16_t kDefaultMaxPwm = 1023;  // of a servo that has just started
+
+// A servo keeps its limits in RAM, so it loses them with its power.
+class A1_16HardwareInterfaceTorqueLimit : public ::testing::Test
+{
+protected:
+  void SetUp() override
+  {
+    MockServo::setSilent(kServoId, false);
+    MockServo(kServoId).reboot();
+  }
+
+  void TearDown() override
+  {
+    MockServo::setSilent(kServoId, false);
+  }
+
+  void configure()
+  {
+    ASSERT_EQ(hw_.init(makeParams(makeUrdf())), CallbackReturn::SUCCESS);
+    hw_.on_export_state_interfaces();
+    hw_.on_export_command_interfaces();
+    ASSERT_EQ(hw_.on_configure(inactiveState()), CallbackReturn::SUCCESS);
+    ASSERT_EQ(hw_.on_activate(inactiveState()), CallbackReturn::SUCCESS);
+  }
+
+  void writeEffort(double effort)
+  {
+    hw_.set_command("joint1/effort", effort);
+    ASSERT_EQ(
+      hw_.write(rclcpp::Time{}, rclcpp::Duration::from_seconds(0.01)),
+      hardware_interface::return_type::OK);
+  }
+
+  a1_16_hardware_interface hw_;
+};
+
+TEST_F(A1_16HardwareInterfaceTorqueLimit, IsSetOnConfigure)
+{
+  configure();
+
+  EXPECT_EQ(MockServo::maxPwm(kServoId), kMaxPwm);
+}
+
+TEST_F(A1_16HardwareInterfaceTorqueLimit, ConfigureReplacesOldPositionLimits)
+{
+  MockServo servo(kServoId);
+  servo.writeMaxPwmRam(kMaxPwm);
+  servo.writeMinMaxPositionRam(500, 501);
+
+  configure();
+
+  uint16_t minPosition = 0;
+  servo.ramRead(offsetof(XYZrobotServoRAM, Min_Position), &minPosition, sizeof(minPosition));
+  EXPECT_NE(minPosition, 500);
+}
+
+TEST_F(A1_16HardwareInterfaceTorqueLimit, IsSetAgainAfterReboot)
+{
+  configure();
+  writeEffort(1.0);
+  ASSERT_TRUE(MockServo::isTorqueOn(kServoId));
+
+  writeEffort(-1.0);
+  ASSERT_EQ(MockServo::maxPwm(kServoId), kDefaultMaxPwm);
+  writeEffort(0.0);
+  writeEffort(1.0);
+
+  EXPECT_EQ(MockServo::maxPwm(kServoId), kMaxPwm);
+  EXPECT_TRUE(MockServo::isTorqueOn(kServoId));
+}
+
+TEST_F(A1_16HardwareInterfaceTorqueLimit, IsSetAgainAfterPowerLossWithTorqueOff)
+{
+  configure();
+  MockServo(kServoId).reboot();
+
+  writeEffort(1.0);
+
+  EXPECT_EQ(MockServo::maxPwm(kServoId), kMaxPwm);
+  EXPECT_TRUE(MockServo::isTorqueOn(kServoId));
+}
+
+TEST_F(A1_16HardwareInterfaceTorqueLimit, TorqueStaysOffUntilServoConfirmsLimit)
+{
+  MockServo::setSilent(kServoId, true);
+  configure();
+
+  writeEffort(1.0);
+  EXPECT_FALSE(MockServo::isTorqueOn(kServoId));
+
+  MockServo::setSilent(kServoId, false);
+  std::this_thread::sleep_for(a1_16_hardware_interface::kLimitsRetryInterval);
+  writeEffort(1.0);
+
+  EXPECT_EQ(MockServo::maxPwm(kServoId), kMaxPwm);
+  EXPECT_TRUE(MockServo::isTorqueOn(kServoId));
 }
 
 }  // namespace

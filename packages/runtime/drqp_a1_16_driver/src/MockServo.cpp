@@ -21,3 +21,6 @@
 #include "drqp_a1_16_driver/MockServo.h"
 
 std::unordered_map<uint8_t, uint16_t> MockServo::positions_;
+std::unordered_map<uint8_t, MockServo::Ram> MockServo::ram_;
+std::unordered_set<uint8_t> MockServo::silent_;
+std::unordered_set<uint8_t> MockServo::torqueOn_;

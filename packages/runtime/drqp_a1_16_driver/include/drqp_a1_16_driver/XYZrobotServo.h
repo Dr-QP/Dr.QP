@@ -424,7 +424,7 @@ public:
   /// servo should be allowed to drive its motor, with 1023 corresponding to
   /// 100%.
   void writeMaxPwmRam(uint16_t value) override;
-  uint16_t readMaxPwmRam();
+  uint16_t readMaxPwmRam() override;
 
   void writeMinMaxPositionRam(uint16_t min, uint16_t max) override;
 

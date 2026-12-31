@@ -23,6 +23,7 @@
 #include <chrono>
 #include <cstdint>
 #include <memory>
+#include <string>
 #include <rclcpp/logging.hpp>
 
 #include "drqp_serial/SerialFactory.h"
@@ -167,11 +168,13 @@ hardware_interface::CallbackReturn a1_16_hardware_interface::on_configure(
       if (useMockServo_) {
         servo->writeInitialPosition(limits->initial_position);
       }
-      servo->writeMaxPwmRam(limits->max_pwm);
+      // The servo can still hold the position limits of an older configuration
       servo->writeMinMaxPositionRam(limits->min_position, limits->max_position);
-      RCLCPP_INFO(
-        get_logger(), "Servo %i: Max PWM: %i, Min position: %i, Max position: %i ", servoId,
-        limits->max_pwm, limits->min_position, limits->max_position);
+      if (applyServoLimits(servoId)) {
+        RCLCPP_INFO(
+          get_logger(), "Servo %i: Max PWM: %i, Min position: %i, Max position: %i ", servoId,
+          limits->max_pwm, limits->min_position, limits->max_position);
+      }
     }
     // Set commands to the current servo position
     for (const auto& jointName : robotConfig_.getJointNames()) {
@@ -184,6 +187,46 @@ hardware_interface::CallbackReturn a1_16_hardware_interface::on_configure(
   }
 
   return hardware_interface::CallbackReturn::SUCCESS;
+}
+
+bool a1_16_hardware_interface::applyServoLimits(uint8_t servoId)
+{
+  const auto limits = robotConfig_.getServoLimits(servoId);
+  if (!limits) {
+    RCLCPP_ERROR_THROTTLE(
+      get_logger(), logThrottleClock_, 5000, "Failed to get servo limits for servo %i", servoId);
+    return false;
+  }
+
+  std::string reason;
+  try {
+    ServoPtr servo = makeServo(servoId);
+    constexpr int kMaxWrites = 2;
+    for (int writes = 0; writes <= kMaxWrites; ++writes) {
+      if (writes > 0) {
+        // The torque limit goes last, because it is the one that is read back.
+        servo->writeMinMaxPositionRam(limits->min_position, limits->max_position);
+        servo->writeMaxPwmRam(limits->max_pwm);
+      }
+      const uint16_t maxPwm = servo->readMaxPwmRam();
+      if (servo->isFailed()) {
+        reason = to_string(servo->getLastError());
+      } else if (maxPwm != limits->max_pwm) {
+        reason = "max PWM is " + std::to_string(maxPwm);
+      } else {
+        return true;
+      }
+    }
+  } catch (const std::exception& e) {
+    // A servo without power ends here, because the serial port throws on a timeout
+    reason = e.what();
+  }
+
+  RCLCPP_ERROR_THROTTLE(
+    get_logger(), logThrottleClock_, 5000,
+    "Servo %i did not confirm its torque limit, so its torque stays off: %s", servoId,
+    reason.c_str());
+  return false;
 }
 
 hardware_interface::return_type a1_16_hardware_interface::readServoStatus(uint8_t servoId)
@@ -278,6 +321,7 @@ hardware_interface::return_type a1_16_hardware_interface::write(
 
   std::vector<IJogData> iposCmd;
   iposCmd.reserve(robotConfig_.numServos());
+  bool limitsFailed = false;
   for (const auto& jointName : robotConfig_.getJointNames()) {
     auto effort = get_command(jointName + "/effort");
     effort = safeClamp(effort, -1.0, 1.0);
@@ -304,6 +348,16 @@ hardware_interface::return_type a1_16_hardware_interface::write(
       torqueIsOn_[servoValues->id] = ServoTorque::Off;
       servoCommand = SET_TORQUE_OFF;
     } else if (torqueIsOn_[servoValues->id] != ServoTorque::On) {
+      // After one failure the other servos wait for the next cycle, to limit how long it blocks
+      auto& retryTime = limitsRetryTime_[servoValues->id];
+      if (limitsFailed || std::chrono::steady_clock::now() < retryTime) {
+        continue;
+      }
+      if (!applyServoLimits(servoValues->id)) {
+        limitsFailed = true;
+        retryTime = std::chrono::steady_clock::now() + kLimitsRetryInterval;
+        continue;
+      }
       torqueIsOn_[servoValues->id] = ServoTorque::On;
       servoCommand = SET_POSITION_CONTROL_SERVO_ON;
     }
