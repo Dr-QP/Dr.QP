@@ -43,7 +43,7 @@ The hardware interface checks the torque limit each time the torque of a servo
 is turned on, sets it when it is wrong, and reads it back. The torque stays off
 until the servo confirms the limit. A servo that does not confirm it is tried
 again after one second, does not hold up the other servos, and gets one second
-for its first move when it is turned on late.
+to catch up with its goal when it is turned on late.
 
 One case remains: a servo that loses its power for a moment while its torque is
 on. The position commands that follow do not turn the torque on, so by the
@@ -52,5 +52,5 @@ which sets the limit.
 
 ## Key references
 
-- `packages/runtime/drqp_control/src/a1_16_hardware_interface.cpp@applyServoLimits`
+- `packages/runtime/drqp_control/src/a1_16_hardware_interface.cpp@a1_16_hardware_interface.applyServoLimits`
 - `packages/runtime/drqp_control/test/test_a1_16_hardware_interface_unit.cpp@A1_16HardwareInterfaceTorqueLimit`

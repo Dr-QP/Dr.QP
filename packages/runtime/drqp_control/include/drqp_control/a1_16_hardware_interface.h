@@ -49,7 +49,7 @@ public:
 
   /// Time between two attempts to set the limits of a servo that did not confirm them.
   static constexpr std::chrono::milliseconds kLimitsRetryInterval{1000};
-  /// Duration of the first move of a servo that is turned on later than requested.
+  /// Time in which a servo that is turned on later than requested reaches its moving goal.
   static constexpr std::chrono::milliseconds kCatchUpTime{1000};
 
   a1_16_hardware_interface();
@@ -121,7 +121,7 @@ private:
   struct TurnOn
   {
     std::chrono::steady_clock::time_point retryTime{};     // after a failure, else zero
-    std::chrono::steady_clock::time_point catchUpUntil{};  // end of the first move when late
+    std::chrono::steady_clock::time_point catchUpUntil{};  // when it was late
     bool isLate = false;
   };
   std::array<TurnOn, kServoIdMax> turnOn_{};

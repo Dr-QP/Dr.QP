@@ -386,13 +386,46 @@ TEST_F(A1_16HardwareInterfaceTorqueLimit, LateServoMovesSlowly)
   EXPECT_EQ(
     MockServo::lastJog(kServoId).playtime, toPlaytime(a1_16_hardware_interface::kCatchUpTime));
 
-  // The commands that follow must not end the slow move
-  writeEffort(1.0);
-  EXPECT_EQ(MockServo::lastJog(kServoId).type, SET_POSITION_CONTROL_SERVO_ON);
-
   std::this_thread::sleep_for(a1_16_hardware_interface::kCatchUpTime);
   writeEffort(1.0);
-  EXPECT_EQ(MockServo::lastJog(kServoId).type, SET_POSITION_CONTROL);
+  EXPECT_EQ(MockServo::lastJog(kServoId).playtime, toPlaytime(50ms));
+}
+
+TEST_F(A1_16HardwareInterfaceTorqueLimit, ServoThatWaitedFollowsMovingGoalSlowly)
+{
+  configure(kJointCount);
+  for (int id = 1; id <= kJointCount; ++id) {
+    MockServo::setFault(id, MockServo::Fault::Silent);
+  }
+  // One servo fails, and the others have to wait
+  writeEffort(1.0);
+  for (int id = 1; id <= kJointCount; ++id) {
+    MockServo::setFault(id, MockServo::Fault::None);
+  }
+  writeEffort(1.0);
+
+  int waited = 0;
+  for (int id = 1; id <= kJointCount; ++id) {
+    waited += MockServo::isTorqueOn(id);
+  }
+  ASSERT_EQ(waited, kJointCount - 1);
+
+  const auto catch_up_half = a1_16_hardware_interface::kCatchUpTime / 2;
+  std::this_thread::sleep_for(catch_up_half);
+  for (int id = 1; id <= kJointCount; ++id) {
+    hw_.set_command("joint" + std::to_string(id) + "/position", 1.0);
+  }
+  writeEffort(1.0);
+
+  for (int id = 1; id <= kJointCount; ++id) {
+    if (!MockServo::isTorqueOn(id)) {
+      continue;
+    }
+    const IJogData jog = MockServo::lastJog(id);
+    EXPECT_GT(jog.goal, 650) << "servo " << id;
+    EXPECT_GT(jog.playtime, toPlaytime(50ms)) << "servo " << id;
+    EXPECT_LE(jog.playtime, toPlaytime(catch_up_half)) << "servo " << id;
+  }
 }
 
 TEST_F(A1_16HardwareInterfaceTorqueLimit, TorqueFromBeforeRestartIsTurnedOff)

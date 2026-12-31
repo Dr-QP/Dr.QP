@@ -6,6 +6,8 @@ sources:
   resource: packages/runtime/drqp_brain/drqp_brain/brain_node.py
 - id: bringup
   resource: packages/runtime/drqp_brain/launch/bringup.launch.py
+- id: hardware-interface
+  resource: packages/runtime/drqp_control/src/a1_16_hardware_interface.cpp
 - id: ansible
   resource: docker/ros/ansible/playbooks/100_startup_service.yml
 - id: baseline
@@ -55,8 +57,9 @@ Gazebo runs the same brain and controllers in place of the hardware layers.
 
 - A node that has to run together with the gamepad is placed in one of the two
   containers on purpose.
-- The torque limit of a servo does not survive a reboot or a power loss:
-  `packages/runtime/drqp_control/src/a1_16_hardware_interface.cpp@applyServoLimits`.
+- The torque of a servo is turned on only after the servo confirms its torque
+  limit:
+  `packages/runtime/drqp_control/src/a1_16_hardware_interface.cpp@a1_16_hardware_interface.turnOnServos`.
 
 ## Decisions
 

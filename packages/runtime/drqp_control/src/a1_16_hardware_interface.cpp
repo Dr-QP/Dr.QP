@@ -28,41 +28,13 @@
 #include <vector>
 #include <rclcpp/logging.hpp>
 
+#include "drqp_serial/ReplyTimeout.h"
 #include "drqp_serial/SerialFactory.h"
 #include "drqp_a1_16_driver/XYZrobotServo.h"
 #include "drqp_a1_16_driver/MockServo.h"
 
 namespace drqp_control
 {
-namespace
-{
-/// Shortens the serial timeout while waiting for the reply of a servo. A servo replies within a
-/// few milliseconds, and one without power must not hold up the commands of the other servos.
-class ReplyTimeout
-{
-public:
-  explicit ReplyTimeout(SerialProtocol* serial) : serial_(serial)
-  {
-    if (serial_) {
-      timeout_ = serial_->getTimeout();
-      serial_->setTimeout(timeout_ / 10);
-    }
-  }
-  ~ReplyTimeout()
-  {
-    if (serial_) {
-      serial_->setTimeout(timeout_);
-    }
-  }
-  ReplyTimeout(const ReplyTimeout&) = delete;
-  ReplyTimeout& operator=(const ReplyTimeout&) = delete;
-
-private:
-  SerialProtocol* serial_;
-  std::chrono::milliseconds timeout_{};
-};
-}  // namespace
-
 a1_16_hardware_interface::a1_16_hardware_interface() {}
 a1_16_hardware_interface::~a1_16_hardware_interface() = default;
 
@@ -385,15 +357,18 @@ hardware_interface::return_type a1_16_hardware_interface::write(
     } else if (torqueIsOn_[servoValues->id] != ServoTorque::On) {
       turnOnRequests.push_back(*servoValues);
       continue;
-    } else if (now < turnOn_[servoValues->id].catchUpUntil) {
-      // A new position would end the slow first move
-      continue;
+    }
+
+    auto playtime = period.to_chrono<std::chrono::milliseconds>();
+    if (torqueIsOn_[servoValues->id] == ServoTorque::On) {
+      // A servo that was turned on late reaches the moving goal at the end of its catch-up time
+      playtime = std::max(
+        playtime, std::chrono::duration_cast<std::chrono::milliseconds>(
+                    turnOn_[servoValues->id].catchUpUntil - now));
     }
 
     iposCmd.emplace_back(
-      IJogData{
-        servoValues->position, servoCommand, servoValues->id,
-        toPlaytime(period.to_chrono<std::chrono::milliseconds>())});
+      IJogData{servoValues->position, servoCommand, servoValues->id, toPlaytime(playtime)});
 
     if (torqueIsOn_[servoValues->id] == ServoTorque::On) {
       reportCommandedPosition(*servoValues);
