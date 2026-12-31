@@ -242,10 +242,10 @@ def test_analytic_reachability_checks_every_leg_without_clamping(hexapod):
         (-0.15, 0.0),
         (0.0, +0.15),
         (0.0, -0.15),
-        (+0.11, +0.11),
-        (+0.11, -0.11),
-        (-0.11, -0.11),
-        (-0.11, +0.11),
+        (+0.15, +0.15),
+        (+0.15, -0.15),
+        (-0.15, -0.15),
+        (-0.15, +0.15),
     ],
 )
 def test_documented_stationary_tilt_envelope_is_reachable(robot_model, roll, pitch):
