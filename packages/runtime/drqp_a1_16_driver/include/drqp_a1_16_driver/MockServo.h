@@ -23,10 +23,12 @@
 #include <assert.h>
 
 #include <array>
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <stdexcept>
+#include <thread>
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
@@ -37,6 +39,16 @@
 class MockServo : public ServoProtocol
 {
 public:
+  enum class Fault {
+    None,
+    // No power: ignores RAM writes, and reads time out
+    Silent,
+    // Answers, but does not take RAM writes
+    IgnoresWrites,
+    // The answers have a wrong checksum
+    CorruptReplies,
+  };
+
   explicit MockServo(const uint8_t id) : id_(id) {}
   ~MockServo() = default;
 
@@ -51,7 +63,7 @@ public:
 
   bool isFailed() const override
   {
-    return false;
+    return fault() == Fault::CorruptReplies;
   }
 
   // Like the real servo, load the RAM from its defaults and turn the torque off.
@@ -63,7 +75,7 @@ public:
 
   XYZrobotServoError getLastError() const override
   {
-    return XYZrobotServoError::None;
+    return isFailed() ? XYZrobotServoError::Checksum1Wrong : XYZrobotServoError::None;
   }
 
   void sendJogCommand(const std::vector<IJogData>& commands) override
@@ -75,6 +87,7 @@ public:
         torqueOn_.insert(cmd.id);
       }
       positions_[cmd.id] = cmd.goal;
+      lastJogs_[cmd.id] = cmd;
     }
   }
 
@@ -111,14 +124,19 @@ public:
 
   // Access to the simulated servos, for tests.
 
-  /// A silent servo has no power: it ignores RAM writes, and reads time out.
-  static void setSilent(uint8_t id, bool silent)
+  static void setFault(uint8_t id, Fault fault)
   {
-    if (silent) {
-      silent_.insert(id);
-    } else {
-      silent_.erase(id);
-    }
+    faults_[id] = fault;
+  }
+
+  static void setReadTimeout(std::chrono::milliseconds timeout)
+  {
+    readTimeout_ = timeout;
+  }
+
+  static IJogData lastJog(uint8_t id)
+  {
+    return lastJogs_.at(id);
   }
 
   static bool isTorqueOn(uint8_t id)
@@ -156,17 +174,24 @@ private:
     std::memcpy(ram.data() + address, &value, sizeof(value));
   }
 
+  Fault fault() const
+  {
+    const auto entry = faults_.find(id_);
+    return entry == faults_.end() ? Fault::None : entry->second;
+  }
+
   // The serial port throws when it waits too long for an answer.
   void throwIfSilent() const
   {
-    if (silent_.count(id_)) {
+    if (fault() == Fault::Silent) {
+      std::this_thread::sleep_for(readTimeout_);
       throw std::runtime_error("Read timed out");
     }
   }
 
   void ramWrite(size_t address, uint16_t value)
   {
-    if (silent_.count(id_) == 0) {
+    if (fault() != Fault::Silent && fault() != Fault::IgnoresWrites) {
       store(ram(id_), address, value);
     }
   }
@@ -174,6 +199,8 @@ private:
   uint8_t id_;
   static std::unordered_map<uint8_t, uint16_t> positions_;
   static std::unordered_map<uint8_t, Ram> ram_;
-  static std::unordered_set<uint8_t> silent_;
+  static std::unordered_map<uint8_t, Fault> faults_;
+  static std::unordered_map<uint8_t, IJogData> lastJogs_;
+  static std::chrono::milliseconds readTimeout_;
   static std::unordered_set<uint8_t> torqueOn_;
 };

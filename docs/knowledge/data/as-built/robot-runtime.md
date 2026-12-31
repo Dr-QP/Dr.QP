@@ -55,11 +55,8 @@ Gazebo runs the same brain and controllers in place of the hardware layers.
 
 - A node that has to run together with the gamepad is placed in one of the two
   containers on purpose.
-- A servo keeps its torque limit in RAM and returns to full torque after each
-  reboot or power loss. So
-  `packages/runtime/drqp_control/src/a1_16_hardware_interface.cpp@applyServoLimits`
-  runs each time the torque of a servo is turned on, and the torque stays off
-  until the servo confirms the limit.
+- The torque limit of a servo does not survive a reboot or a power loss:
+  `packages/runtime/drqp_control/src/a1_16_hardware_interface.cpp@applyServoLimits`.
 
 ## Decisions
 

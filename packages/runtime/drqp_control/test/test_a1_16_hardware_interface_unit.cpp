@@ -27,6 +27,7 @@
 
 #include <gmock/gmock.h>
 
+#include <chrono>
 #include <memory>
 #include <string>
 #include <thread>
@@ -45,11 +46,13 @@ namespace
 {
 using drqp_control::a1_16_hardware_interface;
 using hardware_interface::CallbackReturn;
+using namespace std::chrono_literals;
 
 // Builds a minimal ros2_control URDF describing a single position-controlled
 // joint driven through the mock servo. Any per-joint command-interface <param>
 // can be dropped by passing its name in omit_param to exercise error handling.
-std::string makeUrdf(const std::string& omit_param = "")
+// More joints get servo ids that follow the first one.
+std::string makeUrdf(const std::string& omit_param = "", int joint_count = 1)
 {
   const std::string params[][2] = {
     {"servo_id", "1"},
@@ -61,38 +64,54 @@ std::string makeUrdf(const std::string& omit_param = "")
     {"initial_position_rads", "0.25"},
   };
 
-  std::string joint_params;
-  for (const auto& kv : params) {
-    if (kv[0] == omit_param) {
-      continue;
+  std::string links;
+  std::string control_joints;
+  for (int i = 1; i <= joint_count; ++i) {
+    const std::string number = std::to_string(i);
+
+    std::string joint_params;
+    for (const auto& kv : params) {
+      if (kv[0] == omit_param) {
+        continue;
+      }
+      const std::string value = kv[0] == "servo_id" ? number : kv[1];
+      joint_params += "        <param name=\"" + kv[0] + "\">" + value + "</param>\n";
     }
-    joint_params += "        <param name=\"" + kv[0] + "\">" + kv[1] + "</param>\n";
+
+    links += "  <link name=\"link" + number +
+             "\"/>\n"
+             "  <joint name=\"joint" +
+             number +
+             "\" type=\"revolute\">\n"
+             "    <parent link=\"base_link\"/>\n"
+             "    <child link=\"link" +
+             number +
+             "\"/>\n"
+             "    <axis xyz=\"0 0 1\"/>\n"
+             "    <limit effort=\"1.0\" velocity=\"1.0\" lower=\"-1.5\" upper=\"1.5\"/>\n"
+             "  </joint>\n";
+    control_joints += "    <joint name=\"joint" + number +
+                      "\">\n"
+                      "      <command_interface name=\"position\">\n" +
+                      joint_params +
+                      "      </command_interface>\n"
+                      "      <command_interface name=\"effort\"/>\n"
+                      "      <state_interface name=\"position\"/>\n"
+                      "      <state_interface name=\"pwm\"/>\n"
+                      "    </joint>\n";
   }
 
   return "<?xml version=\"1.0\"?>\n"
          "<robot name=\"drqp\">\n"
-         "  <link name=\"base_link\"/>\n"
-         "  <link name=\"link1\"/>\n"
-         "  <joint name=\"joint1\" type=\"revolute\">\n"
-         "    <parent link=\"base_link\"/>\n"
-         "    <child link=\"link1\"/>\n"
-         "    <axis xyz=\"0 0 1\"/>\n"
-         "    <limit effort=\"1.0\" velocity=\"1.0\" lower=\"-1.5\" upper=\"1.5\"/>\n"
-         "  </joint>\n"
+         "  <link name=\"base_link\"/>\n" +
+         links +
          "  <ros2_control name=\"drqp_a1_16\" type=\"system\">\n"
          "    <hardware>\n"
          "      <plugin>drqp_control/a1_16_hardware_interface</plugin>\n"
          "      <param name=\"device_address\">mock_servo</param>\n"
          "      <param name=\"baud_rate\">115200</param>\n"
-         "    </hardware>\n"
-         "    <joint name=\"joint1\">\n"
-         "      <command_interface name=\"position\">\n" +
-         joint_params +
-         "      </command_interface>\n"
-         "      <command_interface name=\"effort\"/>\n"
-         "      <state_interface name=\"position\"/>\n"
-         "      <state_interface name=\"pwm\"/>\n"
-         "    </joint>\n"
+         "    </hardware>\n" +
+         control_joints +
          "  </ros2_control>\n"
          "</robot>\n";
 }
@@ -194,34 +213,44 @@ constexpr uint16_t kDefaultMaxPwm = 1023;  // of a servo that has just started
 class A1_16HardwareInterfaceTorqueLimit : public ::testing::Test
 {
 protected:
+  static constexpr int kJointCount = 4;
+
   void SetUp() override
   {
-    MockServo::setSilent(kServoId, false);
-    MockServo(kServoId).reboot();
+    MockServo::setReadTimeout(0ms);
+    for (int id = 1; id <= kJointCount; ++id) {
+      MockServo::setFault(id, MockServo::Fault::None);
+      MockServo(id).reboot();
+    }
   }
 
   void TearDown() override
   {
-    MockServo::setSilent(kServoId, false);
+    SetUp();
   }
 
-  void configure()
+  void configure(int joint_count = 1)
   {
-    ASSERT_EQ(hw_.init(makeParams(makeUrdf())), CallbackReturn::SUCCESS);
+    jointCount_ = joint_count;
+    ASSERT_EQ(hw_.init(makeParams(makeUrdf("", joint_count))), CallbackReturn::SUCCESS);
     hw_.on_export_state_interfaces();
     hw_.on_export_command_interfaces();
     ASSERT_EQ(hw_.on_configure(inactiveState()), CallbackReturn::SUCCESS);
     ASSERT_EQ(hw_.on_activate(inactiveState()), CallbackReturn::SUCCESS);
   }
 
+  // One write cycle with this effort for all joints
   void writeEffort(double effort)
   {
-    hw_.set_command("joint1/effort", effort);
+    for (int id = 1; id <= jointCount_; ++id) {
+      hw_.set_command("joint" + std::to_string(id) + "/effort", effort);
+    }
     ASSERT_EQ(
-      hw_.write(rclcpp::Time{}, rclcpp::Duration::from_seconds(0.01)),
+      hw_.write(rclcpp::Time{}, rclcpp::Duration::from_seconds(0.05)),
       hardware_interface::return_type::OK);
   }
 
+  int jointCount_ = 1;
   a1_16_hardware_interface hw_;
 };
 
@@ -273,18 +302,108 @@ TEST_F(A1_16HardwareInterfaceTorqueLimit, IsSetAgainAfterPowerLossWithTorqueOff)
 
 TEST_F(A1_16HardwareInterfaceTorqueLimit, TorqueStaysOffUntilServoConfirmsLimit)
 {
-  MockServo::setSilent(kServoId, true);
+  MockServo::setFault(kServoId, MockServo::Fault::Silent);
   configure();
 
   writeEffort(1.0);
   EXPECT_FALSE(MockServo::isTorqueOn(kServoId));
 
-  MockServo::setSilent(kServoId, false);
+  MockServo::setFault(kServoId, MockServo::Fault::None);
   std::this_thread::sleep_for(a1_16_hardware_interface::kLimitsRetryInterval);
   writeEffort(1.0);
 
   EXPECT_EQ(MockServo::maxPwm(kServoId), kMaxPwm);
   EXPECT_TRUE(MockServo::isTorqueOn(kServoId));
+}
+
+TEST_F(A1_16HardwareInterfaceTorqueLimit, TorqueStaysOffWhenServoKeepsOldLimit)
+{
+  MockServo::setFault(kServoId, MockServo::Fault::IgnoresWrites);
+  configure();
+
+  writeEffort(1.0);
+
+  EXPECT_FALSE(MockServo::isTorqueOn(kServoId));
+}
+
+TEST_F(A1_16HardwareInterfaceTorqueLimit, TorqueStaysOffWhenRepliesAreCorrupt)
+{
+  configure();
+  MockServo::setFault(kServoId, MockServo::Fault::CorruptReplies);
+
+  writeEffort(1.0);
+
+  EXPECT_FALSE(MockServo::isTorqueOn(kServoId));
+}
+
+TEST_F(A1_16HardwareInterfaceTorqueLimit, SilentServosDoNotKeepOthersOff)
+{
+  configure(kJointCount);
+  // Long enough that the first servo is due for a retry when the third one has failed
+  MockServo::setReadTimeout(300ms);
+  for (int healthy = 1; healthy <= kJointCount; ++healthy) {
+    writeEffort(0.0);
+    for (int id = 1; id <= kJointCount; ++id) {
+      MockServo::setFault(id, id == healthy ? MockServo::Fault::None : MockServo::Fault::Silent);
+    }
+
+    for (int cycle = 0; cycle < kJointCount; ++cycle) {
+      writeEffort(1.0);
+    }
+
+    EXPECT_TRUE(MockServo::isTorqueOn(healthy)) << "servo " << healthy;
+  }
+}
+
+TEST_F(A1_16HardwareInterfaceTorqueLimit, OneServoFailsInEachCycle)
+{
+  configure(kJointCount);
+  MockServo::setReadTimeout(50ms);
+  for (int id = 1; id <= kJointCount; ++id) {
+    MockServo::setFault(id, MockServo::Fault::Silent);
+  }
+
+  const auto start = std::chrono::steady_clock::now();
+  writeEffort(1.0);
+
+  // Two timeouts for one servo, and not for all of them
+  EXPECT_LT(std::chrono::steady_clock::now() - start, 200ms);
+}
+
+TEST_F(A1_16HardwareInterfaceTorqueLimit, LateServoMovesSlowly)
+{
+  configure();
+  writeEffort(1.0);
+  EXPECT_EQ(MockServo::lastJog(kServoId).playtime, toPlaytime(50ms));
+
+  writeEffort(0.0);
+  MockServo::setFault(kServoId, MockServo::Fault::Silent);
+  writeEffort(1.0);
+  MockServo::setFault(kServoId, MockServo::Fault::None);
+  std::this_thread::sleep_for(a1_16_hardware_interface::kLimitsRetryInterval);
+  writeEffort(1.0);
+  ASSERT_TRUE(MockServo::isTorqueOn(kServoId));
+  EXPECT_EQ(
+    MockServo::lastJog(kServoId).playtime, toPlaytime(a1_16_hardware_interface::kCatchUpTime));
+
+  // The commands that follow must not end the slow move
+  writeEffort(1.0);
+  EXPECT_EQ(MockServo::lastJog(kServoId).type, SET_POSITION_CONTROL_SERVO_ON);
+
+  std::this_thread::sleep_for(a1_16_hardware_interface::kCatchUpTime);
+  writeEffort(1.0);
+  EXPECT_EQ(MockServo::lastJog(kServoId).type, SET_POSITION_CONTROL);
+}
+
+TEST_F(A1_16HardwareInterfaceTorqueLimit, TorqueFromBeforeRestartIsTurnedOff)
+{
+  MockServo(MockServo::kBroadcastId)
+    .sendJogCommand({IJogData{512, SET_POSITION_CONTROL_SERVO_ON, kServoId, 0}});
+  configure();
+
+  writeEffort(0.0);
+
+  EXPECT_FALSE(MockServo::isTorqueOn(kServoId));
 }
 
 }  // namespace

@@ -41,8 +41,8 @@ public:
   size_t writeBytes(const void* buffer, size_t size) override;
   size_t readBytes(void* buffer, size_t size) override;
 
-  void setTimeout(const std::chrono::milliseconds& timeout);
-  std::chrono::milliseconds getTimeout() const;
+  void setTimeout(const std::chrono::milliseconds& timeout) override;
+  std::chrono::milliseconds getTimeout() const override;
 
 private:
   struct Impl;

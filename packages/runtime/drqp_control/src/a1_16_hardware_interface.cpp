@@ -19,11 +19,13 @@
 // THE SOFTWARE.
 
 #include "drqp_control/a1_16_hardware_interface.h"
+#include <algorithm>
 #include <cassert>
 #include <chrono>
 #include <cstdint>
 #include <memory>
 #include <string>
+#include <vector>
 #include <rclcpp/logging.hpp>
 
 #include "drqp_serial/SerialFactory.h"
@@ -32,6 +34,35 @@
 
 namespace drqp_control
 {
+namespace
+{
+/// Shortens the serial timeout while waiting for the reply of a servo. A servo replies within a
+/// few milliseconds, and one without power must not hold up the commands of the other servos.
+class ReplyTimeout
+{
+public:
+  explicit ReplyTimeout(SerialProtocol* serial) : serial_(serial)
+  {
+    if (serial_) {
+      timeout_ = serial_->getTimeout();
+      serial_->setTimeout(timeout_ / 10);
+    }
+  }
+  ~ReplyTimeout()
+  {
+    if (serial_) {
+      serial_->setTimeout(timeout_);
+    }
+  }
+  ReplyTimeout(const ReplyTimeout&) = delete;
+  ReplyTimeout& operator=(const ReplyTimeout&) = delete;
+
+private:
+  SerialProtocol* serial_;
+  std::chrono::milliseconds timeout_{};
+};
+}  // namespace
+
 a1_16_hardware_interface::a1_16_hardware_interface() {}
 a1_16_hardware_interface::~a1_16_hardware_interface() = default;
 
@@ -170,7 +201,11 @@ hardware_interface::CallbackReturn a1_16_hardware_interface::on_configure(
       }
       // The servo can still hold the position limits of an older configuration
       servo->writeMinMaxPositionRam(limits->min_position, limits->max_position);
-      if (applyServoLimits(servoId)) {
+      const std::string error = applyServoLimits(servoId);
+      if (!error.empty()) {
+        RCLCPP_ERROR(
+          get_logger(), "Servo %i did not confirm its torque limit: %s", servoId, error.c_str());
+      } else {
         RCLCPP_INFO(
           get_logger(), "Servo %i: Max PWM: %i, Min position: %i, Max position: %i ", servoId,
           limits->max_pwm, limits->min_position, limits->max_position);
@@ -189,49 +224,45 @@ hardware_interface::CallbackReturn a1_16_hardware_interface::on_configure(
   return hardware_interface::CallbackReturn::SUCCESS;
 }
 
-bool a1_16_hardware_interface::applyServoLimits(uint8_t servoId)
+std::string a1_16_hardware_interface::applyServoLimits(uint8_t servoId)
 {
   const auto limits = robotConfig_.getServoLimits(servoId);
   if (!limits) {
-    RCLCPP_ERROR_THROTTLE(
-      get_logger(), logThrottleClock_, 5000, "Failed to get servo limits for servo %i", servoId);
-    return false;
+    return "it has no limits in the configuration";
   }
 
-  std::string reason;
-  try {
-    ServoPtr servo = makeServo(servoId);
-    constexpr int kMaxWrites = 2;
-    for (int writes = 0; writes <= kMaxWrites; ++writes) {
-      if (writes > 0) {
-        // The torque limit goes last, because it is the one that is read back.
-        servo->writeMinMaxPositionRam(limits->min_position, limits->max_position);
-        servo->writeMaxPwmRam(limits->max_pwm);
-      }
+  const ReplyTimeout replyTimeout(servoSerial_.get());
+  ServoPtr servo = makeServo(servoId);
+  std::string error;
+  int timeouts = 0;
+  // A lost reply is read again. A servo that does not answer twice has no power.
+  for (int reads = 0; reads < 3 && timeouts < 2; ++reads) {
+    try {
       const uint16_t maxPwm = servo->readMaxPwmRam();
       if (servo->isFailed()) {
-        reason = to_string(servo->getLastError());
-      } else if (maxPwm != limits->max_pwm) {
-        reason = "max PWM is " + std::to_string(maxPwm);
-      } else {
-        return true;
+        error = to_string(servo->getLastError());
+        continue;
       }
+      if (maxPwm == limits->max_pwm) {
+        return "";
+      }
+      error = "its max PWM is " + std::to_string(maxPwm);
+      // The torque limit goes last, because it is the one that is read back
+      servo->writeMinMaxPositionRam(limits->min_position, limits->max_position);
+      servo->writeMaxPwmRam(limits->max_pwm);
+    } catch (const std::exception& e) {
+      // The serial port throws on a timeout
+      error = e.what();
+      ++timeouts;
     }
-  } catch (const std::exception& e) {
-    // A servo without power ends here, because the serial port throws on a timeout
-    reason = e.what();
   }
-
-  RCLCPP_ERROR_THROTTLE(
-    get_logger(), logThrottleClock_, 5000,
-    "Servo %i did not confirm its torque limit, so its torque stays off: %s", servoId,
-    reason.c_str());
-  return false;
+  return error;
 }
 
 hardware_interface::return_type a1_16_hardware_interface::readServoStatus(uint8_t servoId)
 {
   try {
+    const ReplyTimeout replyTimeout(servoSerial_.get());
     ServoPtr servo = makeServo(servoId);
 
     if (servoId == batteryParams_.sourceServoId) {
@@ -319,9 +350,11 @@ hardware_interface::return_type a1_16_hardware_interface::write(
 {
   ServoPtr servo = makeServo(XYZrobotServo::kBroadcastId);
 
+  const auto now = std::chrono::steady_clock::now();
+
   std::vector<IJogData> iposCmd;
   iposCmd.reserve(robotConfig_.numServos());
-  bool limitsFailed = false;
+  std::vector<RobotConfig::ServoValues> turnOnRequests;
   for (const auto& jointName : robotConfig_.getJointNames()) {
     auto effort = get_command(jointName + "/effort");
     effort = safeClamp(effort, -1.0, 1.0);
@@ -332,6 +365,7 @@ hardware_interface::return_type a1_16_hardware_interface::write(
     assert(servoValues);
     uint8_t servoCommand = SET_POSITION_CONTROL;
     if (effort < 0.0) {
+      turnOn_[servoValues->id] = {};
       if (torqueIsOn_[servoValues->id] == ServoTorque::Reboot) {
         // Servo is already rebooting, no need to do anything
         continue;
@@ -341,6 +375,7 @@ hardware_interface::return_type a1_16_hardware_interface::write(
       servo->reboot();
       continue;
     } else if (effort < 0.1) {
+      turnOn_[servoValues->id] = {};
       if (torqueIsOn_[servoValues->id] == ServoTorque::Off) {
         // Servo is already off, no need to do anything
         continue;
@@ -348,18 +383,11 @@ hardware_interface::return_type a1_16_hardware_interface::write(
       torqueIsOn_[servoValues->id] = ServoTorque::Off;
       servoCommand = SET_TORQUE_OFF;
     } else if (torqueIsOn_[servoValues->id] != ServoTorque::On) {
-      // After one failure the other servos wait for the next cycle, to limit how long it blocks
-      auto& retryTime = limitsRetryTime_[servoValues->id];
-      if (limitsFailed || std::chrono::steady_clock::now() < retryTime) {
-        continue;
-      }
-      if (!applyServoLimits(servoValues->id)) {
-        limitsFailed = true;
-        retryTime = std::chrono::steady_clock::now() + kLimitsRetryInterval;
-        continue;
-      }
-      torqueIsOn_[servoValues->id] = ServoTorque::On;
-      servoCommand = SET_POSITION_CONTROL_SERVO_ON;
+      turnOnRequests.push_back(*servoValues);
+      continue;
+    } else if (now < turnOn_[servoValues->id].catchUpUntil) {
+      // A new position would end the slow first move
+      continue;
     }
 
     iposCmd.emplace_back(
@@ -368,14 +396,75 @@ hardware_interface::return_type a1_16_hardware_interface::write(
         toPlaytime(period.to_chrono<std::chrono::milliseconds>())});
 
     if (torqueIsOn_[servoValues->id] == ServoTorque::On) {
-      // Convert back, this will handle invertion, clamping and offset
-      auto jointState = robotConfig_.servoToJoint({servoValues->id, servoValues->position});
-      set_state(jointName + "/position", jointState->position_as_radians);
+      reportCommandedPosition(*servoValues);
     }
   }
+  // Goes before the limit checks, because a servo without power holds those up
   servo->sendJogCommand(iposCmd);
 
+  if (!turnOnRequests.empty()) {
+    turnOnServos(turnOnRequests, period.to_chrono<std::chrono::milliseconds>());
+  }
+
   return hardware_interface::return_type::OK;
+}
+
+void a1_16_hardware_interface::reportCommandedPosition(const RobotConfig::ServoValues& servoValues)
+{
+  // Convert back, this will handle invertion, clamping and offset
+  auto jointState = robotConfig_.servoToJoint(servoValues);
+  set_state(jointState->name + "/position", jointState->position_as_radians);
+}
+
+void a1_16_hardware_interface::turnOnServos(
+  std::vector<RobotConfig::ServoValues> requests, std::chrono::milliseconds period)
+{
+  // Servos that have not failed go first, so the failing ones cannot keep them waiting
+  std::stable_sort(requests.begin(), requests.end(), [this](const auto& a, const auto& b) {
+    return turnOn_[a.id].retryTime < turnOn_[b.id].retryTime;
+  });
+
+  std::vector<IJogData> commands;
+  bool hasFailure = false;
+  for (const auto& request : requests) {
+    auto& turnOn = turnOn_[request.id];
+    const auto now = std::chrono::steady_clock::now();
+    // One failure in each cycle, to limit how long the commands of the next cycle wait
+    if (hasFailure || now < turnOn.retryTime) {
+      turnOn.isLate = true;
+      continue;
+    }
+
+    const std::string error = applyServoLimits(request.id);
+    if (!error.empty()) {
+      if (turnOn.retryTime == std::chrono::steady_clock::time_point{}) {
+        RCLCPP_ERROR(
+          get_logger(),
+          "Servo %i did not confirm its torque limit, so its torque stays off for now: %s",
+          request.id, error.c_str());
+      }
+      turnOn.retryTime = std::chrono::steady_clock::now() + kLimitsRetryInterval;
+      turnOn.isLate = true;
+      hasFailure = true;
+      continue;
+    }
+
+    if (turnOn.isLate) {
+      RCLCPP_WARN(get_logger(), "Servo %i confirmed its torque limit late", request.id);
+      // Its goal has moved on, so it gets time to get there
+      turnOn.catchUpUntil = now + kCatchUpTime;
+    }
+    commands.emplace_back(
+      IJogData{
+        request.position, SET_POSITION_CONTROL_SERVO_ON, request.id,
+        toPlaytime(turnOn.isLate ? kCatchUpTime : period)});
+    torqueIsOn_[request.id] = ServoTorque::On;
+    reportCommandedPosition(request);
+  }
+
+  if (!commands.empty()) {
+    makeServo(XYZrobotServo::kBroadcastId)->sendJogCommand(commands);
+  }
 }
 }  // namespace drqp_control
 

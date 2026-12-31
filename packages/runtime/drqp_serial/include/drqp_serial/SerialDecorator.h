@@ -21,6 +21,7 @@
 #pragma once
 
 #include <cstddef>
+#include <chrono>
 #include <memory>
 
 #include "drqp_serial/SerialProtocol.h"
@@ -40,6 +41,15 @@ public:
 
   size_t writeBytes(const void* buffer, size_t size) override;
   size_t readBytes(void* buffer, size_t size) override;
+
+  void setTimeout(const std::chrono::milliseconds& timeout) override
+  {
+    decorated_->setTimeout(timeout);
+  }
+  std::chrono::milliseconds getTimeout() const override
+  {
+    return decorated_->getTimeout();
+  }
 
 private:
   DecoratedPtr decorated_;

@@ -20,6 +20,7 @@
 
 #pragma once
 
+#include <chrono>
 #include <cstdint>
 
 #include "drqp_serial/Stream.h"
@@ -61,6 +62,16 @@ public:
   }
 
   virtual void begin(const uint32_t baudRate, const uint8_t transferConfig) = 0;
+
+  /// Longest wait for one read or write. Zero when the implementation has no timeout.
+  virtual void setTimeout(const std::chrono::milliseconds& timeout)
+  {
+    (void)timeout;
+  }
+  virtual std::chrono::milliseconds getTimeout() const
+  {
+    return std::chrono::milliseconds::zero();
+  }
 
   virtual ~SerialProtocol() {}
 };
