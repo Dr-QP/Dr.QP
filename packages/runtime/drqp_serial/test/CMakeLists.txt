@@ -2,6 +2,7 @@
 find_package(catch_ros2 REQUIRED)
 
 add_executable(drqp_serial_tests
+  TestReplyTimeout.cpp
   TestSerialPort.cpp
   TestSerialRecordingProxy.cpp
   TestSerialTransferConfig.cpp
