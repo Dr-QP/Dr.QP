@@ -2,9 +2,13 @@
 Output horn of the A1-16 servo, for CNC machining in metal.
 
 It replaces the plastic horn of the servo, whose square socket wears round on the
-metal output shaft. The outside matches the manufacturer's drawing and model,
-linked in `a1_16.py`. They do not show the shaft: its shape comes from the horns
-that were printed for Dr.QP.
+metal output shaft. The shape comes from the horns that were printed for Dr.QP.
+The disc, its height and its hole circle match the manufacturer's drawing and
+model, linked in `a1_16.py`. Those files show neither the hub nor the shaft.
+
+Unlike the manufacturer's horn, this one has no recess for the head of the center
+screw. The head sits on the face, inside the axis hole of the bracket, and there
+is twice as much metal under it. The screw reaches 1.5 mm less far into the shaft.
 
 The corners of the socket have reliefs, because a round cutter leaves a radius
 that the corners of the shaft would touch. The four rim holes are drilled for
@@ -76,9 +80,11 @@ COLLISION_SIDES = 8
 
 # Where other parts attach
 CONNECTORS = {
-    # The face that carries the bracket
+    # The face that carries the bracket. On a servo it coincides with the `horn`
+    # connector, in the same direction, because it takes the place of that horn.
     'face': Location((0, 0, 0)),
-    # The end of the shaft, with Z out of the socket
+    # The end of the shaft, with Z out of the socket. The servo model has no
+    # connector for it, because that model includes a horn.
     'shaft': Location(Plane(origin=(0, 0, SHAFT_END_Z), x_dir=(1, 0, 0), z_dir=(0, 0, -1))),
 }
 

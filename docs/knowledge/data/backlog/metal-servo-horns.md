@@ -19,9 +19,11 @@ The square sockets of the printed horns wear round on the metal shafts of the
 servos, and then the horns spin. The robot cannot stand or walk. Annealed PC-CF
 fails as well.
 
-`cad/servo_horn.py` has the metal horn. Its outside matches the manufacturer's
-drawing and model. Neither shows the output shaft, so the width of the shaft in
-the model is a nominal 4.00 mm, not a measured one.
+`cad/servo_horn.py` has the metal horn, in the shape of the printed ones. The
+disc and the hole circle match the manufacturer's drawing and model. Those show
+a recess for the head of the center screw, which this horn does not have. They
+do not show the output shaft, so the width of the shaft in the model is a
+nominal 4.00 mm, not a measured one.
 
 ## Work
 
@@ -29,10 +31,16 @@ the model is a nominal 4.00 mm, not a measured one.
    both pairs of flats, the cut corner to the opposite corner, and the length.
    The fit matters more than the metal: a gap of 0.1 mm lets the horn turn by
    about 1.5° each way, and the play hammers the corners.
-2. Set `SHAFT_WIDTH`, `SHAFT_CUT_CORNER_DISTANCE` and `SHAFT_END_Z` from the
-   measurements.
-3. Order one or two pieces, and check the fit on several servos.
-4. Order the full set of 18.
+2. Set `SHAFT_WIDTH` and `SHAFT_END_Z` from the measurements.
+   `SHAFT_CUT_CORNER_DISTANCE` is measured from the axis: subtract `SHAFT_WIDTH`
+   × √2 / 2 from the distance between the cut corner and the opposite corner. A
+   rounded opposite corner makes the result too small, and then the socket is
+   too tight there.
+3. Check that the center screw is long enough. Its head sits on the face of this
+   horn, so it reaches 1.5 mm less far into the shaft than in the original one.
+   If it is too short, add the recess.
+4. Order one or two pieces, and check the fit on several servos.
+5. Order the full set of 18.
 
 ## Material and process
 

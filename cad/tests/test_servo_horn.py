@@ -1,6 +1,6 @@
 """Check how the metal horn fits the shaft, the servo and the brackets."""
 
-from math import hypot
+from math import hypot, sqrt
 from types import ModuleType
 
 import a1_16
@@ -69,6 +69,30 @@ def test_reliefs_do_not_thin_the_hub(horn: Part) -> None:
     assert overlap_volume(horn, ring) == pytest.approx(ring.volume, rel=1e-4)
 
 
+def test_corners_have_reliefs(horn: Part) -> None:
+    """Find each relief empty, just outside the flats next to its corner."""
+    half = servo_horn.SOCKET_WIDTH / 2
+    along = half - servo_horn.RELIEF_RADIUS / sqrt(2)
+    out = half + 0.06
+    middle = (servo_horn.SHAFT_END_Z + servo_horn.BOTTOM_Z) / 2
+    for side_x, side_y in ((-1, -1), (-1, 1), (1, 1)):
+        for x, y in ((along, out), (out, along)):
+            pin = Cylinder(0.04, 2).moved(Location((side_x * x, side_y * y, middle)))
+            assert overlap_volume(horn, pin) == pytest.approx(0, abs=1e-6)
+
+
+def test_screw_hole_is_on_the_axis(horn: Part) -> None:
+    """Find the hole of the center screw empty, with metal around it up to the face."""
+    radius = servo_horn.SCREW_HOLE_DIAMETER / 2
+    length = -servo_horn.SHAFT_END_Z
+    place = Location((0, 0, -length / 2))
+    pin = Cylinder(radius - 0.01, length).moved(place)
+    ring = (Cylinder(radius + 0.3, length) - Cylinder(radius + 0.01, length)).moved(place)
+
+    assert overlap_volume(horn, pin) == pytest.approx(0, abs=1e-6)
+    assert overlap_volume(horn, ring) == pytest.approx(ring.volume, rel=1e-3)
+
+
 def test_holes_match_the_horn_of_the_servo(horn: Part) -> None:
     """Check that the thread holes are where the screws of the original horn go."""
     servo = a1_16.build_part(high_fidelity=True)
@@ -83,13 +107,13 @@ def test_holes_match_the_horn_of_the_servo(horn: Part) -> None:
 def test_connectors_are_pinned() -> None:
     """Pin the names and frames, because Onshape mates use them."""
     frames = {
-        name: (tuple(Plane(location).origin), tuple(Plane(location).z_dir))
-        for name, location in servo_horn.CONNECTORS.items()
+        name: tuple(tuple(axis) for axis in (plane.origin, plane.x_dir, plane.z_dir))
+        for name, plane in ((n, Plane(c)) for n, c in servo_horn.CONNECTORS.items())
     }
 
     assert frames == {
-        'face': (pytest.approx((0, 0, 0)), pytest.approx((0, 0, 1))),
-        'shaft': (pytest.approx((0, 0, -3)), pytest.approx((0, 0, -1))),
+        'face': tuple(map(pytest.approx, ((0, 0, 0), (1, 0, 0), (0, 0, 1)))),
+        'shaft': tuple(map(pytest.approx, ((0, 0, -3), (1, 0, 0), (0, 0, -1)))),
     }
 
 
