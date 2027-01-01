@@ -35,7 +35,8 @@ nominal 4.00 mm, not a measured one.
    `SHAFT_CUT_CORNER_DISTANCE` is measured from the axis: subtract `SHAFT_WIDTH`
    × √2 / 2 from the distance between the cut corner and the opposite corner. A
    rounded opposite corner makes the result too small, and then the socket is
-   too tight there.
+   too tight there. Then update `HIGH_FIDELITY_VOLUME` and
+   `LOW_FIDELITY_VOLUME`, and the `shaft` frame in `test_connectors_are_pinned`.
 3. Check that the center screw is long enough. Its head sits on the face of this
    horn, so it reaches 1.5 mm less far into the shaft than in the original one.
    If it is too short, add the recess.
@@ -44,11 +45,5 @@ nominal 4.00 mm, not a measured one.
 
 ## Material and process
 
-CNC-machined 7075-T6 aluminum is the choice. A machine shop can hold the socket
-to +0.02 mm, and this alloy is the strongest of the light ones. 6061-T6 costs
-the same and is weaker. Stainless steel and titanium cost about 50 % more, and
-steel adds about 150 g to the legs.
-
-Metal 3D printing costs about a quarter as much for a full set, but its
-tolerance is ±0.3 mm. A printed horn needs an undersized socket that is filed to
-fit each shaft by hand.
+Machine the horns from 7075-T6 aluminum by CNC, with the socket held to +0.02
+mm. Metal 3D printing is not accurate enough for the socket.

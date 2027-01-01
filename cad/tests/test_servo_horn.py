@@ -104,6 +104,27 @@ def test_holes_match_the_horn_of_the_servo(horn: Part) -> None:
         assert overlap_volume(servo, pin.moved(face)) == pytest.approx(0, abs=1e-6)
 
 
+def test_disc_is_as_thick_as_the_original(horn: Part) -> None:
+    """Find metal just above the bottom of the disc, and none just below it."""
+    bottom = a1_16.HORN_BOTTOM_Z - a1_16.HORN_TOP_Z
+    probe = Cylinder(0.5, 0.1)
+    above = probe.moved(Location((5, 5, bottom + 0.06)))
+    below = probe.moved(Location((5, 5, bottom - 0.06)))
+
+    assert overlap_volume(horn, above) == pytest.approx(probe.volume, rel=1e-3)
+    assert overlap_volume(horn, below) == pytest.approx(0, abs=1e-6)
+
+
+def test_groove_marks_the_zero_position(horn: Part) -> None:
+    """Find the groove on +X, and full metal on the other sides of the rim."""
+    pin = Cylinder(0.05, 1)
+    for angle in (0, 90, 180, 270):
+        turn = Location((0, 0, 0), (0, 0, angle))
+        place = turn * Location((servo_horn.RADIUS - 0.1, 0, -servo_horn.THICKNESS / 2))
+        expected = 0 if angle == 0 else pin.volume
+        assert overlap_volume(horn, pin.moved(place)) == pytest.approx(expected, abs=1e-5)
+
+
 def test_connectors_are_pinned() -> None:
     """Pin the names and frames, because Onshape mates use them."""
     frames = {
@@ -123,7 +144,6 @@ def test_face_meets_the_servo_connector() -> None:
     disc = servo_horn.build_part(high_fidelity=True).moved(location).bounding_box()
 
     assert disc.max.Z == pytest.approx(a1_16.HORN_TOP_Z)
-    assert disc.max.Z - servo_horn.THICKNESS == pytest.approx(a1_16.HORN_BOTTOM_Z)
     assert part_io.BBOX_TOLERANCE > abs(disc.max.Y - a1_16.HORN_RADIUS)
 
 
