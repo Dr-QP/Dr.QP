@@ -57,7 +57,7 @@ repos:
   # The knowledge graph checks: docs/knowledge/schema/. They need `uv` on PATH, from mise.toml.
   # The shared Renovate preset moves this pin along the main branch of agent-devcontainer.
   - repo: https://github.com/plume-works/agent-devcontainer
-    rev: 93c72053737607cd1d5a8ce889ddf0efeb12616d
+    rev: 165eac0e3ecf39902813d70ff86f562a3d686c4c
     hooks:
       - id: completion-evidence
       - id: ship-records
