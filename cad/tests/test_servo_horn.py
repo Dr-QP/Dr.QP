@@ -1,9 +1,22 @@
 """Check how the metal horn fits the shaft, the servo and the brackets."""
 
 from math import hypot
+from types import ModuleType
 
 import a1_16
-from build123d import BuildPart, BuildSketch, Cylinder, extrude, Location, Part, Plane, Polygon
+from build123d import (
+    BuildPart,
+    BuildSketch,
+    Cylinder,
+    extrude,
+    Location,
+    Part,
+    Plane,
+    Polygon,
+    Vector,
+)
+import f1
+import f2
 import part_io
 import pytest
 import servo_horn
@@ -88,3 +101,28 @@ def test_face_meets_the_servo_connector() -> None:
     assert disc.max.Z == pytest.approx(a1_16.HORN_TOP_Z)
     assert disc.max.Z - servo_horn.THICKNESS == pytest.approx(a1_16.HORN_BOTTOM_Z)
     assert part_io.BBOX_TOLERANCE > abs(disc.max.Y - a1_16.HORN_RADIUS)
+
+
+@pytest.mark.parametrize(
+    ('bracket', 'connector'), [(f1, 'horn'), (f2, 'horn_top'), (f2, 'horn_bottom')]
+)
+def test_horn_seats_on_its_bracket(horn: Part, bracket: ModuleType, connector: str) -> None:
+    """Join the horn to each bracket: it touches, and the screws go through both."""
+    frame = bracket.CONNECTORS[connector]
+    arms = bracket.build_part(high_fidelity=True)
+    seated = horn.moved(part_io.join(frame, servo_horn.CONNECTORS['face']))
+
+    assert arms.distance_to(seated) == pytest.approx(0, abs=1e-6)
+    assert overlap_volume(arms, seated) == pytest.approx(0, abs=1e-6)
+    # Pushed into the arm, they do overlap, so the horn is on the right side.
+    assert overlap_volume(arms, seated.moved(Location(-0.5 * frame_z(frame)))) > 0
+    for x, y in ((8, 0), (0, 8), (-8, 0), (0, -8)):
+        screw = Cylinder(servo_horn.TAP_DRILL_DIAMETER / 2 - 0.01, 8)
+        screw = screw.moved(frame * Location((x, y, 0)))
+        assert overlap_volume(arms, screw) == pytest.approx(0, abs=1e-6)
+        assert overlap_volume(seated, screw) == pytest.approx(0, abs=1e-6)
+
+
+def frame_z(frame: Location) -> Vector:
+    """Return the Z axis of a connector."""
+    return Plane(frame).z_dir
