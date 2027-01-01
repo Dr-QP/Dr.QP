@@ -40,7 +40,9 @@ nominal 4.00 mm, not a measured one.
 3. Check that the center screw is long enough. Its head sits on the face of this
    horn, so it reaches 1.5 mm less far into the shaft than in the original one.
    If it is too short, add the recess.
-4. Order one or two pieces, and check the fit on several servos.
+4. Make a drawing for the machine shop that asks for M2x0.4 threads in the four
+   rim holes and gives the tolerance of the socket. Order one or two pieces, and
+   check the fit on several servos.
 5. Order the full set of 18.
 
 ## Material and process
