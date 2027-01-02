@@ -3,7 +3,7 @@ type: task
 stage: pending
 priority: high
 created: 2027-01-01
-description: Replace the plastic horns of the 18 servos with CNC-machined 7075-T6 ones, after the width of the output shaft is measured.
+description: Replace the plastic horns of the 18 servos with 3D-printed 316L stainless steel ones, after the width of the output shaft is measured.
 sources:
 - id: horn
   resource: cad/servo_horn.py
@@ -15,9 +15,10 @@ sources:
 
 # Replace the plastic servo horns with metal ones
 
-The square sockets of the printed horns wear round on the metal shafts of the
-servos, and then the horns spin. The robot cannot stand or walk. Annealed PC-CF
-fails as well.
+The square sockets of the plastic horns fail on the metal shafts of the servos,
+and then the horns spin. The robot cannot stand or walk. More than half of the
+original horns cracked at a corner of the socket, with the servos at full
+torque. Printed horns of annealed PC-CF fail as well.
 
 `cad/servo_horn.py` has the metal horn, in the shape of the printed ones. The
 disc and the hole circle match the manufacturer's drawing and model. Those show
@@ -40,12 +41,12 @@ nominal 4.00 mm, not a measured one.
 3. Check that the center screw is long enough. Its head sits on the face of this
    horn, so it reaches 1.5 mm less far into the shaft than in the original one.
    If it is too short, add the recess.
-4. Make a drawing for the machine shop that asks for M2x0.4 threads in the four
-   rim holes and gives the tolerance of the socket. Order one or two pieces, and
-   check the fit on several servos.
-5. Order the full set of 18.
+4. Order two pieces. File the socket to fit, and check it on several servos. Ask
+   for M2x0.4 threads in the four rim holes, or tap them by hand.
+5. Order the full set of 25: 18 for the robot, and spares.
 
 ## Material and process
 
-Machine the horns from 7075-T6 aluminum by CNC, with the socket held to +0.02
-mm. Metal 3D printing is not accurate enough for the socket.
+Print the horns in 316L stainless steel by selective laser melting. The process
+holds ±0.3 mm, so export the part with a socket that is smaller than the shaft,
+and file it to fit.

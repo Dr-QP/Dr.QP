@@ -1,8 +1,8 @@
 """
-Output horn of the A1-16 servo, for CNC machining in metal.
+Output horn of the A1-16 servo, in metal.
 
-It replaces the plastic horn of the servo, whose square socket wears round on the
-metal output shaft. The shape comes from the horns that were printed for Dr.QP.
+It replaces the plastic horn of the servo, which cracks at the corners of its
+square socket. The shape comes from the horns that were printed for Dr.QP.
 The disc, its height and its hole circle match the manufacturer's drawing and
 model, linked in `a1_16.py`. Those files show neither the hub nor the shaft.
 
@@ -10,9 +10,9 @@ Unlike the manufacturer's horn, this one has no recess for the head of the cente
 screw. The head sits on the face, inside the axis hole of the bracket, and there
 is twice as much metal under it. The screw reaches 1.5 mm less far into the shaft.
 
-The corners of the socket have reliefs, because a round cutter leaves a radius
-that the corners of the shaft would touch. The four rim holes are drilled for
-M2x0.4 threads, which the drawing for the machine shop has to ask for.
+The corners of the socket have round reliefs. A sharp corner starts cracks, and a
+fillet would touch the corners of the shaft. The four rim holes are drilled for
+M2x0.4 threads, which the order has to ask for.
 
 Frame: the same as the `horn` connector of the servo. The origin is on the output
 axis, in the face that carries the bracket. Z points out of the servo, and X at
