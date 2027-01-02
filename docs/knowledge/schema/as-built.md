@@ -54,8 +54,7 @@ These rules also apply:
 
 - The change that alters a system edits its record in the same change. A plan
   has a task for each record that its work changes.
-- The `check-anchors` check resolves each code anchor in a record on each
-  commit.
+- The `check-anchors` check resolves each code anchor in a record.
 - A record is read last and is not fully trusted. Before an action that is
   difficult to reverse, the reader runs the `Read:` of each fact that the action
   depends on, and corrects the record when the system disagrees.

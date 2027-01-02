@@ -44,6 +44,8 @@ exceptions: `## Acceptance` and `## Verification` are always there.
   - A task that only a later event can close has a
     `**Closed by:** <who or what event>` line.
   - Wording that the user approved is in a fenced block, word for word.
+  - A plan at `stage: done` has no unticked checkbox in this section. The
+    `ship-records` check fails on each one.
   - A checkbox has no evidence line. The commit that ticks a checkbox ticks only
     that checkbox. Its message ends with the completion evidence block. The
     block has a line `---`, a line `completion evidence:`, and a short note in
