@@ -54,6 +54,29 @@ The stress in a sharp corner is higher than the mean.
 
 ### Strength
 
+The green line is the pressure on the walls at 25 % of the torque, and the red
+line is the pressure at full stall. The bar of a material has to be above the
+line.
+
+```mermaid
+---
+config:
+  xyChart:
+    width: 900
+    height: 400
+  themeVariables:
+    xyChart:
+      plotColorPalette: "#4a7fb5, #2e8b57, #c0392b"
+---
+xychart-beta
+    title "Strength and load, MPa"
+    x-axis ["PC-CF: 40", "Wet nylon: 50", "Dry nylon: 85", "Aluminum: 230", "316L: 450", "Tool steel: 930", "Titanium: 1147"]
+    y-axis "MPa" 0 --> 1200
+    bar [40, 50, 85, 230, 450, 930, 1147]
+    line [83, 83, 83, 83, 83, 83, 83]
+    line [333, 333, 333, 333, 333, 333, 333]
+```
+
 The margin is the yield strength divided by the pressure on the walls. Below 1,
 the socket deforms or breaks.
 
@@ -79,6 +102,23 @@ the socket deforms or breaks.
 - The margin of PC-CF uses its tensile strength. The value is for one brand.
 
 ### Cost
+
+```mermaid
+---
+config:
+  xyChart:
+    width: 900
+    height: 400
+  themeVariables:
+    xyChart:
+      plotColorPalette: "#b5793a"
+---
+xychart-beta
+    title "Price of 25 horns, US dollars"
+    x-axis ["Aluminum: 115", "316L: 115", "Tool steel: 230", "Titanium: 230", "CNC 7075-T6: 467"]
+    y-axis "US dollars" 0 --> 500
+    bar [115, 115, 230, 230, 467]
+```
 
 Instant estimates from PCBWay in US dollars, without tax, customs, threads and
 work by hand. DHL to the US adds 26.55.
