@@ -50,7 +50,7 @@ jobs:
     name: docs
     needs: [paths-filter]
     if: needs.paths-filter.outputs.pass == 'true' || inputs.force_run
-    timeout-minutes: 10
+    timeout-minutes: 20
     permissions: {}
     runs-on: ubuntu-latest
     steps:
