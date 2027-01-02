@@ -21,11 +21,13 @@ import m2_hardware as m2
 import part_io
 import pi5_deck
 import pytest
+import servo_horn
 import tibia
 
 PARTS = {
     'a1_16': a1_16.build,
     'a1_16-original': partial(a1_16.build, cable_hooks=True),
+    'Servo-horn': servo_horn.build,
     'F1': f1.build,
     'F2': f2.build,
     'F3': f3.build,
