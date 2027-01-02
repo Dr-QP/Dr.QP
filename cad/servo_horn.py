@@ -74,7 +74,7 @@ SHAFT_CLEARANCE = 0.03  # on the width
 CUT_CORNER_CLEARANCE = 0.1  # the flats carry the torque, not the cut corner
 SOCKET_WIDTH = SHAFT_WIDTH + SHAFT_CLEARANCE
 SOCKET_CUT_CORNER_DISTANCE = SHAFT_CUT_CORNER_DISTANCE + CUT_CORNER_CLEARANCE
-RELIEF_RADIUS = 0.5  # common for aluminum; other metals often need 0.75
+RELIEF_RADIUS = 0.5  # round enough to spread the stress; wider ones shorten the flats
 
 COLLISION_SIDES = 8
 

@@ -3,6 +3,8 @@ type: finding
 description: Plastic servo horns are at or over their strength even at a quarter of the stall torque, and 316L stainless steel is the cheapest printed metal that holds at full stall.
 stale_after: 2027-07-01
 sources:
+- id: horn
+  resource: cad/servo_horn.py
 - id: quotes
   resource: https://www.pcbway.com/rapid-prototyping/manufacture/
 - id: pcbway-316l
@@ -91,6 +93,7 @@ work by hand. DHL to the US adds 26.55.
 
 ## Closing
 
-Two horns of 316L on the robot settle the question. It closes when they have
-walked at the torque limit of 25 % without a crack or a wider socket. If the
-socket wears, tool steel is next.
+Two horns of 316L settle the strength, in a test against a blocked leg at the
+torque limit of 25 %: no crack, and no wider socket. The finding closes when the
+full set has walked with the same result. If the sockets wear, tool steel is
+next.

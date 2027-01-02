@@ -41,15 +41,22 @@ nominal 4.00 mm, not a measured one.
 3. Check that the center screw is long enough. Its head sits on the face of this
    horn, so it reaches 1.5 mm less far into the shaft than in the original one.
    If it is too short, add the recess.
-4. Order two pieces. File the socket to fit, and check it on several servos. Ask
-   for M2x0.4 threads in the four rim holes, or tap them by hand.
-5. Order the full set of 25: 18 for the robot, and spares.
+4. Export the STEP file for the order with an undersized socket: call
+   `build_part` with `SHAFT_CLEARANCE` at -0.3, the full tolerance of the
+   process. Filing cannot correct a socket that is too wide. This value is only
+   for the export, so do not commit it.
+5. Order two pieces. Ask for M2x0.4 threads in the four rim holes, or tap them
+   by hand. Measure the sockets, and file the flats to fit.
+6. Load the two horns on servos at the torque limit of 25 %, against a blocked
+   leg, many times in both directions. Order the full set only if no horn cracks
+   and no socket widens.
+7. Order 25: 18 for the robot, and spares. Set the undersize from the sockets
+   that were measured.
 
 ## Material and process
 
 Print the horns in 316L stainless steel by selective laser melting. The process
-holds ±0.3 mm, so export the part with a socket that is smaller than the shaft,
-and file it to fit.
+holds ±0.3 mm, so each socket is filed to fit.
 
 The strength and the cost of the materials are in [the
 finding](../findings/servo-horn-material-strength.md).
