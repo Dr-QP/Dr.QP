@@ -50,3 +50,6 @@ nominal 4.00 mm, not a measured one.
 Print the horns in 316L stainless steel by selective laser melting. The process
 holds ±0.3 mm, so export the part with a socket that is smaller than the shaft,
 and file it to fit.
+
+The strength and the cost of the materials are in [the
+finding](../findings/servo-horn-material-strength.md).
